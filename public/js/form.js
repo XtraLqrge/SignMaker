@@ -14124,9 +14124,7 @@ const formHandler = (function () {
       { value: "RIGHT_TURN_CFX", label: "CFX Right Turn", arrowType: "APL_TURN_CFX", flip: false },
     ];
 
-    const APL_ARROW_PICKER_ITEMS = APL_ARROW_PICKER_ALL_ITEMS.filter(
-      (item) => !item.value.includes("CFX")
-    );
+    const APL_ARROW_PICKER_ITEMS = APL_ARROW_PICKER_ALL_ITEMS;
 
     const createAPLArrowPreviewNode = (value) => {
       const item = APL_ARROW_PICKER_ALL_ITEMS.find((entry) => entry.value === value);

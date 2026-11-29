@@ -1,19 +1,23 @@
-/* Alignment controls keep the original select and its change events. */
+/* Alignment controls keep the original select and its change events. A select
+   marked data-segmented uses its own options (and their text) as the buttons. */
 window.SignMakerAlignmentButtons = (() => {
-  const directions = ['Left', 'Center', 'Right'];
+  const alignments = ['Left', 'Center', 'Right'];
   const normalize = value => String(value || '').trim().toLowerCase();
   const matches = select => {
+    if (select.dataset.segmented === 'true') return true;
     const values = [...select.options].map(option => normalize(option.value));
     const name = [select.id, select.getAttribute('aria-label'), select.labels?.[0]?.textContent].join(' ');
     return /alignment/i.test(name) || select.id === 'exitTabPosition' ||
-      (values.length === 3 && directions.every(value => values.includes(normalize(value))));
+      (values.length === 3 && alignments.every(value => values.includes(normalize(value))));
   };
   const create = (select, label) => {
     if (select._alignmentButtonsApi) return select._alignmentButtonsApi;
+    const segmented = select.dataset.segmented === 'true';
+    const directions = segmented ? [...select.options].map(option => option.value) : alignments;
     const style = getComputedStyle(select);
     const width = select.style.width || (parseFloat(style.width) > 0 ? style.width : '6rem');
     const wrapper = document.createElement('div');
-    wrapper.className = 'alignmentButtons dimensionInputs';
+    wrapper.className = 'alignmentButtons dimensionInputs' + (segmented ? ' segmentedButtons' : '');
     wrapper.style.width = width;
     wrapper.style.margin = style.margin || '0';
     wrapper.setAttribute('role', 'group');
@@ -21,8 +25,8 @@ window.SignMakerAlignmentButtons = (() => {
     const buttons = directions.map(direction => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = direction[0];
-      button.title = direction + ' alignment';
+      button.textContent = segmented ? '' : direction[0];
+      button.title = segmented ? '' : direction + ' alignment';
       button.setAttribute('aria-label', button.title);
       wrapper.appendChild(button);
       return button;
@@ -32,6 +36,12 @@ window.SignMakerAlignmentButtons = (() => {
       wrapper.hidden = select.hidden || select.classList.contains('hidden') || select.style.display === 'none';
       buttons.forEach((button, index) => {
         const option = optionFor(directions[index]);
+        if (segmented && option && button.textContent !== option.textContent.trim()) {
+          // Option text can change (Top/Bottom vs Left/Right); keep the buttons in step.
+          button.textContent = option.textContent.trim();
+          button.title = button.textContent;
+          button.setAttribute('aria-label', button.textContent);
+        }
         const selected = !!option && select.value === option.value;
         button.disabled = select.disabled || !option || option.disabled || option.hidden || !!option.parentElement?.disabled;
         button.classList.toggle('selected', selected);

@@ -146,6 +146,8 @@ window.SignMakerMobileForms = (() => {
       ['dividerWidth', 'Width'], ['dividerMeasurement', 'Units'],
       ['dividerHeight', 'Height (rem)'], ['orientation', 'Orientation'],
       ['dividerColor', 'Color'], ['alignment', 'Alignment'], ['fullBleed', 'Full bleed'], ['visible', 'Visible'],
+      ['roundCorners', 'Round adjacent corners'], ['roundCornerSides', 'Sides'],
+      ['roundCornerMatchPanel', 'Match panel corners'], ['roundCornerRadiusVal', 'Corner radius (rem)', 'roundCornerRadius'],
     ],
     sdTollLogo: [
       ['logoHeight', 'Size (rem)'], ['spacing', 'Spacing (rem)'],

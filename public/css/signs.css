@@ -4970,3 +4970,51 @@ html .exportWithoutPanelBackground :is(.signContainer, .sign, .exitTabContainer,
 html .exportWithoutPanelBackground .dividerElement.fullBleedDividerPainted {
   opacity: 1;
 }
+
+
+/* APL: "Extend dividers past arrows" paints the arrow row's divider cells (a
+   divider carrying an arrow stops above it), and "Divider above arrows" adds a
+   full-width bar between the subpanels and the arrow row. */
+.aplArrowDivider {
+  position: relative;
+  z-index: 3;
+  clear: both;
+  height: var(--panelBorderWidth, 0.2rem);
+  margin-left: calc(-1 * var(--aplArrowDividerBleedLeft, 0rem));
+  margin-right: calc(-1 * var(--aplArrowDividerBleedRight, 0rem));
+}
+
+.signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  top: 0;
+  bottom: var(--aplDividerStopOffset, 0rem);
+  left: 0;
+  right: 0;
+  width: auto;
+}
+
+.aplArrowDivider,
+.signHolder.aplBottomRow.aplExtendDividers > .subDivider:not(.hiddenDividerWithAplArrow):not(.hasArrow),
+.signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before {
+  background-color: var(--white) !important;
+}
+
+.panel.yellow .aplArrowDivider,
+.panel.yellow .signHolder.aplBottomRow.aplExtendDividers > .subDivider:not(.hiddenDividerWithAplArrow):not(.hasArrow),
+.panel.yellow .signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before,
+.panel.white .aplArrowDivider,
+.panel.white .signHolder.aplBottomRow.aplExtendDividers > .subDivider:not(.hiddenDividerWithAplArrow):not(.hasArrow),
+.panel.white .signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before,
+.panel.orange .aplArrowDivider,
+.panel.orange .signHolder.aplBottomRow.aplExtendDividers > .subDivider:not(.hiddenDividerWithAplArrow):not(.hasArrow),
+.panel.orange .signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before,
+.panel.fluorescent.yellow-green .aplArrowDivider,
+.panel.fluorescent.yellow-green .signHolder.aplBottomRow.aplExtendDividers > .subDivider:not(.hiddenDividerWithAplArrow):not(.hasArrow),
+.panel.fluorescent.yellow-green .signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before,
+.panel.fluorescent.pink .aplArrowDivider,
+.panel.fluorescent.pink .signHolder.aplBottomRow.aplExtendDividers > .subDivider:not(.hiddenDividerWithAplArrow):not(.hasArrow),
+.panel.fluorescent.pink .signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before {
+  background-color: var(--black) !important;
+}

@@ -20860,6 +20860,17 @@ const formHandler = (function () {
     currentPanel.borderRadius = Number.isFinite(panelBorderRadiusInput)
       ? Math.max(0, Math.min(5, panelBorderRadiusInput))
       : Panel.prototype.defaultBorderRadius;
+    if (document.getElementById("subDividerRoundCorners") && window.SignMakerDividerCorners) {
+      const subDividerSign = currentPanel.sign;
+      const subDividerMatch = document.getElementById("subDividerRoundCornerMatchPanel").checked;
+      subDividerSign.subDividerRoundCorners = document.getElementById("subDividerRoundCorners").checked;
+      subDividerSign.subDividerRoundCornerSides = document.getElementById("subDividerRoundCornerSides").value;
+      subDividerSign.subDividerRoundCornerMatchPanel = subDividerMatch;
+      // A matched radius is shown in the slider but not saved over the custom one.
+      if (!subDividerMatch) subDividerSign.subDividerRoundCornerRadius = document.getElementById("subDividerRoundCornerRadius").value;
+      window.SignMakerDividerCorners.normalize(subDividerSign, "subDividerRoundCorner");
+      syncSubDividerRoundCornerControls(currentPanel);
+    }
 
     currentPanel.isVms = form["vmsPanel"].checked;
     if (currentPanel.isVms === true) {
@@ -21389,6 +21400,9 @@ const formHandler = (function () {
       normalizeSdShieldBannerStyleFields(currentBlockElem);
     }
 
+    // A matched radius is shown in the slider but not saved over the custom one.
+    const dividerRadiusBeforeRead = blockElemType === "sdBlocker" ? currentBlockElem.roundCornerRadius : undefined;
+
     for (const propertyName in currentBlockElem) {
       const elementId = `${blockElemType}_${propertyName}`;
       const element = document.getElementById(elementId);
@@ -21498,6 +21512,14 @@ const formHandler = (function () {
 
     if (blockElemType === 'sdTollLogo' && window.SignMakerMobile?.active) {
       currentBlockElem.background = currentBlockElem.backgroundColor !== 'Inherit';
+    }
+
+    if (blockElemType === "sdBlocker" && window.SignMakerDividerCorners) {
+      if (currentBlockElem.roundCornerMatchPanel === true && dividerRadiusBeforeRead !== undefined) {
+        currentBlockElem.roundCornerRadius = dividerRadiusBeforeRead;
+      }
+      window.SignMakerDividerCorners.normalize(currentBlockElem);
+      syncDividerRoundCornerControls(currentBlockElem);
     }
 
     if (["sdCtrlText", "sdActionMessage", "sdAdvisory"].includes(blockElemType)) {
@@ -21871,6 +21893,48 @@ const formHandler = (function () {
         }
     }
 };
+
+  // Round Adjacent Corners controls (DividerCorners.js), shared by the divider
+  // block editor and Panel Style's subpanel dividers.
+  function getPanelInnerCornerRadius(panel) {
+    const radius = typeof panel?.borderRadius === "number" ? panel.borderRadius : Panel.prototype.defaultBorderRadius;
+    return Math.max(0, Math.round((radius - Panel.getBorderThickness(panel || {})) * 100) / 100);
+  }
+
+  function syncRoundCornerControls({ prefix, valueSuffix, settingClass, vertical, panel }) {
+    const corners = window.SignMakerDividerCorners;
+    const enabledInput = document.getElementById(prefix + "s");
+    if (!corners || !enabledInput) return;
+    document.querySelectorAll("." + settingClass).forEach(node => { node.hidden = !enabledInput.checked; });
+    const sidesSelect = document.getElementById(prefix + "Sides");
+    const labels = corners.labelsFor(vertical);
+    for (const option of sidesSelect?.options || []) option.textContent = labels[option.value] || option.value;
+    sidesSelect?._alignmentButtonsApi?.sync();
+    const matchPanel = document.getElementById(prefix + "MatchPanel")?.checked === true;
+    const radiusInput = document.getElementById(prefix + "Radius");
+    const radiusValue = document.getElementById(prefix + "Radius" + valueSuffix);
+    for (const input of [radiusInput, radiusValue]) {
+      if (!input) continue;
+      input.disabled = matchPanel;
+      // While matched, show the panel's radius; unticking starts from it.
+      if (matchPanel) input.value = String(getPanelInnerCornerRadius(panel));
+    }
+  }
+
+  function syncDividerRoundCornerControls(divider) {
+    syncRoundCornerControls({
+      prefix: "sdBlocker_roundCorner", valueSuffix: "Val", settingClass: "dividerRoundCornerSetting",
+      vertical: divider?.orientation === DividerElement.prototype.verticalOrientation,
+      panel: exposed.getCurrentPanel?.(),
+    });
+  }
+
+  function syncSubDividerRoundCornerControls(panel) {
+    syncRoundCornerControls({
+      prefix: "subDividerRoundCorner", valueSuffix: "Value", settingClass: "subDividerRoundCornerSetting",
+      vertical: true, panel,
+    });
+  }
 
   /**
    * Update the fields in the form to the values of the currently selected panel.
@@ -22356,6 +22420,7 @@ const formHandler = (function () {
         DividerElement.prototype.normalizeOrientation(
           currentBlockElem.orientation
         );
+      window.SignMakerDividerCorners?.normalize(currentBlockElem);
     }
 
     for (const propertyName in currentBlockElem) {
@@ -22487,6 +22552,8 @@ const formHandler = (function () {
     if (blockElemType === 'sdTollLogo' && window.SignMakerMobile?.active && !currentBlockElem.background) {
       document.getElementById('sdTollLogo_backgroundColor').value = 'Inherit';
     }
+
+    if (blockElemType === "sdBlocker") syncDividerRoundCornerControls(currentBlockElem);
 
     if (blockElemType === "sdShield") {
       normalizeSdShieldBannerStyleFields(currentBlockElem);
@@ -24546,6 +24613,15 @@ const formHandler = (function () {
             });
           }
         }
+        for (const [id, property] of [["aplExtendSubpanelDividers", "aplExtendSubpanelDividers"], ["aplArrowDivider", "aplArrowDivider"]]) {
+          const checkbox = document.getElementById(id);
+          if (!checkbox) continue;
+          checkbox.checked = panel.sign[property] === true;
+          if (checkbox.dataset.aplLayoutBound !== "true") {
+            checkbox.dataset.aplLayoutBound = "true";
+            checkbox.addEventListener("change", () => exposed.setAPLLayoutSetting?.(property, checkbox.checked));
+          }
+        }
         aplArrowList.querySelectorAll(".aplExitTextFontField select").forEach((select) => {
           select._fontPickerApi?.destroy?.();
         });
@@ -24789,6 +24865,15 @@ const formHandler = (function () {
           : Panel.prototype.defaultBorderRadius;
       panelBorderRadiusElmt.value = resolvedRadius;
       document.getElementById("panelBorderRadiusValue").value = resolvedRadius;
+    }
+    if (document.getElementById("subDividerRoundCorners") && window.SignMakerDividerCorners && panel.sign) {
+      const subDividerCorners = window.SignMakerDividerCorners.settings(panel.sign, "subDividerRoundCorner");
+      document.getElementById("subDividerRoundCorners").checked = subDividerCorners.enabled;
+      document.getElementById("subDividerRoundCornerSides").value = subDividerCorners.sides;
+      document.getElementById("subDividerRoundCornerMatchPanel").checked = subDividerCorners.matchPanel;
+      document.getElementById("subDividerRoundCornerRadius").value = String(subDividerCorners.radius);
+      document.getElementById("subDividerRoundCornerRadiusValue").value = String(subDividerCorners.radius);
+      syncSubDividerRoundCornerControls(panel);
     }
 
     const panelBorderThickness = Panel.getBorderThickness(panel);

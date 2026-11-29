@@ -14547,3 +14547,8 @@ html[data-mobile-ui] #mobileEditor .guideArrowConfig[data-current-menu="sMRounda
   padding: 0.25rem 0.5rem;
   white-space: nowrap;
 }
+
+/* Round Adjacent Corners settings show only while the option is on. */
+:is(.dividerRoundCornerSetting, .subDividerRoundCornerSetting)[hidden] {
+  display: none !important;
+}

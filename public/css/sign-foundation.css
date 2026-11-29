@@ -316,6 +316,14 @@ Serves as the most minimum needed to support sign making before adopting MUTCDs
   pointer-events: none;
 }
 
+/* Round Adjacent Corners fills, drawn by DividerCorners.js above the sign face. */
+.dividerCornerLayer {
+  position: absolute;
+  z-index: 3;
+  overflow: visible;
+  pointer-events: none;
+}
+
 .dividerElement.vertical {
   width: var(--dividerThickness, 0.2rem);
   height: var(--dividerLength, 100%);

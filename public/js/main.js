@@ -3455,12 +3455,15 @@ const ungroupSelectedBlockElement = () => {
         const style = window.getComputedStyle(divider);
         const bounds = divider.getBoundingClientRect();
         if (style.visibility === "hidden" || style.display === "none" || !bounds.height) continue;
-        fullBleedDividerLayers.push(makeRectLayer(style.backgroundColor, {
+        const paintedLineRect = {
           left: rect.left,
           width: rect.width,
           top: snapCssValue(toSignCssY(bounds.top - signRect.top)),
           height: snapCssValue(toSignCssY(bounds.height)),
-        }));
+        };
+        fullBleedDividerLayers.push(makeRectLayer(style.backgroundColor, paintedLineRect));
+        // Round Adjacent Corners draws from the painted line, not the hidden element.
+        divider._paintedLineRect = paintedLineRect;
         divider.classList.add("fullBleedDividerPainted");
       }
       const fullRowBorder =
@@ -4212,6 +4215,7 @@ const ungroupSelectedBlockElement = () => {
       window.SignMakerSpecialPanelLayout?.layoutVerticalFullBleedDividers(signElmt);
       if (window.SignMakerSpecialPanelLayout?.renderWarningFace(signElmt, post, getResolvedCssColorValue)) continue;
       applyPanelBorderGradient(signElmt);
+      window.SignMakerDividerCorners?.refresh(signElmt);
     }
     PanelBorders.refreshAll(rootElmt);
   };
@@ -9934,6 +9938,15 @@ const ungroupSelectedBlockElement = () => {
         });
       };
 
+      const setAPLLayoutSetting = function (property, value) {
+        if (!["aplExtendSubpanelDividers", "aplArrowDivider"].includes(property)) return;
+        return runWithUndo(() => {
+          getCurrentPanel().sign[property] = value === true;
+          formHandler.updateForm();
+          redraw();
+        });
+      };
+
       const setAPLExitOnlyTextSetting = function (index, property, value, { live = false } = {}) {
         const sign = getCurrentPanel().sign;
         const arrow = sign.aplArrows?.[index];
@@ -15284,6 +15297,10 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                        const subDivider = document.createElement("div");
                        subDivider.className = "subDivider" + (dividerIsVisible ? "" : " hiddenDividerWithAplArrow");
                        subDivider.id = "subDivider" + subPanelIndex.toString();
+                       window.SignMakerDividerCorners?.mark(
+                         subDivider,
+                         window.SignMakerDividerCorners.settings(panel.sign, "subDividerRoundCorner")
+                       );
                        
                        const dividerArrow =
                        panel.sign.arrowMode === "apl"
@@ -15924,6 +15941,24 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
 
           signHolderElmt.classList.add("aplContentHolder", "forceWidenedSubpanels");
           g_bottom.insertAdjacentElement("afterend", aplBottomRow);
+          // Australian-style lanes: subpanel dividers run down between the
+          // arrows to the border, and a full-width divider can sit above them.
+          aplBottomRow.classList.toggle("aplExtendDividers", panel.sign.aplExtendSubpanelDividers === true);
+          if (panel.sign.aplArrowDivider === true) {
+            const arrowDivider = document.createElement("div");
+            arrowDivider.className = "aplArrowDivider";
+            // Bleed through the sign's side padding (CSS shorthand: 1-4 values).
+            const padding = String(panel.sign.padding || "").trim().split(/\s+/).filter(Boolean);
+            const right = padding[1] || padding[0] || "0rem";
+            const left = padding[3] || right;
+            arrowDivider.style.setProperty("--aplArrowDividerBleedLeft", left);
+            arrowDivider.style.setProperty("--aplArrowDividerBleedRight", right);
+            window.SignMakerDividerCorners?.mark(
+              arrowDivider,
+              window.SignMakerDividerCorners.settings(panel.sign, "subDividerRoundCorner")
+            );
+            aplBottomRow.insertAdjacentElement("beforebegin", arrowDivider);
+          }
           syncAplDetachedColumnWidths();
           requestAnimationFrame(() => {
             syncAplDetachedColumnWidths();
@@ -17787,6 +17822,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         setAPLGroupedWithDivider: () => {},
         setAPLExitOnly,
         setAPLExitOnlyMergeAdjacent,
+        setAPLLayoutSetting,
         setAPLExitOnlyTextSetting,
         setAPLArrowSpacing,
         setAPLArrowBeforeSpacing,

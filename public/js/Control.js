@@ -5165,6 +5165,10 @@ class DividerElement {
     visible = true,
     dividerColor = "White",
     fullBleed = false,
+    roundCorners = false,
+    roundCornerRadius = 0.75,
+    roundCornerMatchPanel = false,
+    roundCornerSides = "Both",
   } = {}) {
     this.dividerWidth = dividerWidth;
     this.dividerMeasurement = dividerMeasurement;
@@ -5175,6 +5179,13 @@ class DividerElement {
     this.visible = visible;
     this.dividerColor = dividerColor;
     this.fullBleed = fullBleed;
+    // Round Adjacent Corners (DividerCorners.js): Sides is Both, Start (top or
+    // left) or End (bottom or right), following the orientation.
+    this.roundCorners = roundCorners;
+    this.roundCornerRadius = roundCornerRadius;
+    this.roundCornerMatchPanel = roundCornerMatchPanel;
+    this.roundCornerSides = roundCornerSides;
+    window.SignMakerDividerCorners?.normalize(this);
   }
 
   createElement(panel) {
@@ -5196,6 +5207,7 @@ class DividerElement {
     newDivider.style.setProperty("--dividerThickness", thicknessValue);
     newDivider.style.marginTop = "0";
     newDivider.style.marginBottom = "0";
+    window.SignMakerDividerCorners?.mark(newDivider, window.SignMakerDividerCorners.settings(this));
 
     const dividerInherits = !this.dividerColor || /^(Default|Inherit)$/i.test(this.dividerColor);
     newDivider.style.backgroundColor = dividerInherits ? "var(--panelBorderColor, currentColor)" :

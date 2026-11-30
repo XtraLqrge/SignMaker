@@ -104,3 +104,22 @@ html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerStep
 html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerStepButtons > button:is(:hover, :focus) { background: rgb(var(--inputColor)) !important; box-shadow: none !important; }
 html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerStepButtons > button:active { background: var(--selectedColor) !important; }
 html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerStepButtons > button:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+
+/* Use the image itself as the containing box for newly saved shields. */
+.customShieldArtworkLayout .shield {
+  line-height: 0;
+}
+
+.customShieldArtworkLayout .shield > .shieldImg {
+  display: block;
+}
+
+/* Match the original inline-image line box when previewing older shields. */
+#customShieldMaker[data-custom-shield-route-layout="legacy"] .customShieldMakerShieldShell {
+  font-family: "Inter", sans-serif;
+  line-height: normal;
+}
+
+#customShieldMaker[data-custom-shield-route-layout="legacy"] #customShieldMakerPreviewImg:not([hidden]) {
+  display: inline;
+}

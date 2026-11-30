@@ -240,9 +240,61 @@ const renderer=(sheet,road,shape,layers,className,boundary,terminal,{joined=[fal
     };
   };
   const artworkCache=new WeakMap();
+  const warningArtworkCache = new WeakMap();
+  const warningArtworkBounds = image => {
+    const bounds = image.dataset.warningArtworkBounds;
+    if (!bounds) return null;
+    const [x, y, right, bottom] = bounds.split(' ').map(Number);
+    const rect = image.parentElement.getBoundingClientRect();
+    return {left:rect.left+x*rect.width,top:rect.top+y*rect.height,
+      right:rect.left+right*rect.width,bottom:rect.top+bottom*rect.height};
+  };
+  const recordWarningArtworkBounds = (image, source) => {
+    delete image.dataset.warningArtworkBounds;
+    const viewBox = source.documentElement.getAttribute('viewBox')?.trim().split(/[ ,]+/).map(Number);
+    const paths = source.querySelectorAll('.roadPavement path');
+    if (viewBox?.length !== 4 || !viewBox.every(Number.isFinite) || viewBox[2] <= 0 || viewBox[3] <= 0 || !paths.length) return;
+    const [left,top,width,height] = viewBox;
+    const measure = svg('svg', {width:1,height:1,'aria-hidden':'true'});
+    measure.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none';
+    const group = svg('g');
+    for (const path of paths) {
+      group.append(svg('path', {d:path.getAttribute('d'),transform:path.getAttribute('transform') || ''}));
+    }
+    measure.append(group);
+    image.parentElement.append(measure);
+    try {
+      const {x,y,width:w,height:h} = group.getBBox();
+      // Keep the normalized bounds on the image so they travel with export clones.
+      image.dataset.warningArtworkBounds = [(x-left)/width,(y-top)/height,
+        (x+w-left)/width,(y+h-top)/height].map(value=>clamp(value,0,1)).join(' ');
+    } finally {
+      measure.remove();
+    }
+  };
+  const prepareWarningArtwork = (image, artwork) => {
+    const cached = warningArtworkCache.get(image);
+    if (cached?.artwork === artwork) return cached.prepared;
+    const source = new DOMParser().parseFromString(artwork, 'image/svg+xml');
+    recordWarningArtworkBounds(image, source);
+    if (source.documentElement.localName !== 'svg') return artwork;
+    source.querySelectorAll('.roadMarkings, .diagrammaticVisibleLaneLines, .diagrammaticLaneLines, .diagrammaticJointLines').forEach(group => group.remove());
+    for (const path of source.querySelectorAll('.roadPavement path')) {
+      if (path.getAttribute('fill') !== 'none') path.setAttribute('fill', '#000');
+      if (path.getAttribute('stroke') === 'white') path.setAttribute('stroke', '#000');
+    }
+    const prepared = new XMLSerializer().serializeToString(source.documentElement);
+    warningArtworkCache.set(image, {artwork, prepared});
+    return prepared;
+  };
   const setArtwork=(image,artwork)=>{
-    image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(artwork);
+    const warning = image.closest('.warningDiamond');
+    const drawing = warning ? prepareWarningArtwork(image, artwork) : artwork;
+    image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(drawing);
     image.style.visibility='';
+    if(warning){
+      window.SignMakerSpecialPanelLayout?.renderWarningFace(image.parentElement,api()?.getPost?.());
+    }
   };
   const fitAssembly=(bounds,needed,manualWidth=0)=>{
     if(needed<=manualWidth||needed<=bounds.width)return bounds;
@@ -488,7 +540,10 @@ const renderer=(sheet,road,shape,layers,className,boundary,terminal,{joined=[fal
       :host { display:block; position:absolute; inset:0; font:14px Inter,sans-serif; }
       #workspace,#previewStage { position:absolute; inset:0; width:100%; height:100%; display:block; padding:0; }
       .diagrammaticSheet { position:absolute; left:0; top:0; width:100%; height:100%; }
-      #workspace { overflow:hidden; }
+      :host(.warningDiagrammatic) .roadPavement [fill="white"] { fill:#000; }
+      :host(.warningDiagrammatic) .roadPavement [stroke="white"] { stroke:#000; }
+      :host(.warningDiagrammatic) :is(.roadMarkings,.diagrammaticVisibleLaneLines) { display:none; }
+      #workspace { overflow:hidden; overflow:clip; }
       :host(.editingInactive) { pointer-events:none; }
       :host(.editingInactive) .roadOverlay,:host(.editingInactive) .diagrammaticPlacement { display:none !important; }
       .roadNode,.laneAdd,.roadTaper { transform:translate(-50%,-50%) rotate(var(--angle,0rad)) scale(var(--handle-scale,1)); }
@@ -732,6 +787,9 @@ const renderer=(sheet,road,shape,layers,className,boundary,terminal,{joined=[fal
     style.textContent+='#workspace.movingAssemblies,#workspace.draggingAssembly{cursor:move} #workspace.movingAssemblies .roadOverlay{visibility:hidden}';
     const cancelPlacement=()=>{placingSubpanel=false;placementStart=null;box.hidden=true;workspace.classList.remove('placingSubpanel');live.classList.remove('placingSubpanel');placeButton.setAttribute('aria-pressed','false');body.querySelector('#addElement').setAttribute('aria-pressed','false');};
     placeButton.addEventListener('click',()=>{
+      if(typeof formHandler!=='undefined'&&formHandler.blockHighwayOnlyFeature?.('Placing a subpanel')){
+        cancelPlacement();return;
+      }
       cancelMove();
       if(placingSubpanel){cancelPlacement();return;}
       if(body.querySelector('#addRoad').getAttribute('aria-pressed')==='true')body.querySelector('#addRoad').click();
@@ -772,7 +830,7 @@ const renderer=(sheet,road,shape,layers,className,boundary,terminal,{joined=[fal
     if(!world){
       world=document.createElement('div');world.id='diagrammaticPreviewWorld';
       Object.assign(world.style,{position:'absolute',inset:'0',display:'flex',alignItems:'center',justifyContent:'center',transformOrigin:'0 0'});
-      preview.style.position='relative';preview.style.overflow='hidden';post.before(world);world.append(post);
+      preview.style.position='relative';preview.style.overflow='hidden';preview.style.overflow='clip';post.before(world);world.append(post);
     }
     let zoom=1,panX=0,panY=0,trackpadScrollUntil=0;
     const refreshHandles=()=>{
@@ -786,6 +844,14 @@ const renderer=(sheet,road,shape,layers,className,boundary,terminal,{joined=[fal
       events.dispatchEvent(new Event('sheetview'));
     };
     const applyView=()=>{
+      const hasCustomView=editingActive&&(zoom!==1||panX!==0||panY!==0);
+      const hadCustomView=world.hasAttribute('data-diagrammatic-camera');
+      // Keep the ordinary preview fit at its last position while this camera is in use.
+      if(hasCustomView&&!hadCustomView)world.setAttribute('data-diagrammatic-camera','');
+      if(!hasCustomView&&hadCustomView){
+        world.removeAttribute('data-diagrammatic-camera');
+        api()?.schedulePostViewportLayoutUpdate?.();
+      }
       world.style.transform=editingActive?`translate(${panX}px,${panY}px) scale(${zoom})`:'translate(0px,0px) scale(1)';
       zoomLabel.textContent=Math.round(zoom*100)+'%';refreshHandles();
     };
@@ -870,6 +936,7 @@ const renderer=(sheet,road,shape,layers,className,boundary,terminal,{joined=[fal
       previewHeadSize(value){if(sheet){sheet.arrowHeadSize=value;appState.roadEditor.render();}},
       mount(host,nextSign){
         if(live.parentElement!==host)activeBoxDrag?.cancel();
+        live.classList.toggle('warningDiagrammatic',Boolean(host.closest('.warningDiamond')));
         host.append(live);
         const model=normalize(nextSign.diagrammatic);
         const nextPanelIndex=host.closest('.panel')?.dataset.panelIndex;
@@ -909,9 +976,12 @@ const renderer=(sheet,road,shape,layers,className,boundary,terminal,{joined=[fal
     const sizeKey=`${viewport.width}:${viewport.height}`;
     const resized=viewport.width!==model.width||viewport.height!==model.height;
     const image=document.createElement('img');image.className='diagrammaticDrawing';image.alt='Diagrammatic guide arrows';
-    if(model.artwork)setArtwork(image,model.artwork);else image.style.visibility='hidden';
     host.append(image);
-    if(api()?.getCurrentPanel()?.sign===sign){ensureEngine().mount(host,sign);attachPanelHandles(host,sign);}
+    if(model.artwork)setArtwork(image,model.artwork);else image.style.visibility='hidden';
+    if(api()?.getCurrentPanel()?.sign===sign){
+      ensureEngine().mount(host,sign);
+      if(!host.closest('.warningDiamond'))attachPanelHandles(host,sign);
+    }
     else if(model.roadGraph?.roads?.length&&(resized||!model.artwork.includes('diagrammaticVisibleLaneLines'))){
       let cached=artworkCache.get(sign.diagrammatic);
       if(cached?.sizeKey!==sizeKey){
@@ -982,5 +1052,5 @@ const renderer=(sheet,road,shape,layers,className,boundary,terminal,{joined=[fal
     document.getElementById('diagrammaticRoadControls').hidden=sign?.arrowMode!=='diagrammatic';
     if(sign?.arrowMode==='diagrammatic')engine?.sync(sign);else engine?.detach();
   };
-  return {normalize,ensureStarter,toJSON,fromJSON,alignedDashes,snapBox,arrowHeadPath,fitAssembly,assemblyBounds,attachSubpanel,openAssembly,selectAssembly,render,syncEditor,get engine(){return engine;}};
+  return {normalize,ensureStarter,toJSON,fromJSON,alignedDashes,snapBox,arrowHeadPath,fitAssembly,assemblyBounds,attachSubpanel,openAssembly,selectAssembly,render,syncEditor,warningArtworkBounds,get engine(){return engine;}};
 })();

@@ -736,6 +736,7 @@ nav.sMModalBar *:not(.material-symbols-outlined, select, button, input) {
 
 nav.sMModalSubBar {
   padding: 0.2rem;
+  gap: 0.5rem;
 }
 
 :root[data-theme="dark"] div.sMModalTitle {
@@ -8667,15 +8668,26 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
 
 
 /* Stacked top/bottom panel controls in the Subpanels menu */
-.sMModalSubBar {
-  gap: 0.5rem;
+.sMModal.subPanelConfig .sMModalSubBar {
+  flex-wrap: wrap;
+}
+
+html:not([data-mobile-ui]) .subPanelSelectorNav {
+  min-width: 0;
+}
+
+html:not([data-mobile-ui]) #subPanelList {
+  flex-wrap: wrap;
+  overflow: visible;
 }
 
 .stackedPanelList {
   display: flex;
-  flex-direction: row;
+  flex: 1 1 22rem;
+  flex-wrap: wrap;
   align-items: stretch;
   gap: 0.35rem;
+  min-width: 0;
   margin-left: 0.35rem;
 }
 
@@ -8765,35 +8777,21 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
 }
 
 .stackedPanelOptionsDropdown {
-  position: absolute;
-  top: calc(100% + 0.25rem);
-  left: 0;
-  z-index: 50;
   display: flex;
+  flex: 1 1 100%;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.45rem;
-  width: max-content;
-  min-width: max-content;
-  max-width: none;
-  white-space: nowrap;
-  padding: 0;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.55rem;
   background: var(--hotbarColor);
   color: var(--textColor);
   box-shadow: 0 0.35rem 0.8rem rgba(0, 0, 0, 0.28);
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-0.25rem) scale(0.98);
-  max-height: 0;
-  transition: opacity 0.16s ease, transform 0.16s ease, max-height 0.16s ease, padding 0.16s ease;
 }
 
-.stackedPanelOptionsWrapper.open .stackedPanelOptionsDropdown {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0) scale(1);
-  max-height: 8rem;
-  padding: 0.55rem;
+.stackedPanelOptionsDropdown[hidden] {
+  display: none;
 }
 
 .stackedPanelOptionsRow,
@@ -8808,9 +8806,13 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
   line-height: 1;
 }
 
-.stackedPanelOptionsRow > span,
-.stackedPanelOptionsCheckboxRow > span {
+.stackedPanelOptionsRow > span {
   white-space: nowrap;
+}
+
+.stackedPanelOptionsCheckboxRow {
+  width: max-content;
+  max-width: 100%;
 }
 
 .stackedPanelSpacingInput {
@@ -8842,8 +8844,8 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
   cursor: grabbing;
 }
 
-.subPanelTabGroup.dropBefore::before,
-.subPanelTabGroup.dropAfter::after {
+:is(.subPanelTabGroup, .stackedPanelTabGroup).dropBefore::before,
+:is(.subPanelTabGroup, .stackedPanelTabGroup).dropAfter::after {
   content: "";
   position: absolute;
   top: 0.25rem;
@@ -8855,11 +8857,11 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
   z-index: 12;
 }
 
-.subPanelTabGroup.dropBefore::before {
+:is(.subPanelTabGroup, .stackedPanelTabGroup).dropBefore::before {
   left: -0.12rem;
 }
 
-.subPanelTabGroup.dropAfter::after {
+:is(.subPanelTabGroup, .stackedPanelTabGroup).dropAfter::after {
   right: -0.12rem;
 }
 
@@ -8867,15 +8869,13 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
   background: rgba(var(--baseColor), 0.14);
 }
 
-.stackedPanelOptionsDropdown {
-  z-index: 5000;
-  overflow: visible;
+.stackedPanelTabGroup[draggable="true"] .stackedPanelTabButton {
+  cursor: grab;
 }
 
-.stackedPanelOptionsWrapper.open .stackedPanelOptionsDropdown {
-  max-height: none;
+.stackedPanelTabGroup.dragging {
+  opacity: 0.55;
 }
-
 
 .stackedPanelTabGroup.additionalStackedPanelSlot {
   background: rgba(var(--baseColor), 0.22);
@@ -14017,15 +14017,15 @@ span.toolTip {
 /* Slider + value field for additional-panel spacing. */
 .stackedPanelOptionsRow {
   display: grid !important;
-  grid-template-columns: max-content 5.2rem 2.7rem !important;
+  grid-template-columns: max-content minmax(0, 5.2rem) 2.7rem !important;
+  max-width: 100%;
   align-items: center !important;
   column-gap: 0.42rem !important;
 }
 
 .stackedPanelSpacingSlider {
-  width: 5.2rem !important;
-  min-width: 5.2rem !important;
-  max-width: 5.2rem !important;
+  width: 100% !important;
+  min-width: 0 !important;
   margin: 0 !important;
 }
 
@@ -14061,18 +14061,7 @@ span.toolTip {
   min-height: 0 !important;
 }
 
-/* Let the additional-panel settings dropdown size to all of its contents. */
-.stackedPanelOptionsDropdown {
-  width: max-content !important;
-  min-width: max-content !important;
-  max-width: none !important;
-}
 
-.stackedPanelOptionsCheckboxRow {
-  width: max-content !important;
-  min-width: max-content !important;
-  max-width: none !important;
-}
 
 
 
@@ -14328,6 +14317,7 @@ html:not([data-mobile-ui]) .sMModal.subPanelConfig {
   height: auto !important;
   min-height: 0 !important;
   max-height: calc((var(--sm-editor-viewport-height) - 2rem) / var(--sm-app-zoom, 1)) !important;
+  overflow: auto !important;
 }
 
 html:not([data-mobile-ui]) .sMModal.subPanelConfig > :is(.sMModalBar, .sMModalSubBar) {

@@ -1868,6 +1868,7 @@ class ShieldElement extends Shield {
     }
     if (config?.customShieldMaker) {
       shieldContainer.classList.add("customShieldMakerRenderedContainer");
+      if (config.customRouteLayout === "artwork") shieldContainer.classList.add("customShieldArtworkLayout");
     }
     const containerSizeClass = ShieldElement.prototype.getContainerSizeClass(
       routeText, variant
@@ -7272,8 +7273,10 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
     flexBox.className = "blockElementMaster";
     const edgePlacements = this.getRowEdgePlacements();
     const rowOrder = index => edgePlacements[index] === "header" ? 0 : edgePlacements[index] === "footer" ? 4 : 2;
-    const visualIndices = this.rows.map((row, index) => index).sort((a, b) => rowOrder(a) - rowOrder(b));
-    if (edgePlacements.some(value => value === "header" || value === "footer")) flexBox.classList.add("hasEdgeRows");
+    const warningDiamond = panel?.warningDiamond === true;
+    const showRow = index => !warningDiamond || rowOrder(index) === 2;
+    const visualIndices = this.rows.map((row, index) => index).filter(showRow).sort((a, b) => rowOrder(a) - rowOrder(b));
+    if (!warningDiamond && edgePlacements.some(value => value === "header" || value === "footer")) flexBox.classList.add("hasEdgeRows");
     const resolveColorValue = (colorValue) => {
       if (typeof colorValue !== "string") {
         return "";
@@ -7342,10 +7345,11 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
       };
     };
 
-    const signPadding = parsePadding(panel?.sign?.padding);
+    const signPadding = parsePadding(warningDiamond ? "" : panel?.sign?.padding);
 
     const totalRows = this.rows.length;
     for (let i = 0; i < totalRows; i++) {
+      if (!showRow(i)) continue;
       const row = this.rows[i];
       const properties = this.blockProperties[i];
       const fullBleedDividerRow = row.length > 0 && row.every(element =>
@@ -7364,6 +7368,7 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
 
       const flexRow = document.createElement("div");
       flexRow.className = "blockElementRow";
+      if (warningDiamond) flexRow.dataset.signRow = String(i);
       flexRow.dataset.edgePlacement = edgePlacements[i];
       flexRow.style.order = String(rowOrder(i));
       flexRow.style.setProperty("--marginTop", topSpacing);

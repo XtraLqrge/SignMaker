@@ -4,18 +4,18 @@
   "localStylesheetCount": 1,
   "deferredEditor": [
     "js/AlignmentButtons.f1278edc85d1f9aa.js",
-    "js/NativeSelect.7f88543cdf55b910.js",
-    "js/DiagrammaticRoadEngine.ffe3f49eb818b6ed.js",
-    "js/Diagrammatics.6b87793a01b78d7d.js",
+    "js/NativeSelect.0c2231dabf58425b.js",
+    "js/DiagrammaticRoadEngine.4ce5c460c1cc5f2a.js",
+    "js/Diagrammatics.25c00289821642d1.js",
     "js/Roundabout.08d36150961b04b3.js",
-    "js/SpecialPanelLayout.e09c22df57aad98e.js",
+    "js/SpecialPanelLayout.bffec97481445d10.js",
     "js/DragFeedback.c8d142298bb8170a.js",
-    "js/FDOTSupports.a3dc2b7cedf6ab92.js",
+    "js/FDOTSupports.e0f84e417f316e4b.js",
     "js/IconPicker.f07693de1a9e8c8f.js",
     "js/HighwayVarFonts.a64ac12e2b96146a.js",
     "js/PickerSearch.c28526c28f803968.js",
     "js/ShieldPickerSettings.ba5aff1fb8408a92.js",
-    "js/form.50c00eeae1e4fe4e.js",
+    "js/form.c68c3c467b041077.js",
     "js/IndexDB.ed3f5570a8a35ea9.js",
     "js/CustomShields.85049f03f2f32351.js",
     "js/SignDocument.049462d0df09a6fc.js",
@@ -29,26 +29,26 @@
     "js/CopyPanelMenu.1e988b6fa65dbf39.js",
     "js/BlockProperties.819cde37945fd777.js",
     "js/MobileGestures.7a19b39ba2013f29.js",
-    "js/MobileSubpanels.c64e39f0eb70dce2.js",
+    "js/MobileSubpanels.ec1f161c2862c159.js",
     "js/MobileExitTabs.2cc9631b990c501f.js",
     "js/MobileForms.d8ac2c41bd60d593.js",
     "js/MobileShieldMaker.3aef7ec77a808b44.js",
-    "js/MobileUI.76caa91089f90cf1.js",
+    "js/MobileUI.c7b872efb443d970.js",
     "js/MobileDropdowns.82efb2293f24f97e.js",
     "js/MergeUI.4936fb8cce48c546.js",
     "js/Settings22.48c17b23414cdb7b.js",
     "js/DropdownTheme.483f02b41085e153.js"
   ],
-  "deferredStyles": "css/app.e4af92e7bdfec409.css",
+  "deferredStyles": "css/app.4c299a444a737d16.css",
   "startupJS": {
-    "bytes": 631180,
-    "gzipBytes": 173968,
-    "brotliBytes": 144275
+    "bytes": 633552,
+    "gzipBytes": 175157,
+    "brotliBytes": 145374
   },
   "criticalCSS": {
-    "bytes": 291950,
-    "gzipBytes": 63107,
-    "brotliBytes": 54250
+    "bytes": 292914,
+    "gzipBytes": 63249,
+    "brotliBytes": 54293
   },
   "inlineFontHelper": {
     "bytes": 8557,
@@ -407,30 +407,30 @@
     },
     {
       "source": "js/Panel.js",
-      "output": "js/Panel.ff6ddcadfb6c6001.js",
+      "output": "js/Panel.c00136e4d13f22b1.js",
       "original": {
-        "bytes": 5334,
-        "gzipBytes": 1681,
-        "brotliBytes": 1447
+        "bytes": 5813,
+        "gzipBytes": 1799,
+        "brotliBytes": 1546
       },
       "optimized": {
-        "bytes": 3547,
-        "gzipBytes": 1414,
-        "brotliBytes": 1204
+        "bytes": 3839,
+        "gzipBytes": 1517,
+        "brotliBytes": 1297
       }
     },
     {
       "source": "js/PanelBorders.js",
-      "output": "js/PanelBorders.ed51eeec9b18c901.js",
+      "output": "js/PanelBorders.03be3246cd4f0a04.js",
       "original": {
-        "bytes": 11584,
-        "gzipBytes": 3664,
-        "brotliBytes": 3229
+        "bytes": 11638,
+        "gzipBytes": 3687,
+        "brotliBytes": 3231
       },
       "optimized": {
-        "bytes": 7115,
-        "gzipBytes": 2947,
-        "brotliBytes": 2598
+        "bytes": 7155,
+        "gzipBytes": 2960,
+        "brotliBytes": 2611
       }
     },
     {
@@ -505,16 +505,16 @@
     },
     {
       "source": "js/Control.js",
-      "output": "js/Control.cb88331f07cdaf10.js",
+      "output": "js/Control.9e89af54c83f41b6.js",
       "original": {
-        "bytes": 308796,
-        "gzipBytes": 63034,
-        "brotliBytes": 51423
+        "bytes": 309189,
+        "gzipBytes": 63134,
+        "brotliBytes": 51505
       },
       "optimized": {
-        "bytes": 199264,
-        "gzipBytes": 50798,
-        "brotliBytes": 41805
+        "bytes": 199482,
+        "gzipBytes": 50875,
+        "brotliBytes": 41877
       }
     },
     {
@@ -575,16 +575,16 @@
     },
     {
       "source": "js/main.js",
-      "output": "js/main.fffc41b9933df386.js",
+      "output": "js/main.1f815e6782e18327.js",
       "original": {
-        "bytes": 770343,
-        "gzipBytes": 137378,
-        "brotliBytes": 108351
+        "bytes": 774121,
+        "gzipBytes": 138834,
+        "brotliBytes": 109451
       },
       "optimized": {
-        "bytes": 336591,
-        "gzipBytes": 90573,
-        "brotliBytes": 74077
+        "bytes": 338413,
+        "gzipBytes": 91569,
+        "brotliBytes": 74998
       }
     },
     {
@@ -603,44 +603,44 @@
     },
     {
       "source": "js/NativeSelect.js",
-      "output": "js/NativeSelect.7f88543cdf55b910.js",
+      "output": "js/NativeSelect.0c2231dabf58425b.js",
       "original": {
-        "bytes": 21433,
-        "gzipBytes": 6085,
-        "brotliBytes": 5246
+        "bytes": 21583,
+        "gzipBytes": 6150,
+        "brotliBytes": 5293
       },
       "optimized": {
-        "bytes": 13446,
-        "gzipBytes": 5120,
-        "brotliBytes": 4436
+        "bytes": 13559,
+        "gzipBytes": 5175,
+        "brotliBytes": 4479
       }
     },
     {
       "source": "js/DiagrammaticRoadEngine.js",
-      "output": "js/DiagrammaticRoadEngine.ffe3f49eb818b6ed.js",
+      "output": "js/DiagrammaticRoadEngine.4ce5c460c1cc5f2a.js",
       "original": {
-        "bytes": 225602,
-        "gzipBytes": 62774,
-        "brotliBytes": 52009
+        "bytes": 226015,
+        "gzipBytes": 62903,
+        "brotliBytes": 52157
       },
       "optimized": {
-        "bytes": 146085,
-        "gzipBytes": 50348,
-        "brotliBytes": 42766
+        "bytes": 146195,
+        "gzipBytes": 50409,
+        "brotliBytes": 42827
       }
     },
     {
       "source": "js/Diagrammatics.js",
-      "output": "js/Diagrammatics.6b87793a01b78d7d.js",
+      "output": "js/Diagrammatics.25c00289821642d1.js",
       "original": {
-        "bytes": 65281,
-        "gzipBytes": 18537,
-        "brotliBytes": 16404
+        "bytes": 69237,
+        "gzipBytes": 19668,
+        "brotliBytes": 17425
       },
       "optimized": {
-        "bytes": 45511,
-        "gzipBytes": 14996,
-        "brotliBytes": 13364
+        "bytes": 48185,
+        "gzipBytes": 15875,
+        "brotliBytes": 14102
       }
     },
     {
@@ -659,16 +659,16 @@
     },
     {
       "source": "js/SpecialPanelLayout.js",
-      "output": "js/SpecialPanelLayout.e09c22df57aad98e.js",
+      "output": "js/SpecialPanelLayout.bffec97481445d10.js",
       "original": {
-        "bytes": 11699,
-        "gzipBytes": 2928,
-        "brotliBytes": 2544
+        "bytes": 18465,
+        "gzipBytes": 5079,
+        "brotliBytes": 4434
       },
       "optimized": {
-        "bytes": 6605,
-        "gzipBytes": 2254,
-        "brotliBytes": 1970
+        "bytes": 10182,
+        "gzipBytes": 3754,
+        "brotliBytes": 3312
       }
     },
     {
@@ -687,16 +687,16 @@
     },
     {
       "source": "js/FDOTSupports.js",
-      "output": "js/FDOTSupports.a3dc2b7cedf6ab92.js",
+      "output": "js/FDOTSupports.e0f84e417f316e4b.js",
       "original": {
-        "bytes": 31500,
-        "gzipBytes": 9154,
-        "brotliBytes": 8059
+        "bytes": 31947,
+        "gzipBytes": 9290,
+        "brotliBytes": 8180
       },
       "optimized": {
-        "bytes": 19745,
-        "gzipBytes": 7462,
-        "brotliBytes": 6568
+        "bytes": 20005,
+        "gzipBytes": 7583,
+        "brotliBytes": 6661
       }
     },
     {
@@ -757,16 +757,16 @@
     },
     {
       "source": "js/form.js",
-      "output": "js/form.50c00eeae1e4fe4e.js",
+      "output": "js/form.c68c3c467b041077.js",
       "original": {
-        "bytes": 958857,
-        "gzipBytes": 165820,
-        "brotliBytes": 126676
+        "bytes": 965267,
+        "gzipBytes": 167702,
+        "brotliBytes": 128049
       },
       "optimized": {
-        "bytes": 492690,
-        "gzipBytes": 114165,
-        "brotliBytes": 89857
+        "bytes": 496835,
+        "gzipBytes": 115770,
+        "brotliBytes": 91137
       }
     },
     {
@@ -953,16 +953,16 @@
     },
     {
       "source": "js/MobileSubpanels.js",
-      "output": "js/MobileSubpanels.c64e39f0eb70dce2.js",
+      "output": "js/MobileSubpanels.ec1f161c2862c159.js",
       "original": {
-        "bytes": 23029,
-        "gzipBytes": 6350,
-        "brotliBytes": 5554
+        "bytes": 23084,
+        "gzipBytes": 6368,
+        "brotliBytes": 5566
       },
       "optimized": {
-        "bytes": 14597,
-        "gzipBytes": 4987,
-        "brotliBytes": 4431
+        "bytes": 14649,
+        "gzipBytes": 5004,
+        "brotliBytes": 4447
       }
     },
     {
@@ -1009,16 +1009,16 @@
     },
     {
       "source": "js/MobileUI.js",
-      "output": "js/MobileUI.76caa91089f90cf1.js",
+      "output": "js/MobileUI.c7b872efb443d970.js",
       "original": {
-        "bytes": 19452,
-        "gzipBytes": 5439,
-        "brotliBytes": 4714
+        "bytes": 19625,
+        "gzipBytes": 5498,
+        "brotliBytes": 4766
       },
       "optimized": {
-        "bytes": 11955,
-        "gzipBytes": 4292,
-        "brotliBytes": 3773
+        "bytes": 12083,
+        "gzipBytes": 4343,
+        "brotliBytes": 3819
       }
     },
     {
@@ -1100,25 +1100,25 @@
         "css/custom-shield-maker.css",
         "css/block-properties.css"
       ],
-      "output": "css/app.e4af92e7bdfec409.css",
+      "output": "css/app.4c299a444a737d16.css",
       "original": {
-        "bytes": 909197,
-        "gzipBytes": 147045,
-        "brotliBytes": 115323
+        "bytes": 910338,
+        "gzipBytes": 147259,
+        "brotliBytes": 115480
       },
       "optimized": {
-        "bytes": 768704,
-        "gzipBytes": 122990,
-        "brotliBytes": 97089
+        "bytes": 769644,
+        "gzipBytes": 123207,
+        "brotliBytes": 97256
       }
     },
     {
       "critical": true,
-      "output": "css/sign.7e7ca421ed1a0fbe.css",
+      "output": "css/sign.3894cbca13430b15.css",
       "optimized": {
-        "bytes": 291950,
-        "gzipBytes": 63107,
-        "brotliBytes": 54250
+        "bytes": 292914,
+        "gzipBytes": 63249,
+        "brotliBytes": 54293
       }
     },
     {

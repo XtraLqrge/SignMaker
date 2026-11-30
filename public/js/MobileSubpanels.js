@@ -264,7 +264,7 @@ window.SignMakerMobileSubpanels = (() => {
   };
   const nodeAt = target => {
     const tab = target.closest('#subPanelList .subPanelTabGroup');
-    if (tab) return { node: tab, kind: 'subpanel' };
+    if (tab) return bridge()?.getCurrentPanel?.()?.warningDiamond ? null : { node: tab, kind: 'subpanel' };
     const block = target.closest('#sMSPTextList .textEditorBlock');
     if (block) return { node: block, kind: 'block' };
     const row = target.closest('#sMSPTextList .sMControlRow');

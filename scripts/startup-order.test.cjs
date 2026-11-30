@@ -36,6 +36,7 @@ const redraw=()=>{
   for(const [index,panel] of post.panels.entries()){
     const {panelElmt,signElmt,blockMasterElmt}=createPaintDom();
     const caStyleExitTabs=[];
+    const sign=panel.sign, arrowMode=normalizeArrowMode(sign.arrowMode), renderedExitTabs=panel.exitTabs;
     ${renderDispatch}
     bindRenderedBlockSelection(blockMasterElmt,0);
     refreshDynamicPanelBorders(panelElmt);

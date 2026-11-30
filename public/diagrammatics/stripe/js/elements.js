@@ -1411,9 +1411,9 @@
     }
 
 
-    function updatePanel(solved) {
+    function updatePanel(solved, committedField = null) {
       const sheet = sheets.selected;
-      const beingEdited = field => !restoringControls && document.activeElement===field;
+      const beingEdited = field => !restoringControls && field!==committedField && document.activeElement===field;
       const ready = Boolean(sheet?.inchesPerPixel);
       addButton.disabled = !ready;
       addButton.setAttribute("aria-pressed", String(Boolean(drawing)));
@@ -2092,7 +2092,7 @@
         regroup(sheet, joint, before);
       }
     }
-    function setTaper(changes, record = true) {
+    function setTaper(changes) {
       if (!selectedRoad || !selectedLane) return;
       const key = `${selectedLane.e}:${selectedLane.lane}`;
       const keys = [key];
@@ -2115,55 +2115,64 @@
       for (const taperKey of keys) {
         selectedRoad.tapers[taperKey] = { mode: "auto", length: DEFAULT_TAPER_FEET, ...selectedRoad.tapers[taperKey], ...changes };
       }
-      changed(null,record);
+      changed();
     }
     taperSelect.addEventListener("change", () => setTaper({ mode: taperSelect.value }));
-    taperLength.addEventListener("input", () => {
-      const feet = Number(taperLength.value);
-      if (feet >= MIN_TAPER_FEET && feet <= MAX_TAPER_FEET) setTaper({ length: feet },false);
-    });
     taperLength.addEventListener("change", () => {
-      taperLength.value = selectedRoad?.tapers?.[`${selectedLane?.e}:${selectedLane?.lane}`]?.length ?? DEFAULT_TAPER_FEET;
-      window.StripeMaker.history.record();
+      const feet = taperLength.valueAsNumber;
+      const previous = selectedRoad?.tapers?.[`${selectedLane?.e}:${selectedLane?.lane}`]?.length ?? DEFAULT_TAPER_FEET;
+      if (feet >= MIN_TAPER_FEET && feet <= MAX_TAPER_FEET && feet !== previous) setTaper({ length: feet });
+      else if (feet !== previous) taperLength.value = previous;
     });
     document.getElementById('roadCurveType').addEventListener('change',event=>{if(selectedRoad){delete selectedRoad.arcJoinFit;delete selectedRoad.arcJoinRadius;}setRoadCurve(selectedRoad,event.target.value==='freeform'?null:fitCurve(selectedRoad,event.target.value),true,event.target.value);});
     document.getElementById('roadArcFit').addEventListener('change',event=>setArcJoinFit(selectedRoad,event.target.checked));
-    for(const id of ['roadArcAngle','roadArcAngleValue'])document.getElementById(id).addEventListener('input',event=>{
-      const value=event.target.valueAsNumber;
-      if(selectedRoad&&Number.isFinite(value)&&Math.abs(value)<=360){
-        if(solve(sheets.selected).arcFits?.has(selectedRoad.id))return;
-        setRoadCurve(selectedRoad,value,false,selectedRoad.clothoid?'clothoid':'arc');
-      }
+    const editCurveAngle = (value, record) => {
+      if (!selectedRoad || !Number.isFinite(value) || Math.abs(value) > 360 ||
+          value === curveAngle(selectedRoad) || solve(sheets.selected).arcFits?.has(selectedRoad.id)) return;
+      setRoadCurve(selectedRoad, value, record, selectedRoad.clothoid ? 'clothoid' : 'arc');
+    };
+    const angleSlider = document.getElementById('roadArcAngle');
+    angleSlider.addEventListener('input', () => editCurveAngle(angleSlider.valueAsNumber, false));
+    angleSlider.addEventListener('change', () => window.StripeMaker.history.record());
+    document.getElementById('roadArcAngleValue').addEventListener('change', event => {
+      editCurveAngle(event.target.valueAsNumber, true);
+      updatePanel(lastSolved?.solved, event.target);
     });
-    for(const id of ['roadArcAngle','roadArcAngleValue'])document.getElementById(id).addEventListener('change',()=>window.StripeMaker.history.record());
-    document.getElementById('roadArcRadius').addEventListener('input',event=>{
-      const radius=event.target.valueAsNumber,sheet=sheets.selected;
+    const editCurveRadius = radius => {
+      const sheet=sheets.selected;
       if(!selectedRoad||!Number.isFinite(radius)||radius<=0)return;
       const solved=solve(sheet);
       if(solved.arcFits?.has(selectedRoad.id)){
         if(radius<selectedRoad.lanes*selectedRoad.laneWidth/2+1/12)return;
         const G=window.StripeMaker.circularArc,fit=solved.arcFits.get(selectedRoad.id);
         if(!G.fitCurves(...fit.hostCurves.map(G.laneCurve),feetToPixels(sheet,radius),selectedRoad.arcAngle))return;
-        selectedRoad.arcJoinRadius=radius;changed(null,false);return;
+        selectedRoad.arcJoinRadius=radius;changed();return;
       }
-      /* SIGNMAKER */ if(diagrammaticSetArc(sheet,selectedRoad,selectedRoad.arcAngle,feetToPixels(sheet,radius))){syncRoadCurves(sheet);changed(null,false);return;}
+      /* SIGNMAKER */ if(diagrammaticSetArc(sheet,selectedRoad,selectedRoad.arcAngle,feetToPixels(sheet,radius))){syncRoadCurves(sheet);changed();return;}
       const {a,b}=curveOf(sheet,selectedRoad,solved),half=Math.hypot(b.x-a.x,b.y-a.y)*sheet.inchesPerPixel/24;
-      if(selectedRoad.arcLoop){selectedRoad.arcLoop.radius=feetToPixels(sheet,radius);syncRoadCurves(sheet);changed(null,false);return;}
+      if(selectedRoad.arcLoop){selectedRoad.arcLoop.radius=feetToPixels(sheet,radius);syncRoadCurves(sheet);changed();return;}
       if(radius<half)return;
       let angle=2*Math.asin(Math.min(1,half/radius))*180/Math.PI;
       if(Math.abs(selectedRoad.arcAngle)>180)angle=360-angle;
-      setRoadCurve(selectedRoad,(selectedRoad.arcAngle<0?-1:1)*angle,false);
+      setRoadCurve(selectedRoad,(selectedRoad.arcAngle<0?-1:1)*angle);
+    };
+    document.getElementById('roadArcRadius').addEventListener('change', event => {
+      editCurveRadius(event.target.valueAsNumber);
+      updatePanel(lastSolved?.solved, event.target);
     });
-    document.getElementById('roadArcRadius').addEventListener('change',event=>{
-      const fit=selectedRoad&&solve(sheets.selected).arcFits?.get(selectedRoad.id);
-      if(fit)event.target.value=Number((fit.radius*sheets.selected.inchesPerPixel/12).toFixed(3));
-      window.StripeMaker.history.record();
-    });
+    // Keyboard undo and redo inside a number field only affect the draft.
+    // Apply the finished value once so intermediate edits can't reshape the road.
     function bindNumber(input, key, min, max, round) {
-      input.addEventListener("input", () => {
-        const value = round(Number(input.value));
-        if (!(value >= min && value <= max)) return;
+      input.addEventListener("change", () => {
         if (!sheets.selected) return;
+        const previous = (selectedRoad ?? defaults)[key];
+        const value = round(input.valueAsNumber);
+        if (!(value >= min && value <= max)) {
+          input.value = previous;
+          return;
+        }
+        if (input.valueAsNumber !== value) input.value = value;
+        if (value === previous) return;
         if (selectedRoad) {
           const oldWidth = selectedRoad.laneWidth;
           selectedRoad[key] = value;
@@ -2175,16 +2184,13 @@
               road.centerlineTransition[key] = road.centerlineTransition[key].map(width => width * value / oldWidth);
             delete road.widthProfiles;
           }
-          changed(null,false);
+          changed();
         } else {
           defaults[key] = value;
           sheets.selected.stemDefaults={...defaults};
           render();
+          window.StripeMaker.history.record();
         }
-      });
-      input.addEventListener("change", () => {
-        input.value = (selectedRoad ?? defaults)[key];
-        window.StripeMaker.history.record();
       });
     }
     bindNumber(lanesInput, "lanes", 1, MAX_LANES, Math.round);
@@ -2642,6 +2648,8 @@
         event.stopPropagation();
         // Right-click (or Control-click) opens the node menu instead of dragging.
         if (event.button !== 0 || event.ctrlKey) return;
+        event.preventDefault();
+        button.focus({ preventScroll: true });
         closeMenu();
         if (curvePick) { pickCurveNode(node); return; }
         button.setPointerCapture(event.pointerId);
@@ -3067,6 +3075,8 @@
       let constraint=null;
       button.addEventListener("pointerdown", event => {
         if (!selectedRoad || event.button!==0) return;
+        event.preventDefault();
+        button.focus({ preventScroll: true });
         const sheet=sheets.selected,road=selectedRoad;
         const {from,at}=handlePoint(sheet,road,e,solve(sheet));
         const joint=jointOf(sheet,road.ends[e].joint),pair=pairOf(sheet,road);

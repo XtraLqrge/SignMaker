@@ -371,13 +371,48 @@ test('leaving the diagrammatic editor fits the preview and reopening restores th
   engine.app.sheets.zoomBy(2);
   const editingTransform=world.style.transform;
   assert.match(editingTransform,/scale\(2\)/);
+  assert.ok(world.hasAttribute('data-diagrammatic-camera'));
   const initialIconScale=Number(engine.live.style['--handle-scale']);
   assert.ok(initialIconScale<1);
   tab.classList.add('tabHidden');engine.sync();
   assert.equal(world.style.transform,'translate(0px,0px) scale(1)');
+  assert.equal(world.hasAttribute('data-diagrammatic-camera'),false);
   assert.equal(host.classList.contains('diagrammaticEditing'),false);
   tab.classList.remove('tabHidden');engine.sync();
   assert.equal(world.style.transform,editingTransform);
+  assert.ok(world.hasAttribute('data-diagrammatic-camera'));
+  engine.app.sheets.recenter();
+  assert.equal(world.hasAttribute('data-diagrammatic-camera'),false);
+});
+
+test('lane-count drafts and native undo cannot change the graph before commit',()=>{
+  const editor=require('./fixtures/diagrammatic-editor.cjs')({withStarter:true});
+  const {engine,roadEditor,controls,pointer,previous}=editor;
+  const road=engine.app.sheets.selected.roads[0];
+  const original=road.lanes;
+  roadEditor.focusRoad(road);
+  const input=controls.getElementById('roadLanes');
+  for(const [value,inputType] of [['9','insertText'],['99','insertText'],['9','historyUndo'],['99','historyRedo']]){
+    input.value=value;
+    pointer(input,'input',{inputType});
+    assert.equal(road.lanes,original);
+    assert.equal(previous.length,0);
+  }
+  for(const value of ['','0','1000']){
+    input.value=value;
+    pointer(input,'change');
+    assert.equal(Number(input.value),original);
+    assert.equal(road.lanes,original);
+    assert.equal(previous.length,0);
+  }
+  input.value=String(original+1);
+  pointer(input,'change');
+  assert.equal(road.lanes,original+1);
+  assert.equal(previous.length,1);
+  editor.undo();
+  assert.equal(engine.app.sheets.selected.roads[0].lanes,original);
+  editor.redo();
+  assert.equal(engine.app.sheets.selected.roads[0].lanes,original+1);
 });
 
 test('join bridges are white and lane markings sit above the stem fills with crossing masks',()=>{

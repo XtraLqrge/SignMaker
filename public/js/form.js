@@ -10,10 +10,57 @@ const formHandler = (function () {
     let nestedExitTabDragState = null;
     let rowDragState = null;
     let subPanelTabDragState = null;
+    let stackedPanelTabDragState = null;
     let newRowDropTargetButton = null;
+    const showShortcutNotice = (message, duration = 900) => {
+      if (!message) {
+        return;
+      }
+
+      let notice = document.getElementById("shortcutActionNotice");
+
+      if (!notice) {
+        notice = document.createElement("div");
+        notice.id = "shortcutActionNotice";
+        notice.setAttribute("role", "status");
+        notice.style.position = "fixed";
+        notice.style.top = "1rem";
+        notice.style.left = "50%";
+        notice.style.transform = "translateX(-50%)";
+        notice.style.zIndex = "5000";
+        notice.style.padding = "0.4rem 0.8rem";
+        notice.style.background = "rgba(0, 0, 0, 0.75)";
+        notice.style.color = "#fff";
+        notice.style.borderRadius = "0.35rem";
+        notice.style.fontFamily = "Inter, sans-serif";
+        notice.style.fontSize = "0.95rem";
+        notice.style.opacity = "0";
+        notice.style.pointerEvents = "none";
+        notice.style.transition = "opacity 0.2s ease";
+        document.body.appendChild(notice);
+      }
+
+      notice.textContent = message;
+      notice.style.opacity = "1";
+
+      clearTimeout(notice._hideTimer);
+      notice._hideTimer = setTimeout(() => {
+        notice.style.opacity = "0";
+      }, duration);
+    };
+
+    const blockHighwayOnlyFeature = (feature) => {
+      if (!exposed?.getCurrentPanel()?.warningDiamond) return false;
+      showShortcutNotice(feature + " is only supported for highway signs.", 2500);
+      return true;
+    };
+
+    const highwayArrowTabs = ["sMExitOnlyArrows", "sMAPL", "sMRoundabout"];
+
     let ensureSubpanelMenuOpenPublic = () => {};
     let ensureExitTabMenuOpenPublic = () => {};
     let ensureGuideArrowMenuOpenPublic = () => {};
+    let reDisplayPublic = () => {};
     let exitTabFontCheckboxChangedByUser = false;
 
     const isNativeKeyboardTarget = (event) => {
@@ -603,6 +650,20 @@ const formHandler = (function () {
     };
 
     let blockMarginStepperCommitting = false;
+    const rowSidePaddingField = /^sdBlock_(left|right)Padding(?:Val)?$/;
+
+    const readRowSidePadding = (properties, control, live) => {
+      const side = rowSidePaddingField.exec(control?.id || "")?.[1];
+      if (!side) return;
+      const key = `${side}Padding`;
+      const entered = parseFloat(control.value);
+      if (Number.isFinite(entered)) properties[key] = Math.max(0, Math.min(10, entered));
+      const value = parseFloat(properties[key]) || 0;
+      const input = document.getElementById(`sdBlock_${key}Val`);
+      const slider = document.getElementById(`sdBlock_${key}`);
+      if (input && (!live || control === slider)) input.value = value;
+      if (slider) slider.value = value;
+    };
 
     const bindBlockSizingControls = () => {
       for (const [sliderId, valueId, resetId] of [
@@ -663,6 +724,10 @@ const formHandler = (function () {
 
         blockMarginStepperCommitting = true;
         try {
+          if (rowSidePaddingField.test(input.id)) {
+            readForm({ target: input });
+            return;
+          }
           const normalized = normalizeMarginInputValue(input.value, 0);
           input.value = normalized;
           syncSliderFromInput(input);
@@ -4063,6 +4128,7 @@ const formHandler = (function () {
       imageData,
       imageDataByVariant,
       enabledVariants: getCustomShieldMakerImageVariantKeys(imageDataByVariant),
+      ...(record.routeLayout === "artwork" ? { routeLayout: "artwork" } : {}),
       activeVariant,
       routeNumber: String(record.routeNumber ?? "").trim(),
       routeStyle: routeStyleByVariant[activeVariant] || legacyRouteStyle,
@@ -4209,6 +4275,7 @@ const formHandler = (function () {
       }`,
       customShieldMaker: true,
       customShieldMakerId: record.id,
+      customRouteLayout: record.routeLayout,
       sourceShieldBase: record.sourceShieldBase || "",
       preserveCountyText: record.preserveCountyText === true,
       preserveShieldBacks: record.preserveShieldBacks === true,
@@ -6038,46 +6105,21 @@ const formHandler = (function () {
     subPanelTabDragState = null;
   };
 
-  const getSubPanelTabDropPosition = (container, clientX) => {
-    const tabs = Array.from(
-      container.querySelectorAll('.subPanelTabGroup[data-draggable-subpanel="true"]')
-    );
-
-    if (!tabs.length) {
-      return { dropIndex: 0, targetTab: null, placement: null };
-    }
-
-    let dropIndex = Number(tabs[tabs.length - 1].dataset.subpanelIndex || 0) + 1;
-    let targetTab = null;
-    let placement = "after";
-    let foundPosition = false;
-
-    for (const tab of tabs) {
+  const getTabDropPosition = (tabs, clientX, clientY) => {
+    let closestX = Infinity;
+    let closestY = Infinity;
+    let position = null;
+    tabs.forEach((tab, index) => {
       const rect = tab.getBoundingClientRect();
-      const midpoint = rect.left + rect.width / 2;
-
-      if (clientX < midpoint) {
-        dropIndex = Number(tab.dataset.subpanelIndex || 0);
-        placement = "before";
-        foundPosition = true;
-        targetTab = tab.dataset.dragging === "true" ? null : tab;
-        break;
-      }
-    }
-
-    if (!foundPosition) {
-      const lastTab = tabs[tabs.length - 1];
-      if (lastTab.dataset.dragging !== "true") {
-        targetTab = lastTab;
-        placement = "after";
-      } else {
-        placement = null;
-      }
-    } else if (!targetTab) {
-      placement = null;
-    }
-
-    return { dropIndex, targetTab, placement };
+      const distanceY = Math.max(rect.top - clientY, clientY - rect.bottom, 0);
+      const distanceX = Math.max(rect.left - clientX, clientX - rect.right, 0);
+      if (distanceY > closestY || (distanceY === closestY && distanceX >= closestX)) return;
+      closestY = distanceY;
+      closestX = distanceX;
+      const after = clientX >= rect.left + rect.width / 2;
+      position = { tab, index, after };
+    });
+    return position;
   };
 
   const handleSubPanelTabDragStart = (event) => {
@@ -6116,15 +6158,13 @@ const formHandler = (function () {
       return;
     }
 
-    const { dropIndex, targetTab, placement } = getSubPanelTabDropPosition(
-      container,
-      event.clientX
-    );
-    subPanelTabDragState.dropIndex = dropIndex;
-
+    const tabs = Array.from(container.querySelectorAll('.subPanelTabGroup[data-draggable-subpanel="true"]'));
+    const target = getTabDropPosition(tabs, event.clientX, event.clientY);
     clearSubPanelTabDropIndicators();
-    if (targetTab && placement) {
-      targetTab.classList.add(placement === "before" ? "dropBefore" : "dropAfter");
+    if (!target) return;
+    subPanelTabDragState.dropIndex = Number(target.tab.dataset.subpanelIndex) + Number(target.after);
+    if (target.tab.dataset.dragging !== "true") {
+      target.tab.classList.add(target.after ? "dropAfter" : "dropBefore");
     }
   };
 
@@ -6166,6 +6206,54 @@ const formHandler = (function () {
     if (subPanelTabDragState) {
       endSubPanelTabDrag();
     }
+  };
+
+  const clearStackedPanelTabDrop = (list) => {
+    list.querySelectorAll(".dropBefore, .dropAfter").forEach(tab => {
+      tab.classList.remove("dropBefore", "dropAfter");
+    });
+  };
+
+  const bindStackedPanelTabDrag = (list) => {
+    const getTarget = (event) => getTabDropPosition(
+      Array.from(list.querySelectorAll("[data-stacked-panel-index]")), event.clientX, event.clientY
+    );
+
+    list.addEventListener("dragstart", event => {
+      const tab = event.target.closest(".additionalStackedPanelSlot");
+      if (!tab || event.target.closest(".stackedPanelDeleteButton")) return;
+      stackedPanelTabDragState = Number(tab.dataset.stackedPanelIndex);
+      tab.classList.add("dragging");
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", "");
+    });
+    list.addEventListener("dragover", event => {
+      if (stackedPanelTabDragState === null) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      clearStackedPanelTabDrop(list);
+      const target = getTarget(event);
+      if (target && Number(target.tab.dataset.stackedPanelIndex) !== stackedPanelTabDragState) {
+        target.tab.classList.add(target.after ? "dropAfter" : "dropBefore");
+      }
+    });
+    list.addEventListener("dragleave", event => {
+      if (!list.contains(event.relatedTarget)) clearStackedPanelTabDrop(list);
+    });
+    const finish = () => {
+      clearStackedPanelTabDrop(list);
+      list.querySelector(".dragging")?.classList.remove("dragging");
+      stackedPanelTabDragState = null;
+    };
+    list.addEventListener("dragend", finish);
+    list.addEventListener("drop", event => {
+      if (stackedPanelTabDragState === null) return;
+      event.preventDefault();
+      const fromIndex = stackedPanelTabDragState;
+      const target = getTarget(event);
+      finish();
+      if (target) exposed.moveStackedPanel(fromIndex, target.index + Number(target.after));
+    });
   };
 
   // --- Row Drag and Drop ---
@@ -6755,6 +6843,10 @@ const formHandler = (function () {
       const parsed = Number(value);
       if (!Number.isFinite(parsed)) return;
       const next = Math.round(parsed);
+      // Saved values can predate the whole-number controls. Keep their exact
+      // value until the user adjusts this field.
+      if (next === parsed) delete slider.dataset.exactShieldValue;
+      else slider.dataset.exactShieldValue = String(parsed);
       const mobile = (typeof window !== "undefined" && window.SignMakerMobile?.active) ||
         (typeof document !== "undefined" && document.documentElement?.hasAttribute("data-mobile-ui"));
       const step = slider.id === "customShieldMakerRouteFontSize" ? (mobile ? 5 : 10) : 1;
@@ -6787,15 +6879,19 @@ const formHandler = (function () {
           (Number(button.dataset.shieldStep) > 0 ? value >= Number(slider.max) : value <= Number(slider.min));
       };
       const syncValueFromSlider = () => {
-        valueInput.min = slider.min; valueInput.max = slider.max;
-        valueInput.step = slider.step;
-        valueInput.value = slider.value;
+        const exact = slider.dataset.exactShieldValue;
+        valueInput.min = exact === undefined ? slider.min : String(Math.min(Number(exact), Number(slider.min)));
+        valueInput.max = exact === undefined ? slider.max : String(Math.max(Number(exact), Number(slider.max)));
+        valueInput.step = exact === undefined ? slider.step : "any";
+        valueInput.value = exact ?? slider.value;
         updateStepButtons(Number(slider.value));
       };
       const commitSliderFromValue = () => {
         if (valueInput.value === "" || !Number.isFinite(Number(valueInput.value))) { syncValueFromSlider(); return; }
+        const exact = slider.dataset.exactShieldValue;
+        if (exact !== undefined && Number(valueInput.value) === Number(exact)) return;
         const value = Math.max(Number(slider.min), Math.min(Number(slider.max), Math.round(Number(valueInput.value))));
-        const changed = Number(slider.value) !== value;
+        const changed = exact !== undefined || Number(slider.value) !== value;
         setCustomShieldMakerRangeValue(slider, value);
         syncValueFromSlider();
         if (changed) slider.dispatchEvent(new Event("input", { bubbles: true }));
@@ -6803,7 +6899,11 @@ const formHandler = (function () {
       const begin = () => beginCustomShieldMakerSliderEdit(slider);
       slider.addEventListener("pointerdown", begin);
       slider.addEventListener("focus", begin);
-      slider.addEventListener("input", () => { begin(); syncValueFromSlider(); });
+      slider.addEventListener("input", () => {
+        begin();
+        delete slider.dataset.exactShieldValue;
+        syncValueFromSlider();
+      });
       valueInput.addEventListener("focus", begin);
       valueInput.addEventListener("input", () => {
         if (!isUsableLiveInput(valueInput)) return;
@@ -6851,7 +6951,10 @@ const formHandler = (function () {
         finishCustomShieldMakerSliderEdit();
       });
       slider._syncCustomShieldMakerInput = () => {
-        setCustomShieldMakerRangeValue(slider, slider.value);
+        setCustomShieldMakerRangeValue(slider, slider.dataset.exactShieldValue ?? slider.value);
+        if (document.activeElement !== valueInput) syncValueFromSlider();
+      };
+      slider._syncCustomShieldMakerValue = () => {
         if (document.activeElement !== valueInput) syncValueFromSlider();
       };
       slider._syncCustomShieldMakerInput();
@@ -6902,7 +7005,7 @@ const formHandler = (function () {
     };
     
     const getDisplayInputValue = (input, fallback = 0) => {
-      return normalizeNumericInput(input?.value, fallback);
+      return normalizeNumericInput(input?.dataset?.exactShieldValue ?? input?.value, fallback);
     };
 
     const normalizeCustomShieldMakerHexColor = (value, fallback = "#000000") => {
@@ -7162,7 +7265,7 @@ const formHandler = (function () {
     const setInputValueIfPresent = (input, value) => {
       if (!input) return;
       if (input.type === "range") setCustomShieldMakerRangeValue(input, value);
-      else input.value = formatCustomShieldNumber(value, "0");
+      else input.value = String(value);
     };
 
     const updateCustomShieldMakerVariantButtons = () => {
@@ -7790,18 +7893,9 @@ const formHandler = (function () {
         return;
       }
 
-      const syncPairedValueInput = (slider, valueInput) => {
-        if (slider && valueInput) {
-          valueInput.min = slider.min;
-          valueInput.max = slider.max;
-          valueInput.step = slider.step;
-          if (document.activeElement !== valueInput) valueInput.value = slider.value;
-        }
-      };
-      syncPairedValueInput(fontSizeInput, fontSizeValueInput);
-      syncPairedValueInput(letterSpacingInput, letterSpacingValueInput);
-      syncPairedValueInput(topOffsetInput, topOffsetValueInput);
-      syncPairedValueInput(horizontalOffsetInput, horizontalOffsetValueInput);
+      for (const slider of [fontSizeInput, letterSpacingInput, topOffsetInput, horizontalOffsetInput]) {
+        slider?._syncCustomShieldMakerValue?.();
+      }
 
       const routeText = String(routeInput?.value || "").trim();
       updateCustomShieldMakerCustomColorControls();
@@ -7856,16 +7950,17 @@ const formHandler = (function () {
         color: colorSelect?.value || "Black",
         customColor: normalizeCustomShieldMakerHexColor(customColorInput?.value),
         fontFamily: fontSelect?.value || "Series D",
-        fontSize: fontSizeInput?.value || "",
+        fontSize: getDisplayInputValue(fontSizeInput, 220),
         fontWeight: fontWeightInput?.value || "",
-        letterSpacing: letterSpacingInput?.value || "",
-        topOffset: topOffsetInput?.value || "",
-        horizontalOffset: horizontalOffsetInput?.value || "",
+        letterSpacing: getDisplayInputValue(letterSpacingInput, 0),
+        topOffset: getDisplayInputValue(topOffsetInput, 0),
+        horizontalOffset: getDisplayInputValue(horizontalOffsetInput, 0),
         alignment: alignmentSelect?.value || "center",
         previewSrc,
         previewHidden: !previewSrc,
         emptyPreviewHidden: !!emptyPreview?.hidden,
         userUploaded: dialog.dataset.customShieldMakerUserUploaded === "true",
+        routeLayout: dialog.dataset.customShieldRouteLayout,
         activeVariant: dialog._customShieldMakerVariantState?.activeVariant || "2",
         lastRouteVariant: dialog._customShieldMakerLastRouteVariant || "",
         variantState: cloneCustomShieldMakerObject(dialog._customShieldMakerVariantState),
@@ -7906,6 +8001,7 @@ const formHandler = (function () {
           customColorInput.value = normalizeCustomShieldMakerHexColor(snapshot.customColor);
         }
 
+        dialog.dataset.customShieldRouteLayout = snapshot.routeLayout;
         dialog._customShieldMakerVariantState = cloneCustomShieldMakerObject(snapshot.variantState);
         dialog._customShieldMakerAnchor = cloneCustomShieldMakerObject(snapshot.anchor);
         dialog._customShieldMakerLastRouteVariant = snapshot.lastRouteVariant || "";
@@ -8110,6 +8206,7 @@ const formHandler = (function () {
       );
 
       dialog._editingCustomShieldId = normalizedRecord.id;
+      dialog.dataset.customShieldRouteLayout = normalizedRecord.routeLayout || "legacy";
       if (normalizedRecord.usesUploadedImage) {
         dialog.dataset.customShieldMakerUserUploaded = "true";
       } else {
@@ -8215,6 +8312,7 @@ const formHandler = (function () {
         imageData,
         imageDataByVariant: { ...(state.imageDataByVariant || {}) },
         enabledVariants,
+        ...(dialog.dataset.customShieldRouteLayout === "artwork" ? { routeLayout: "artwork" } : {}),
         activeVariant,
         routeNumber: String(routeInput?.value || "").trim(),
         routeStyle: routeStyleByVariant[activeVariant],
@@ -8264,6 +8362,7 @@ const formHandler = (function () {
             : null;
 
         if (currentBlockElem) {
+          if (currentBlockElem.shieldBase !== savedRecord.value) currentBlockElem.shieldType = "Auto";
           currentBlockElem.shieldBase = savedRecord.value;
           currentBlockElem.type = savedRecord.value;
           if (routeInput && "routeNumber" in currentBlockElem) {
@@ -8392,6 +8491,7 @@ const formHandler = (function () {
 
     openButton?.addEventListener("click", () => {
       dialog._editingCustomShieldId = null;
+      dialog.dataset.customShieldRouteLayout = "artwork";
       dialog._customShieldMakerVariantState = null;
       delete dialog.dataset.customShieldMakerUserUploaded;
       if (nameInput) {
@@ -14406,13 +14506,14 @@ const formHandler = (function () {
       host.replaceChildren();
       const count = Math.max(0, Math.min(6, Math.round(Number(sign.guideArrowLanes) || 0)));
       const section = document.getElementById("standardArrowIndividual");
-      const disabled = count < 2 || ["Left", "Right"].includes(sign.standardArrowPosition);
+      const warning = exposed.getCurrentPanel()?.warningDiamond;
+      const disabled = warning || count < 2 || ["Left", "Right"].includes(sign.standardArrowPosition);
       section.dataset.disabled = String(disabled);
       section.inert = disabled;
       section.querySelector("summary").setAttribute("aria-disabled", String(disabled));
       if (disabled) {
         section.open = false;
-        host.textContent = count < 2 ? "Add at least two arrows to edit them individually." : "Individual arrows are available in the down position.";
+        host.textContent = warning ? "Warning signs support one standard arrow." : count < 2 ? "Add at least two arrows to edit them individually." : "Individual arrows are available in the down position.";
         return;
       }
       const details = Array.isArray(sign.standardArrowIndividuals) ? sign.standardArrowIndividuals : [];
@@ -14582,10 +14683,11 @@ const formHandler = (function () {
     };
     const syncStandardArrowControls = (sign) => {
       if (!sign) return;
+      const warning = exposed.getCurrentPanel()?.warningDiamond;
       const type = STANDARD_ARROW_KEYS.includes(sign.standardArrowType) ? sign.standardArrowType : "DOWN";
       const typeSelect = standardArrowField("Type");
       typeSelect.value = type;
-      ensureStandardArrowPicker()?.setValue(type);
+      ensureStandardArrowPicker()?.setValue(warning && Number(document.getElementById("guideArrowLanes").value) === 0 ? "None" : type);
       const fixedDirection = isFixedDirectionArrow(type);
       const angleSlider = standardArrowField("Angle");
       const angleInput = standardArrowField("AngleValue");
@@ -14613,9 +14715,10 @@ const formHandler = (function () {
         button.setAttribute("aria-pressed", String(selected));
       }
       const side = ["Left", "Right"].includes(sign.standardArrowPosition);
-      standardArrowField("Spacing").disabled = side || Number(sign.guideArrowLanes) < 2;
-      standardArrowField("SpacingValue").disabled = side || Number(sign.guideArrowLanes) < 2;
-      document.querySelector('[data-standard-reset="Spacing"]').disabled = side || Number(sign.guideArrowLanes) < 2;
+      const spacingDisabled = warning || side || Number(sign.guideArrowLanes) < 2;
+      standardArrowField("Spacing").disabled = spacingDisabled;
+      standardArrowField("SpacingValue").disabled = spacingDisabled;
+      document.querySelector('[data-standard-reset="Spacing"]').disabled = spacingDisabled;
       document.getElementById("exitGuideArrowLanes").value = sign.guideArrowLanes ?? 1;
       syncIndividualArrowControls(sign);
     };
@@ -14650,7 +14753,7 @@ const formHandler = (function () {
       };
       const count = document.getElementById("guideArrowLanes");
       count.addEventListener("change", () => {
-        count.value = String(clampStandardValue(count.value, 0, 6, 1, 0));
+        count.value = String(clampStandardValue(count.value, 0, Number(count.max), 1, 0));
         commit();
       });
       for (const [name, min, max, precision, digits, fallback] of [
@@ -15839,6 +15942,7 @@ const formHandler = (function () {
       }
     }
 
+    reDisplayPublic = reDisplay;
     for (const button of document.querySelectorAll(".sMConfigOption")) {
         button.onclick = function () {
             if (
@@ -15854,6 +15958,7 @@ const formHandler = (function () {
               return;
             }
             
+           if (button.id === "exitTabConfig" && blockHighwayOnlyFeature("Exit tab editing")) return;
            if (button.id === "guideArrowConfig") {
               if (sMConfigBar.dataset.currentMenu === button.id) {
               sMConfigBar.dataset.currentMenu = "";
@@ -16083,7 +16188,7 @@ const formHandler = (function () {
       };
 
       const ensureExitTabMenuOpen = () => {
-        if (!sMConfigBar) {
+        if (!sMConfigBar || blockHighwayOnlyFeature("Exit tab editing")) {
           return;
         }
 
@@ -16103,6 +16208,7 @@ const formHandler = (function () {
           return "standard";
         }
 
+        if (panel.warningDiamond) return sign.arrowMode === "diagrammatic" ? "diagrammatic" : "standard";
         if (["diagrammatic", "roundabout"].includes(sign.arrowMode)) return sign.arrowMode;
 
         const hasAPLArrows =
@@ -16141,7 +16247,7 @@ const formHandler = (function () {
           ? '.guideArrowConfig .sMModalTab[data-tab="sMDiagrammatics"]'
           : resolvedMode === "apl"
           ? '.guideArrowConfig .sMModalTab[data-tab="sMAPL"]'
-          : activeGuideArrow.includes("Exit Only")
+          : !exposed.getCurrentPanel()?.warningDiamond && activeGuideArrow.includes("Exit Only")
             ? '.guideArrowConfig .sMModalTab[data-tab="sMExitOnlyArrows"]'
             : '.guideArrowConfig .sMModalTab[data-tab="sMStandardArrows"]';
 
@@ -16155,42 +16261,6 @@ const formHandler = (function () {
       ensureSubpanelMenuOpenPublic = ensureSubpanelMenuOpen;
       ensureExitTabMenuOpenPublic = ensureExitTabMenuOpen;
       ensureGuideArrowMenuOpenPublic = ensureGuideArrowMenuOpen;
-
-      const showShortcutNotice = (message) => {
-        if (!message) {
-          return;
-        }
-
-        let notice = document.getElementById("shortcutActionNotice");
-
-        if (!notice) {
-          notice = document.createElement("div");
-          notice.id = "shortcutActionNotice";
-          notice.style.position = "fixed";
-          notice.style.top = "1rem";
-          notice.style.left = "50%";
-          notice.style.transform = "translateX(-50%)";
-          notice.style.zIndex = "5000";
-          notice.style.padding = "0.4rem 0.8rem";
-          notice.style.background = "rgba(0, 0, 0, 0.75)";
-          notice.style.color = "#fff";
-          notice.style.borderRadius = "0.35rem";
-          notice.style.fontFamily = "Inter, sans-serif";
-          notice.style.fontSize = "0.95rem";
-          notice.style.opacity = "0";
-          notice.style.pointerEvents = "none";
-          notice.style.transition = "opacity 0.2s ease";
-          document.body.appendChild(notice);
-        }
-
-        notice.textContent = message;
-        notice.style.opacity = "1";
-
-        clearTimeout(notice._hideTimer);
-        notice._hideTimer = setTimeout(() => {
-          notice.style.opacity = "0";
-        }, 900);
-      };
 
       const secondaryShortcutActions = [
         {
@@ -16482,6 +16552,8 @@ const formHandler = (function () {
             return;
           }
 
+          if (highwayArrowTabs.includes(button.dataset.tab) && blockHighwayOnlyFeature("This arrow type")) return;
+
           const arrowModeForTab = {sMDiagrammatics: "diagrammatic", sMRoundabout: "roundabout"}[button.dataset.tab];
           if (arrowModeForTab && exposed.getCurrentPanel()?.sign?.arrowMode !== arrowModeForTab) {
             exposed.setCurrentPanelArrowMode(arrowModeForTab);
@@ -16560,7 +16632,8 @@ const formHandler = (function () {
                 ? "Standard Arrow"
                 : ["Exit Only", "Half Exit Only", "Split Exit Only"].includes(current)
                   ? current : "Exit Only";
-              if (current !== next || exposed.getCurrentPanel()?.sign?.arrowMode !== "standard") {
+              if ((!exposed.getCurrentPanel()?.warningDiamond || sign?.arrowMode === "diagrammatic") &&
+                  (current !== next || sign?.arrowMode !== "standard")) {
                 if (sign?.standardArrowPosition === "Down" &&
                     (current === "Standard Arrow" || ["Exit Only", "Half Exit Only", "Split Exit Only"].includes(current))) {
                   const fromStandard = current === "Standard Arrow";
@@ -19340,16 +19413,16 @@ const formHandler = (function () {
     bindBlockSizingControls();
 
     document.querySelectorAll(".smallVal").forEach((valEl) => {
+      if (rowSidePaddingField.test(valEl.id)) return;
       const onChange = (e) => {
         const id = valEl.id || "";
         if (id.endsWith("Val")) {
           const controlId = id.slice(0, -3);
           const control = document.getElementById(controlId);
           if (control) {
-            if (["sdBlock_topPadding", "sdBlock_bottomPadding", "sdBlock_leftPadding", "sdBlock_rightPadding"].includes(controlId)) {
+            if (["sdBlock_topPadding", "sdBlock_bottomPadding"].includes(controlId)) {
               const parsed = parseFloat(valEl.value);
-              const minimum = controlId.endsWith("leftPadding") || controlId.endsWith("rightPadding") ? 0 : -5;
-              const normalized = Number.isFinite(parsed) ? Math.max(minimum, Math.min(10, parsed)) : 0;
+              const normalized = Number.isFinite(parsed) ? Math.max(-5, Math.min(10, parsed)) : 0;
               valEl.value = normalized;
               control.value = normalized;
             } else if (
@@ -20768,6 +20841,17 @@ const formHandler = (function () {
       if (readPostAppearance(postField, postValue)) exposed.redraw();
       return;
     }
+    if (field?.id === "panelWarningDiamond") {
+      const panel = exposed.getCurrentPanel();
+      if (panel) {
+        Panel.setWarningDiamond(panel, field.checked);
+        exposed.normalizeSelectionForCurrentPost();
+        updateForm();
+        exposed.redraw({ preserveOtherPanels: true, changedPanelIndex: exposed.vars.currentlySelectedPanelIndex });
+      }
+      return;
+    }
+
     const structureField = postStructureFields.get(field?.id?.replace(/Value$/, ""));
     if (structureField) {
       if (readPostStructure(field, structureField)) exposed.redraw();
@@ -20817,7 +20901,7 @@ const formHandler = (function () {
       updateForm();
       return;
     }
-    const exitTab = getCurrentExitTabForProfileApply();
+    const exitTab = currentPanel.warningDiamond ? null : getCurrentExitTabForProfileApply();
 
     if (exitTab) {
       syncCurrentExitTabProfileSelectionFromTab(exitTab);
@@ -20841,7 +20925,6 @@ const formHandler = (function () {
     currentPanel.color = form["panelColor"].value;
     currentPanel.corner = form["panelCorner"].value;
     currentPanel.borderColor = form["panelBorderColor"].value || "Inherit";
-    currentPanel.warningDiamond = document.getElementById("panelWarningDiamond").checked;
     const nextPanelBorderThickness = Panel.getBorderThickness({ borderThickness: form["panelBorderThickness"].value });
     if (nextPanelBorderThickness !== Panel.getBorderThickness(currentPanel)) {
       Panel.setBorderThickness(currentPanel, nextPanelBorderThickness);
@@ -21656,16 +21739,11 @@ const formHandler = (function () {
     subPanel.blockElements.blockProperties[
       exposed.vars.currentlySelectedRowIndex
     ].bottomPadding = bottomMarginValue;
-    for (const side of ["left", "right"]) {
-      const valueEl = document.querySelector(`#sdBlock_${side}PaddingVal`);
-      const sliderEl = document.querySelector(`#sdBlock_${side}Padding`);
-      const value = Math.max(0, normalizeBlockMarginInputValue(valueEl?.value ?? sliderEl?.value, 0));
-      if (valueEl && !mergeLiveInputActive) valueEl.value = value;
-      if (sliderEl) sliderEl.value = Math.max(0, Math.min(3, value));
-      subPanel.blockElements.blockProperties[
-        exposed.vars.currentlySelectedRowIndex
-      ][`${side}Padding`] = value;
-    }
+    readRowSidePadding(
+      subPanel.blockElements.blockProperties[exposed.vars.currentlySelectedRowIndex],
+      field,
+      mergeLiveInputActive
+    );
     subPanel.blockElements.blockProperties[
       exposed.vars.currentlySelectedRowIndex
     ].backgroundColor = document.querySelector(
@@ -21717,47 +21795,57 @@ const formHandler = (function () {
       }
     }
 
-        currentPanel.sign.guideArrow = guideArrow_result;
+        const warningStandardEditor = currentPanel.warningDiamond &&
+          document.getElementById("sMConfigBar")?.dataset.currentMenu === "guideArrowConfig" &&
+          guideArrow_result === "Standard Arrow";
+        if (!currentPanel.warningDiamond || warningStandardEditor) {
+          currentPanel.sign.guideArrow = guideArrow_result;
 
-        if (["diagrammatic", "roundabout"].includes(currentPanel.sign.arrowMode)) {
-          // Diagrammatics owns the face; retain the saved standard settings.
-        } else if (guideArrow_result !== "None") {
-          currentPanel.sign.arrowMode = "standard";
-        } else if (currentPanel.sign.arrowMode !== "apl") {
-          currentPanel.sign.arrowMode = "standard";
-        }
+          if (warningStandardEditor) {
+            currentPanel.sign.arrowMode = "standard";
+          } else if (["diagrammatic", "roundabout"].includes(currentPanel.sign.arrowMode)) {
+            // Diagrammatics owns the face; retain the saved standard settings.
+          } else if (guideArrow_result !== "None") {
+            currentPanel.sign.arrowMode = "standard";
+          } else if (currentPanel.sign.arrowMode !== "apl") {
+            currentPanel.sign.arrowMode = "standard";
+          }
 
-        currentPanel.sign.guideArrowLanes = form["guideArrowLanes"].value;
-        currentPanel.sign.arrowPosition = form["arrowLocations"].value;
-        if (guideArrow_result === "Standard Arrow") {
-          currentPanel.sign.standardArrowType = standardArrowField("Type").value;
-          currentPanel.sign.standardArrowAngle = normalizeStandardAngle(standardArrowField("AngleValue").value);
-          currentPanel.sign.standardArrowFlip = standardArrowField("Flip").getAttribute("aria-pressed") === "true";
-          currentPanel.sign.standardArrowSize = clampStandardValue(standardArrowField("SizeValue").value, 1, 5, 10, 3);
-          currentPanel.sign.standardArrowPadding = clampStandardValue(standardArrowField("PaddingValue").value, 0, 5, 100, 0.2);
-          currentPanel.sign.standardArrowSpacing = clampStandardValue(standardArrowField("SpacingValue").value, 0, 25, 100, 8.5);
-        }
-        if (["Exit Only", "Half Exit Only", "Split Exit Only"].includes(guideArrow_result)) {
-          const sign = currentPanel.sign;
-          sign.exitOnlyEditorVersion = 2;
-          sign.exitArrowType = exitArrowField("Type").value;
-          sign.exitArrowAngle = normalizeStandardAngle(exitArrowField("AngleValue").value);
-          sign.exitArrowFlip = exitArrowField("Flip").getAttribute("aria-pressed") === "true";
-          sign.exitArrowSize = clampStandardValue(exitArrowField("SizeValue").value, 1, 5, 10, 3);
-          sign.exitArrowPadding = clampStandardValue(exitArrowField("PaddingValue").value, 0, 4, 100, 0.2);
-          sign.exitArrowHorizontalPadding = clampStandardValue(exitArrowField("HorizontalPaddingValue").value, 0, 4, 100, 0.2);
-          sign.exitArrowSpacing = clampStandardValue(exitArrowField("SpacingValue").value, 0, 25, 100, 8.5);
-          sign.exitTextFont = exitTextField("Font").value || "Series E";
-          sign.exitTextSize = clampStandardValue(exitTextField("SizeValue").value, 50, 100, 1, 70);
-          sign.exitTextSpacing = normalizeExitTextSpacing(exitTextField("SpacingValue").value);
-          sign.exitTextColor = exitTextField("Color").value || "Inherit";
-          sign.exitBackgroundColor = document.getElementById("exitBackgroundColor").value || "Yellow";
-          sign.exitBorderColor = document.getElementById("exitBorderColor").value || "Inherit";
-          sign.exitTopBorder = document.getElementById("exitTopBorder").checked;
-          sign.exitColorEdges = document.getElementById("exitColorEdges").checked;
-          sign.exitTexasBorder = document.getElementById("exitTexasBorder").checked;
-          sign.exitForceSubpanelWidth = document.getElementById("exitForceSubpanelWidth").checked;
-          sign.exitArrowAlignment = sign.exitArrowAlignment || "Center";
+          const arrowCount = form["guideArrowLanes"].value;
+          currentPanel.sign.guideArrowLanes = warningStandardEditor
+            ? String(clampStandardValue(arrowCount, 0, Panel.standardArrowLimit(currentPanel), 1, 0))
+            : arrowCount;
+          currentPanel.sign.arrowPosition = form["arrowLocations"].value;
+          if (guideArrow_result === "Standard Arrow") {
+            currentPanel.sign.standardArrowType = standardArrowField("Type").value;
+            currentPanel.sign.standardArrowAngle = normalizeStandardAngle(standardArrowField("AngleValue").value);
+            currentPanel.sign.standardArrowFlip = standardArrowField("Flip").getAttribute("aria-pressed") === "true";
+            currentPanel.sign.standardArrowSize = clampStandardValue(standardArrowField("SizeValue").value, 1, 5, 10, 3);
+            currentPanel.sign.standardArrowPadding = clampStandardValue(standardArrowField("PaddingValue").value, 0, 5, 100, 0.2);
+            currentPanel.sign.standardArrowSpacing = clampStandardValue(standardArrowField("SpacingValue").value, 0, 25, 100, 8.5);
+          }
+          if (["Exit Only", "Half Exit Only", "Split Exit Only"].includes(guideArrow_result)) {
+            const sign = currentPanel.sign;
+            sign.exitOnlyEditorVersion = 2;
+            sign.exitArrowType = exitArrowField("Type").value;
+            sign.exitArrowAngle = normalizeStandardAngle(exitArrowField("AngleValue").value);
+            sign.exitArrowFlip = exitArrowField("Flip").getAttribute("aria-pressed") === "true";
+            sign.exitArrowSize = clampStandardValue(exitArrowField("SizeValue").value, 1, 5, 10, 3);
+            sign.exitArrowPadding = clampStandardValue(exitArrowField("PaddingValue").value, 0, 4, 100, 0.2);
+            sign.exitArrowHorizontalPadding = clampStandardValue(exitArrowField("HorizontalPaddingValue").value, 0, 4, 100, 0.2);
+            sign.exitArrowSpacing = clampStandardValue(exitArrowField("SpacingValue").value, 0, 25, 100, 8.5);
+            sign.exitTextFont = exitTextField("Font").value || "Series E";
+            sign.exitTextSize = clampStandardValue(exitTextField("SizeValue").value, 50, 100, 1, 70);
+            sign.exitTextSpacing = normalizeExitTextSpacing(exitTextField("SpacingValue").value);
+            sign.exitTextColor = exitTextField("Color").value || "Inherit";
+            sign.exitBackgroundColor = document.getElementById("exitBackgroundColor").value || "Yellow";
+            sign.exitBorderColor = document.getElementById("exitBorderColor").value || "Inherit";
+            sign.exitTopBorder = document.getElementById("exitTopBorder").checked;
+            sign.exitColorEdges = document.getElementById("exitColorEdges").checked;
+            sign.exitTexasBorder = document.getElementById("exitTexasBorder").checked;
+            sign.exitForceSubpanelWidth = document.getElementById("exitForceSubpanelWidth").checked;
+            sign.exitArrowAlignment = sign.exitArrowAlignment || "Center";
+          }
         }
 
     var exitOnlyDirection_result = form["exitOnlyDirection"].value;
@@ -22641,7 +22729,20 @@ const formHandler = (function () {
     mergePendingFormRefresh = false; mergePendingFormOptions = null;
     if (options.elementOnly && exposed.getCurrentBlockElem?.()) { syncSelectedBlockEditor(); return; }
     syncPostReference();
-    window.SignMakerDiagrammatics.syncEditor(exposed.getCurrentPanel()?.sign);
+    const selectedPanel = exposed.getCurrentPanel();
+    if (selectedPanel?.warningDiamond) {
+      const bar = document.getElementById("sMConfigBar");
+      if (bar.dataset.currentMenu === "exitTabConfig") {
+        bar.dataset.currentMenu = "";
+        reDisplayPublic();
+      } else if (bar.dataset.currentMenu === "guideArrowConfig") {
+        const modal = document.querySelector(".sMModal.guideArrowConfig");
+        if (highwayArrowTabs.includes(modal.dataset.currentMenu)) {
+          ensureGuideArrowMenuOpenPublic();
+        }
+      }
+    }
+    window.SignMakerDiagrammatics.syncEditor(selectedPanel?.sign);
     window.SignMakerRoundabout.syncEditor(exposed.getCurrentPanel()?.sign);
     normalizeExitTabProfiles();
       const currentPanelLabel = document.getElementById("currentlySelectedPanel");
@@ -23447,6 +23548,7 @@ const formHandler = (function () {
       deleteLabel,
       canDelete = true,
       emptyGlobal = false,
+      draggable = subPanelIndex >= 0,
     }) => {
       const tabGroup = document.createElement("div");
       tabGroup.className =
@@ -23459,7 +23561,7 @@ const formHandler = (function () {
 
       tabGroup.dataset.subpanelIndex = String(subPanelIndex);
 
-      if (subPanelIndex >= 0) {
+      if (draggable) {
         tabGroup.draggable = true;
         tabGroup.dataset.draggableSubpanel = "true";
         tabGroup.addEventListener("dragstart", handleSubPanelTabDragStart);
@@ -23517,19 +23619,20 @@ const formHandler = (function () {
           return;
         }
 
-        if (stackedPanelList.dataset.dropdownCloseBound !== "true") {
+        if (stackedPanelList.dataset.controlsBound !== "true") {
+          bindStackedPanelTabDrag(stackedPanelList);
           document.addEventListener("click", (event) => {
-            document
-              .querySelectorAll(".stackedPanelOptionsWrapper.open")
-              .forEach((wrapper) => {
-                if (!wrapper.contains(event.target)) {
-                  wrapper.classList.remove("open");
-                }
-              });
+            const openToggle = stackedPanelList.querySelector('[aria-expanded="true"]');
+            const dropdown = document.getElementById("stackedPanelOptionsDropdown");
+            if (openToggle && dropdown && !dropdown.contains(event.target) && !openToggle.contains(event.target)) {
+              openToggle.click();
+            }
           });
-          stackedPanelList.dataset.dropdownCloseBound = "true";
+          stackedPanelList.dataset.controlsBound = "true";
         }
 
+        const optionsWereOpen = stackedPanelList.querySelector('[aria-expanded="true"]') !== null;
+        stackedPanelTabDragState = null;
         stackedPanelList.replaceChildren();
 
         const stackInfo =
@@ -23559,54 +23662,55 @@ const formHandler = (function () {
           toggleIcon.textContent = "keyboard_arrow_down";
           toggleButton.appendChild(toggleIcon);
 
-          toggleButton.addEventListener("click", (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-
-            document
-              .querySelectorAll(".stackedPanelOptionsWrapper.open")
-              .forEach((openWrapper) => {
-                if (openWrapper !== wrapper) {
-                  openWrapper.classList.remove("open");
-                }
-              });
-
-            wrapper.classList.toggle("open");
+          const dropdown = document.createElement("div");
+          dropdown.id = "stackedPanelOptionsDropdown";
+          dropdown.className = "stackedPanelOptionsDropdown";
+          toggleButton.setAttribute("aria-controls", dropdown.id);
+          const setOpen = open => {
+            wrapper.classList.toggle("open", open);
+            toggleButton.setAttribute("aria-expanded", String(open));
+            dropdown.hidden = !open;
+          };
+          setOpen(optionsWereOpen);
+          toggleButton.addEventListener("click", () => {
+            setOpen(dropdown.hidden);
+            if (!dropdown.hidden) dropdown.scrollIntoView({ block: "nearest" });
           });
 
-          const dropdown = document.createElement("div");
-          dropdown.className = "stackedPanelOptionsDropdown";
-          dropdown.addEventListener("click", (event) => event.stopPropagation());
-
-          const spacingRow = document.createElement("label");
+          const spacingRow = document.createElement("div");
           spacingRow.className = "stackedPanelOptionsRow";
 
           const spacingLabel = document.createElement("span");
+          spacingLabel.id = "stackedPanelSpacingLabel";
           spacingLabel.textContent = "Spacing:";
 
           const spacingSlider = document.createElement("input");
           spacingSlider.type = "range";
           spacingSlider.min = "0";
-          spacingSlider.max = "5";
+          spacingSlider.max = "4";
           spacingSlider.step = "0.1";
           spacingSlider.value = String(
-            Math.max(0, Math.min(5, parseFloat(stackInfo.spacing ?? 0) || 0))
+            Math.max(0, parseFloat(stackInfo.spacing) || 0)
           );
           spacingSlider.className = "stackedPanelSpacingSlider";
+          spacingSlider.setAttribute("aria-labelledby", spacingLabel.id);
 
           const spacingInput = document.createElement("input");
           spacingInput.type = "number";
           spacingInput.step = "0.1";
+          spacingInput.min = "-4";
+          spacingInput.max = "4";
+          spacingInput.setAttribute("aria-label", "Spacing in rem");
           spacingInput.value = String(stackInfo.spacing ?? 0);
           spacingInput.className = "stackedPanelSpacingInput";
 
           const parseStackedSpacing = (rawValue) => {
             const parsedValue = parseFloat(rawValue);
-            return Number.isFinite(parsedValue) ? parsedValue : 0;
+            return Number.isFinite(parsedValue) ? Math.max(-4, Math.min(4, parsedValue)) : 0;
           };
 
           const clampStackedSpacingSlider = (value) =>
-            Math.max(0, Math.min(5, Number.isFinite(value) ? value : 0));
+            Math.max(0, Math.min(4, Number.isFinite(value) ? value : 0));
 
           const syncStackedSpacingSlider = (value) => {
             spacingSlider.value = String(clampStackedSpacingSlider(value));
@@ -23615,7 +23719,7 @@ const formHandler = (function () {
           const commitStackedSpacing = (rawValue, options) => {
             const value = parseStackedSpacing(rawValue);
             syncStackedSpacingSlider(value);
-            spacingInput.value = String(value);
+            if (!options?.live) spacingInput.value = String(value);
 
             if (typeof app.setStackedPanelSpacing === "function") {
               app.setStackedPanelSpacing(value, options);
@@ -23624,6 +23728,7 @@ const formHandler = (function () {
 
           spacingSlider.addEventListener("input", () => {
             mergeLiveInputRead = true;
+            spacingInput.value = spacingSlider.value;
             commitStackedSpacing(spacingSlider.value, { live: true });
           });
           spacingSlider.addEventListener("change", () => {
@@ -23679,9 +23784,7 @@ const formHandler = (function () {
           dropdown.appendChild(spacingRow);
           dropdown.appendChild(matchWidthRow);
           wrapper.appendChild(toggleButton);
-          wrapper.appendChild(dropdown);
-
-          return wrapper;
+          return { wrapper, dropdown };
         };
 
         const getAdditionalPanelLetter = (orderIndex) => {
@@ -23697,12 +23800,17 @@ const formHandler = (function () {
           return label || "A";
         };
 
-        const createStackButtonGroup = ({ label, title, active = false, onClick, onDelete = null, deleteTitle = "", extraClass = "" }) => {
+        const createStackButtonGroup = ({ label, title, active = false, onClick, onDelete = null, deleteTitle = "", extraClass = "", panelIndex }) => {
           const group = document.createElement("div");
           group.className =
             "stackedPanelTabGroup" +
             (active ? " active" : "") +
             (extraClass ? " " + extraClass : "");
+
+          if (Number.isInteger(panelIndex)) {
+            group.dataset.stackedPanelIndex = String(panelIndex);
+            group.draggable = extraClass === "additionalStackedPanelSlot";
+          }
 
           const slotButton = document.createElement("button");
           slotButton.type = "button";
@@ -23736,49 +23844,24 @@ const formHandler = (function () {
           return group;
         };
 
-        stackedPanelList.appendChild(
-          createStackButtonGroup({
-            label: "Main Panel",
-            active: stackInfo.selectedSlot === "Main",
-            title: "Edit the main panel",
-            onClick: () => {
-              if (typeof app.changeEditingStackedPanelSlot === "function") {
-                app.changeEditingStackedPanelSlot("Main");
-              }
-            },
-          })
-        );
+        const selectedPanelIndex = exposed.vars.currentlySelectedPanelIndex;
+        const mainPanelIndex = stackInfo.mainIndex ?? stackInfo.topIndex;
+        const order = stackInfo.verticalOrder ?? [mainPanelIndex];
+        let additionalIndex = 0;
 
-        const selectedPanelIndex = exposed?.vars?.currentlySelectedPanelIndex;
-        const mainPanelIndex = Number.isInteger(stackInfo.mainIndex)
-          ? stackInfo.mainIndex
-          : stackInfo.topIndex;
-        const additionalPanelIndices = Array.isArray(stackInfo.verticalOrder)
-          ? stackInfo.verticalOrder.filter((panelIndex) => panelIndex !== mainPanelIndex)
-          : Array.isArray(stackInfo.additionalIndices)
-            ? stackInfo.additionalIndices
-            : [];
-
-        additionalPanelIndices.forEach((panelIndex, orderIndex) => {
-          const letter = getAdditionalPanelLetter(orderIndex);
-
+        order.forEach(panelIndex => {
+          const isMain = panelIndex === mainPanelIndex;
+          const label = isMain ? "Main Panel" : getAdditionalPanelLetter(additionalIndex++);
           stackedPanelList.appendChild(
             createStackButtonGroup({
-              label: letter,
+              label,
+              panelIndex,
               active: selectedPanelIndex === panelIndex,
-              title: `Edit additional panel ${letter}`,
-              extraClass: "additionalStackedPanelSlot",
-              onClick: () => {
-                if (typeof app.changeEditingPanel === "function") {
-                  app.changeEditingPanel(panelIndex);
-                }
-              },
-              onDelete: () => {
-                if (typeof app.removeStackedPanelSlot === "function") {
-                  app.removeStackedPanelSlot(panelIndex);
-                }
-              },
-              deleteTitle: `Delete additional panel ${letter}`,
+              title: isMain ? "Edit the main panel" : `Edit additional panel ${label}. Drag to reorder.`,
+              extraClass: isMain ? "" : "additionalStackedPanelSlot",
+              onClick: () => app.changeEditingPanel(panelIndex),
+              onDelete: isMain ? null : () => app.removeStackedPanelSlot(panelIndex),
+              deleteTitle: `Delete additional panel ${label}`,
             })
           );
         });
@@ -23806,8 +23889,9 @@ const formHandler = (function () {
             }
           },
         });
-        addBelowGroup.appendChild(createStackedPanelOptions());
-        stackedPanelList.appendChild(addBelowGroup);
+        const { wrapper, dropdown } = createStackedPanelOptions();
+        addBelowGroup.appendChild(wrapper);
+        stackedPanelList.append(addBelowGroup, dropdown);
       };
 
       const createSubPanelDividerButton = (dividerIndex) => {
@@ -23834,6 +23918,7 @@ const formHandler = (function () {
         label: "Top",
         subPanelIndex: -2,
         deleteLabel: "Clear Top",
+        canDelete: !panel.warningDiamond,
         emptyGlobal: !hasBlockElementContent(panel.sign.globalTopBlockElements),
       })
     );
@@ -23844,12 +23929,13 @@ const formHandler = (function () {
         label: "Bottom",
         subPanelIndex: -1,
         deleteLabel: "Clear Bottom",
+        canDelete: !panel.warningDiamond,
         emptyGlobal: !hasBlockElementContent(panel.sign.globalBottomBlockElements),
       })
     );
 
     for (
-      let subPanelIndex = 0, subPanelsLength = panel.sign.subPanels.length;
+      let subPanelIndex = 0, subPanelsLength = panel.warningDiamond ? Math.min(1, panel.sign.subPanels.length) : panel.sign.subPanels.length;
       subPanelIndex < subPanelsLength;
       subPanelIndex++
     ) {
@@ -23857,10 +23943,11 @@ const formHandler = (function () {
       subPanelList.appendChild(
         createSubPanelTab({
           id: "sub_edit" + (subPanelIndex + 1),
-          label: (subPanelsLength >= 4 ? "Subp. " : "Subpanel ") + (subPanelIndex + 1),
+          label: panel.warningDiamond ? "Blocks" : (subPanelsLength >= 4 ? "Subp. " : "Subpanel ") + (subPanelIndex + 1),
           subPanelIndex,
           deleteLabel: "Delete Subpanel " + (subPanelIndex + 1),
-          canDelete: panel.sign.subPanels.length > 1,
+          canDelete: !panel.warningDiamond && panel.sign.subPanels.length > 1,
+          draggable: !panel.warningDiamond,
         })
       );
     }
@@ -25311,7 +25398,10 @@ const formHandler = (function () {
     }
 
     const guideArrowLanesElmt = document.getElementById("guideArrowLanes");
-    guideArrowLanesElmt.value = panel.sign.guideArrowLanes;
+    guideArrowLanesElmt.max = String(Panel.standardArrowLimit(panel));
+    guideArrowLanesElmt.value = panel.warningDiamond
+      ? String(panel.sign.guideArrow === "Standard Arrow" && Number(panel.sign.guideArrowLanes) > 0 ? 1 : 0)
+      : panel.sign.guideArrowLanes;
     syncStandardArrowControls(panel.sign);
     syncExitOnlyEditor(panel.sign, panel);
 
@@ -26183,6 +26273,7 @@ const formHandler = (function () {
       },
       migrateSavedTypographyPreferences,
       init: initialize,
+      blockHighwayOnlyFeature,
       isAppMenuOpen,
       isNativeKeyboardTarget,
       showWelcomeHelp,

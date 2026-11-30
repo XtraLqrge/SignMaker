@@ -1058,8 +1058,8 @@
               <label for="panelColor">Panel Color: </label>
               <select id="panelColor" onchange="formHandler.readForm();"></select>
               <br>
-              <label for="panelWarningDiamond">Warning sign (45° square):</label>
-              <input type="checkbox" id="panelWarningDiamond" onchange="formHandler.readForm();">
+              <label for="panelWarningDiamond">Warning sign (Diamond):</label>
+              <input type="checkbox" id="panelWarningDiamond" onchange="formHandler.readForm({target:this});">
               <br>
               <label for="panelCorner">Panel Corners: </label>
               <select id="panelCorner" onchange="formHandler.setPanelCorner(this.value);"></select>
@@ -2890,20 +2890,21 @@ letter"><span class="sdShieldBigA">A</span><span>A</span></button>
     <div>
       <img src="img/other-symbols/logo-48.webp" srcset="img/other-symbols/logo-96.webp 2x" alt="SignMaker 2.19 logo" width="48" height="38" style="width:auto;height:38px" loading="lazy" decoding="async">
       <div class="footerdiv">
-        <h3>Highway Sign Maker (v2.19) [BETA]</h3>
+        <h3>Highway Sign Maker (v2.19)</h3>
         <p>
-          made by
-          <a href="https://github.com/XtraLqrge/SignMaker-v2.19" target="_blank" rel="noopener noreferrer">XtraLqrge</a>
+          Made by
+          <a href="https://github.com/XtraLqrge" target="_blank" rel="noopener noreferrer">XtraLqrge</a>
+          and
+          <a href="https://github.com/XtraLqrge" target="_blank" rel="noopener noreferrer">DuskDarf1</a>
         </p>
         <p>
-          forked from
-          <a href="https://github.com/DuskDarf1/SignMaker/tree/signmaker-v2.2-indev" target="_blank" rel="noopener noreferrer">DuskDarf1/SignMaker</a>
-        </p>
-        <p>
-          originally forked from
+          Originally forked from
           <a href="https://github.com/JKPotato-Computer/SignMaker" target="_blank" rel="noopener noreferrer">JKPotato-Computer/SignMaker</a>
         </p>
-        <p>inspired by Kurumi's Sign Maker</p>
+        <p>
+        Inspired by
+        <a href="https://kurumi.com/roads/signmaker/index.html" target="_blank" rel="noopener noreferrer">Kurumi's Sign Maker</a>
+        </p>
       </div>
     </div>
   </footer>

@@ -218,6 +218,17 @@ test('custom shield JSON round-trips every image, decimal style and anchor witho
   assert.notEqual(imported.id,original.id);assert.notEqual(imported.value,'CUSTOMSHIELD-original');
   assert.equal(configuration.format,'signmaker-custom-shield');assert.equal(configuration.schemaVersion,1);
 });
+test('custom shield imports retain their route positioning mode and old shields stay on the legacy layout', async () => {
+  const c=shieldCodec();
+  for (const routeLayout of [undefined, 'artwork']) {
+    const original = {...sampleShield(), routeLayout};
+    const config = await c.exportShield(original, image => image);
+    const imported = c.parseShield(JSON.stringify(config));
+    assert.equal(imported.routeLayout, routeLayout);
+    assert.deepEqual(JSON.parse(JSON.stringify(imported.anchorByVariant)), original.anchorByVariant);
+    assert.deepEqual(JSON.parse(JSON.stringify(imported.routeStyleByVariant)), original.routeStyleByVariant);
+  }
+});
 test('custom shield export embeds remote artwork once even when variants share it', async () => {
   const c=shieldCodec(),calls=[],original=sampleShield();original.imageDataByVariant={1:'img/shared.svg',2:'img/shared.svg',3:'img/other.webp'};
   const configuration=await c.exportShield(original,async image=>{calls.push(image);return 'data:image/png;base64,AQ==';});
@@ -254,12 +265,22 @@ test('preview and sign share the exact route style renderer for fonts, spacing, 
   const style=cascade(read('public/css/form.css')+'\n'+read('public/css/custom-shield-maker.css'));
   assert.equal(style(shell,'font-size'),'1rem');
 });
-test('loaded slider values are whole numbers while text size retains a ten-unit slider step', () => {
-  const c=vm.createContext({formatCustomShieldNumber:value=>String(Number(value))});
-  vm.runInContext(declaration('public/js/form.js','setCustomShieldMakerRangeValue')+declaration('public/js/form.js','setInputValueIfPresent')+';this.set=setInputValueIfPresent;',c);
-  const input=new Node('input');Object.assign(input,{id:'customShieldMakerRouteFontSize',type:'range',min:'50',max:'350',step:'10',value:'220'});
-  c.set(input,417.125);assert.equal(input.value,'417');assert.equal(input.max,'417');assert.equal(input.step,'10');
-  c.set(input,235);assert.equal(input.value,'235');assert.equal((Number(input.value)-Number(input.min))%10,0);
+test('the slider thumb uses whole-number steps and untouched route settings keep their stored precision', () => {
+  const c=vm.createContext({});
+  const names=['normalizeNumericInput','setCustomShieldMakerRangeValue','setInputValueIfPresent','getDisplayInputValue'];
+  vm.runInContext(names.map(name=>declaration('public/js/form.js',name)).join('\n')+
+    ';this.set=setInputValueIfPresent;this.read=getDisplayInputValue;',c);
+  const input=new Node('input');
+  Object.assign(input,{id:'customShieldMakerRouteFontSize',type:'range',min:'50',max:'350',step:'10',value:'220'});
+  c.set(input,417.125);
+  assert.equal(input.value,'417');
+  assert.equal(input.max,'417');
+  assert.equal(input.step,'10');
+  assert.equal(c.read(input),417.125);
+  c.set(input,235);
+  assert.equal(c.read(input),235);
+  assert.equal(input.value,'235');
+  assert.equal((Number(input.value)-Number(input.min))%10,0);
 });
 
 function listenerCode(target, type) {

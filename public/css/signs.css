@@ -4860,28 +4860,87 @@ img.exitOnlyArrow:last-child {
 .roundabout-left { grid-column: 1; grid-row: 2 / 4; align-self: start; margin-top: calc(var(--roundabout-size, 18rem) * .5) !important; transform:translateY(-50%); }
 .roundabout-right { grid-column: 3; grid-row: 2 / 4; align-self: start; margin-top: calc(var(--roundabout-size, 18rem) * .5) !important; transform:translateY(-50%); }
 .roundaboutBypass .roundabout-right { margin-top: calc(var(--roundabout-size, 18rem) * .73203125) !important; }
-/* Rotate only the square face. Content retains its normal coordinate system. */
+/* Only the face is diamond-shaped. Keep the content upright and unscaled. */
 .panel.warningDiamond > .signContainer {
-  position:relative; display:grid; place-items:center;
-  width:var(--warningDiamondExtent, max-content) !important;
-  height:var(--warningDiamondExtent, auto) !important;
-  background:transparent !important; border:0 !important;
-  overflow:visible !important;
+  position: relative;
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: var(--warningDiamondExtent, max-content) !important;
+  height: var(--warningDiamondExtent, auto) !important;
+  min-width: 0;
+  background: transparent !important;
+  border: 0 !important;
+  overflow: visible !important;
 }
 .panel.warningDiamond > .signContainer > .sign {
-  grid-area:1 / 1; width:max-content !important; min-width:0 !important;
-  background:transparent !important; border-color:transparent !important;
-  box-shadow:none !important; flex:none;
+  grid-area: 1 / 1;
+  left: var(--warningDiamondContentX, 0px);
+  top: var(--warningDiamondContentY, 0px);
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible;
+  flex: none;
+}
+.panel.warningDiamond > .signContainer > .sign:not(.diagrammaticSign) {
+  width: max-content !important;
+}
+.panelStack.stackedPanelMatchWidth > .panel.warningDiamond > .signContainer,
+.panelStack.stackedPanelMatchWidth > .panel.warningDiamond .signHolder {
+  min-width: 0;
+}
+.panelStack.stackedPanelMatchWidth > .panel.warningDiamond .signHolder {
+  width: max-content;
+}
+.panel.warningDiamond > .signContainer > .diagrammaticSign:not(.diagrammaticEditing) {
+  pointer-events: none;
+}
+.panel.warningDiamond .diagrammaticSubpanel {
+  pointer-events: auto;
+}
+.panel.warningDiamond .diagrammaticDrawing {
+  filter: brightness(0);
+}
+.panel.warningDiamond .signContentContainer {
+  padding: 0 !important;
+}
+.panel.warningDiamond .diagrammaticSubpanel > .signContentContainer {
+  overflow: visible;
+}
+.panel.warningDiamond .signHolder {
+  width: max-content;
+  min-width: 0;
 }
 .warningDiamondFace {
-  /* Rounded panels hide their wrapper; the face must opt back into painting. */
-  visibility:visible;
-  position:absolute; width:70.710678%; height:70.710678%;
-  left:14.644661%; top:14.644661%; transform:rotate(45deg);
-  border:var(--panelBorderWidth,0.2rem) solid; box-sizing:border-box;
-  border-radius:var(--signBorderRadius,0.75rem); pointer-events:none;
+  visibility: visible;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
-.panel.sharp .warningDiamondFace { border-radius:0; }
+.warningArrowLeft,
+.warningArrowRight {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.warningArrowLeft {
+  flex-direction: row-reverse;
+}
+.warningStandardArrow {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+:is(.warningArrowLeft, .warningArrowRight) > .warningStandardArrow {
+  width: auto;
+}
 
 /* The face owns these dimensions, including any attached arrow band. */
 .panel > .signContainer.panelFixedWidth {
@@ -4940,14 +4999,6 @@ img.exitOnlyArrow:last-child {
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-
-.panel.warningDiamond > .signContainer:is(.panelFixedWidth, .panelFixedHeight) > .warningDiamondFace {
-  width: calc(var(--warningDiamondExtent) * 0.70710678);
-  height: calc(var(--warningDiamondExtent) * 0.70710678);
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%) scale(var(--warningDiamondScaleX, 1), var(--warningDiamondScaleY, 1)) rotate(45deg);
 }
 
 /* Settings → "Export without panel background": copied and downloaded images

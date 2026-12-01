@@ -76,6 +76,18 @@ function models(){
  vm.runInContext(read('public/js/BlockProperties.js'),c);
  return {c,make};
 }
+test('new shields default to 2.7 rem while stored sizes keep their scale', () => {
+  const { c } = models();
+  const storage = c.window.localStorage;
+  assert.equal(vm.runInContext('new ShieldElement().shieldSize', c), 2.7);
+  assert.equal(vm.runInContext('ShieldElement.prototype.getShieldScale(2.7)', c), 0.9);
+  assert.equal(vm.runInContext('ShieldElement.prototype.getShieldScale(3)', c), 1);
+  storage.getItem = () => JSON.stringify({ settingsDefaultsShieldSize: '3.4' });
+  assert.equal(vm.runInContext('new ShieldElement().shieldSize', c), 3.4);
+  assert.equal(vm.runInContext(
+    'Control.fromData({ rows: [[{ _elementType: "ShieldElement", shieldSize: 3 }]] }).rows[0][0].shieldSize', c),
+  3);
+});
 test('saved standalone Quebec markers migrate to a selectable tab type without changing existing tabs', () => {
   const { c } = models();
   const result = vm.runInContext(`(() => {

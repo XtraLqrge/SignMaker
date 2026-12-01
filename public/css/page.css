@@ -466,6 +466,10 @@ body {
   text-decoration: none;
 }
 
+.site-navigation h1 {
+  font: inherit;
+}
+
 .site-navigation a:hover {
   background-color: var(--hoverColor);
 }
@@ -514,7 +518,7 @@ body>footer {
   align-items: center;
 }
 
-body>footer div:nth-child(1) {
+body > footer > .site-credits {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -532,6 +536,19 @@ body>footer h3 {
 body>footer p {
   font-size: 13px;
   line-height: 1.15;
+}
+
+body > footer > .site-introduction {
+  width: min(100%, 42rem);
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+body > footer > .site-introduction p {
+  margin-bottom: 0.4rem;
+  font: inherit;
 }
 
 body>footer a,

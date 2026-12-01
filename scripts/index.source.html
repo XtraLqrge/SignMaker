@@ -16,9 +16,9 @@
   <meta http-equiv="X-UA-Compatible" content="IE=Edge">
   <meta name="author" content="Brendon Strowe, Maplou, JK_Potato/Computer, DuskDarf1, XtraLqrge">
   <meta name="robots" content="index, follow">
-  <meta name="description" content="Design highway guide signs online with route shields, exit tabs, and lane arrows. Create signs in US, Canadian, Australian, and New Zealand styles and export them as PNG or SVG.">
+  <meta name="description" content="Create realistic highway signs with custom route shields, exit tabs, and diagrammatic arrows. Design signs online for free and export them as PNG or SVG.">
   <meta name="google-site-verification" content="VxkA5T9XJaSoh3-BDZHmrBpQHw62FtBuPgPLY3B3pSY">
-  <title>Highway Sign Maker</title>
+  <title>Highway Sign Maker | SignMaker</title>
   <link rel="canonical" href="https://hwysignmaker.com/">
   <script data-interface-scale>
     /* Restore interface size before styles paint; this key stays stable across builds. */
@@ -161,7 +161,7 @@
 
 <body>
   <nav class="site-navigation" aria-label="Site navigation">
-    <a href="./" aria-current="page">SignMaker</a>
+    <a href="./" aria-current="page"><h1>SignMaker</h1></a>
     <a href="https://signal.hwysignmaker.com">SignalMaker</a>
     <a href="https://stripe.hwysignmaker.com">StripeMaker</a>
     <a href="https://discord.gg/dgqGZAeZvF">Discord</a>
@@ -853,7 +853,7 @@
                 </button>
               </div></div>
           <div id="sMAppShortcuts" class="tabHidden">
-            <p>Click a field and press the new keys. Backspace clears it. Only Undo and Redo shortcuts work while a menu is open.</p>
+            <p>Click a field and press the new keys. Backspace clears it. Copy, cut, and paste work in Subpanels. Undo and Redo also work while menus are open.</p>
             <section id="settingsControls"><div id="appShortcutList" class="appShortcutList"><div class="settingsControlsColumn">
                   <label for="settingsControlNewPanel">New Panel</label>
                   <input id="settingsControlNewPanel" type="text" value="P">
@@ -910,6 +910,18 @@
 
                   <label for="settingsControlRedoEdit">Redo Edit</label>
                   <input id="settingsControlRedoEdit" type="text" value="CTRL+SHIFT+Z">
+
+                  <label for="settingsControlCopyElements">Copy element(s)</label>
+                  <input id="settingsControlCopyElements" type="text" value="CTRL+C">
+
+                  <label for="settingsControlCutElements">Cut element(s)</label>
+                  <input id="settingsControlCutElements" type="text" value="CTRL+X">
+
+                  <label for="settingsControlPasteElements">Paste element(s)</label>
+                  <input id="settingsControlPasteElements" type="text" value="CTRL+V">
+
+                  <label for="settingsControlPasteElementsAfter">Paste after</label>
+                  <input id="settingsControlPasteElementsAfter" type="text" value="CTRL+SHIFT+V">
 
                   <label for="settingsControlClearAll">Clear All</label>
                   <input id="settingsControlClearAll" type="text" value="CTRL+Backspace">
@@ -1736,8 +1748,8 @@
                       <select id="sdShield_shieldType" data-tooltip="Shield Variant" hidden="hidden" aria-hidden="true" class=" shieldPickerNativeSource" style="display:none!important"></select>
 
                       <label for="sdShield_shieldSize">Size (rem):</label>
-                      <input type="range" id="sdShield_shieldSizeSlider" min="1" max="5" step="0.1" value="3" data-tooltip="Quick shield size control">
-                      <input type="number" id="sdShield_shieldSize" class="sdTextEditorSmall sdShieldSizeValue" data-tooltip="Scales the shield and its number(s)" placeholder="3" min="0.1" max="99" step="0.1" value="3">
+                      <input type="range" id="sdShield_shieldSizeSlider" min="1" max="5" step="0.1" value="2.7" data-tooltip="Quick shield size control">
+                      <input type="number" id="sdShield_shieldSize" class="sdTextEditorSmall sdShieldSizeValue" data-tooltip="Scales the shield and its number(s)" placeholder="2.7" min="0.1" max="99" step="0.1" value="2.7">
                     </div>
 
                     <div class="sdShieldCountyRow">
@@ -2858,13 +2870,9 @@ letter"><span class="sdShieldBigA">A</span><span>A</span></button>
         <span class="buttonLabel">Hide Menu</span>
       </button>
       <div class="historyBar">
-        <a id="signMakerHelp" class="historyButton" href="help.html" target="_blank" rel="noopener noreferrer"
-           title="Help" aria-label="Help"
-           onclick="if (!event.ctrlKey &amp;&amp; !event.metaKey &amp;&amp; !event.shiftKey &amp;&amp; !event.altKey) {
-             const guide = window.open(this.href, 'signmaker-help', 'popup,width=1080,height=740');
-             if (guide) { guide.opener = null; guide.focus(); return false; }
-           }">
+        <a id="signMakerHelp" class="historyButton" href="help.html" title="Help and examples">
           <span class="toolbarHelpIcon" aria-hidden="true">?</span>
+          <span class="toolbarHelpLabel">Help and examples</span>
         </a>
         <button id="undoButton" class="historyButton" type="button" title="Undo (CTRL+Z)" aria-label="Undo (CTRL+Z)">
           <span class="material-symbols-outlined">undo</span>
@@ -2887,7 +2895,11 @@ letter"><span class="sdShieldBigA">A</span><span>A</span></button>
     </div>
   </dialog>
   <footer>
-    <div>
+    <section class="site-introduction" aria-label="About SignMaker">
+      <p>Design realistic highway signs with custom route shields, exit tabs, and diagrammatic arrows. Build a single sign or a full assembly and export it as PNG or SVG.</p>
+      <a href="help.html">Help and examples</a>
+    </section>
+    <div class="site-credits">
       <img src="img/other-symbols/logo-48.webp" srcset="img/other-symbols/logo-96.webp 2x" alt="SignMaker 2.19 logo" width="48" height="38" style="width:auto;height:38px" loading="lazy" decoding="async">
       <div class="footerdiv">
         <h3>Highway Sign Maker (v2.19)</h3>

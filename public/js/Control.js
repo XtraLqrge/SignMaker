@@ -2504,7 +2504,7 @@ ShieldElement.prototype.applyBannerBackgroundColor = function (bannerEl, value, 
 };
 
 ShieldElement.prototype.defaultCountyText = "";
-ShieldElement.prototype.defaultShieldSize = 3;
+ShieldElement.prototype.defaultShieldSize = 2.7;
 ShieldElement.prototype.defaultScaleBannersWithShield = true;
 
 const OFFICIAL_ROADGEEK_METRICS = {
@@ -4259,12 +4259,8 @@ ShieldElement.prototype.normalizeShieldSize = function (value) {
 };
 
 ShieldElement.prototype.getShieldScale = function (size) {
-  const base =
-    ShieldElement.prototype.defaultShieldSize && ShieldElement.prototype.defaultShieldSize > 0
-      ? ShieldElement.prototype.defaultShieldSize
-      : 3;
-  const normalizedSize = ShieldElement.prototype.normalizeShieldSize(size);
-  return normalizedSize / base;
+  // Artwork and lettering are calibrated to a 3 rem reference size.
+  return ShieldElement.prototype.normalizeShieldSize(size) / 3;
 };
 
 ShieldElement.prototype.normalizeScaleBannersWithShield = function (value) {

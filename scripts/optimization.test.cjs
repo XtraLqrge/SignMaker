@@ -73,12 +73,13 @@ test('the exit tab editor labels each top control and the LEFT marker', () => {
   assert.equal(tree.querySelector('#showLeftLabel').textContent, 'LEFT Marker');
 });
 
-test('menus leave native keys alone and admit only app history shortcuts', () => {
+test('menus preserve native keys, history, and clipboard shortcuts in Subpanels', () => {
   const form = 'public/js/form.js';
   const bar = {dataset: {currentMenu: ''}};
   const overlay = {style: {display: ''}};
   const closedContext = {getClientRects: () => []};
   let popup = null;
+  let allowShortcuts = true;
   let contextMenus = [closedContext];
   const calls = [];
   const shortcutActions = [
@@ -87,16 +88,21 @@ test('menus leave native keys alone and admit only app history shortcuts', () =>
     ['r-alt', 'settingsControlDeleteRow'],
     ['z', 'settingsControlUndoEdit'],
     ['z-shift', 'settingsControlRedoEdit'],
-  ].map(([key, fieldId]) => ({key, fieldId, run: () => calls.push(key)}));
+    ['c', 'settingsControlCopyElements', 'subPanelConfig'],
+    ['x', 'settingsControlCutElements', 'subPanelConfig'],
+    ['v', 'settingsControlPasteElements', 'subPanelConfig'],
+    ['v-shift', 'settingsControlPasteElementsAfter', 'subPanelConfig'],
+  ].map(([key, fieldId, menuId]) => ({key, fieldId, menuId, run: () => calls.push(key)}));
   const c = context({
     document: {
       getElementById: id => id === 'sMConfigBar' ? bar : overlay,
       querySelector: () => popup,
       querySelectorAll: () => contextMenus,
     },
+    sMConfigBar: bar,
     shortcutActions,
     shortcutFieldMatchesEvent: (fieldId, event) => shortcutActions.some(action => action.fieldId === fieldId && action.key === event.key),
-    isShortcutActionAllowedByMode: () => true,
+    isShortcutActionAllowedByMode: () => allowShortcuts,
   });
   const names = ['isNativeKeyboardTarget', 'hasOpenContextMenu', 'isAppMenuOpen', 'isUndoRedoShortcutField', 'editorKeydown'];
   vm.runInContext(names.map(name => declaration(form, name)).join('\n') + 'this.editorKeydown = editorKeydown;', c);
@@ -119,10 +125,27 @@ test('menus leave native keys alone and admit only app history shortcuts', () =>
     assert.equal(press('2'), false, menu);
     assert.equal(press('r'), false, menu);
     assert.equal(press('r-alt'), false, menu);
+    if (menu !== 'subPanelConfig') assert.equal(press('c'), false, menu);
   }
+  bar.dataset.currentMenu = 'subPanelConfig';
+  for (const key of ['c', 'x', 'v', 'v-shift']) assert.equal(press(key), true);
+  allowShortcuts = false;
+  assert.equal(press('v'), false);
+  allowShortcuts = true;
+  overlay.style.display = 'flex';
+  assert.equal(press('v'), false);
+  overlay.style.display = '';
+  popup = {};
+  assert.equal(press('v'), false);
+  popup = null;
+  contextMenus = [{getClientRects: () => [{}]}];
+  assert.equal(press('v'), false);
+  contextMenus = [closedContext];
+  assert.equal(press('c', {isContentEditable: true}), false);
   assert.equal(press('z'), true);
   assert.equal(press('z-shift'), true);
   bar.dataset.currentMenu = '';
+  assert.equal(press('v'), false);
   overlay.style.display = 'flex';
   assert.equal(press('2'), false);
   overlay.style.display = '';
@@ -137,7 +160,7 @@ test('menus leave native keys alone and admit only app history shortcuts', () =>
   assert.equal(press('z', shadowInput), false);
   assert.equal(press('2'), true);
   assert.equal(press('r'), true);
-  assert.deepEqual(calls, ['z', 'z-shift', '2', 'r']);
+  assert.deepEqual(calls, ['c', 'x', 'v', 'v-shift', 'z', 'z-shift', '2', 'r']);
 });
 
 test('Post Style provides one reset per row and hides controls for other support types', () => {
@@ -677,7 +700,11 @@ test('SEO output allows crawling and uses the same production URL in the canonic
     'Allow: /',
     `Sitemap: ${production}sitemap.xml`,
   ]);
-  assert.deepEqual([...read('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]), [production]);
+  assert.deepEqual([...read('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]), [
+    production, `${production}help`,
+  ]);
+  assert.match(html, /<h1>SignMaker<\/h1>/);
+  assert.ok(read('public/help.html').includes(`<link rel="canonical" href="${production}help">`));
   assert.doesNotMatch(read('public/_headers'), /x-robots-tag/i);
   assert.ok(!read('wrangler.dev.jsonc').includes('"previews"'));
 });

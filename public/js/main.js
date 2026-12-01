@@ -7254,7 +7254,7 @@ const ungroupSelectedBlockElement = () => {
     const defaultShieldSizeRaw = getSettingsDefaultValue(
       defaults,
       "settingsDefaultsShieldSize",
-      "3"
+      ShieldElement.prototype.defaultShieldSize
     );
 
     const defaultShieldSize = parseFloat(defaultShieldSizeRaw);

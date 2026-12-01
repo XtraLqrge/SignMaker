@@ -15,7 +15,7 @@
     "js/HighwayVarFonts.a64ac12e2b96146a.js",
     "js/PickerSearch.c28526c28f803968.js",
     "js/ShieldPickerSettings.ba5aff1fb8408a92.js",
-    "js/form.c68c3c467b041077.js",
+    "js/form.7de4291d61c5ba30.js",
     "js/IndexDB.ed3f5570a8a35ea9.js",
     "js/CustomShields.85049f03f2f32351.js",
     "js/SignDocument.049462d0df09a6fc.js",
@@ -39,16 +39,16 @@
     "js/Settings22.48c17b23414cdb7b.js",
     "js/DropdownTheme.483f02b41085e153.js"
   ],
-  "deferredStyles": "css/app.4c299a444a737d16.css",
+  "deferredStyles": "css/app.16c8732749fa0df5.css",
   "startupJS": {
-    "bytes": 633552,
-    "gzipBytes": 175157,
-    "brotliBytes": 145374
+    "bytes": 633521,
+    "gzipBytes": 175183,
+    "brotliBytes": 145473
   },
   "criticalCSS": {
-    "bytes": 292914,
-    "gzipBytes": 63249,
-    "brotliBytes": 54293
+    "bytes": 293128,
+    "gzipBytes": 63297,
+    "brotliBytes": 54345
   },
   "inlineFontHelper": {
     "bytes": 8557,
@@ -505,16 +505,16 @@
     },
     {
       "source": "js/Control.js",
-      "output": "js/Control.9e89af54c83f41b6.js",
+      "output": "js/Control.a814913a535c4ec1.js",
       "original": {
-        "bytes": 309189,
-        "gzipBytes": 63134,
-        "brotliBytes": 51505
+        "bytes": 309045,
+        "gzipBytes": 63138,
+        "brotliBytes": 51560
       },
       "optimized": {
-        "bytes": 199482,
-        "gzipBytes": 50875,
-        "brotliBytes": 41877
+        "bytes": 199413,
+        "gzipBytes": 50899,
+        "brotliBytes": 41926
       }
     },
     {
@@ -575,16 +575,16 @@
     },
     {
       "source": "js/main.js",
-      "output": "js/main.1f815e6782e18327.js",
+      "output": "js/main.af025be8bc00d5b6.js",
       "original": {
-        "bytes": 774121,
-        "gzipBytes": 138834,
-        "brotliBytes": 109451
+        "bytes": 774159,
+        "gzipBytes": 138836,
+        "brotliBytes": 109482
       },
       "optimized": {
-        "bytes": 338413,
-        "gzipBytes": 91569,
-        "brotliBytes": 74998
+        "bytes": 338451,
+        "gzipBytes": 91571,
+        "brotliBytes": 75048
       }
     },
     {
@@ -757,16 +757,16 @@
     },
     {
       "source": "js/form.js",
-      "output": "js/form.c68c3c467b041077.js",
+      "output": "js/form.7de4291d61c5ba30.js",
       "original": {
-        "bytes": 965267,
-        "gzipBytes": 167702,
-        "brotliBytes": 128049
+        "bytes": 967044,
+        "gzipBytes": 168037,
+        "brotliBytes": 128250
       },
       "optimized": {
-        "bytes": 496835,
-        "gzipBytes": 115770,
-        "brotliBytes": 91137
+        "bytes": 498014,
+        "gzipBytes": 116069,
+        "brotliBytes": 91416
       }
     },
     {
@@ -1100,25 +1100,25 @@
         "css/custom-shield-maker.css",
         "css/block-properties.css"
       ],
-      "output": "css/app.4c299a444a737d16.css",
+      "output": "css/app.16c8732749fa0df5.css",
       "original": {
-        "bytes": 910338,
-        "gzipBytes": 147259,
-        "brotliBytes": 115480
+        "bytes": 911180,
+        "gzipBytes": 147454,
+        "brotliBytes": 115570
       },
       "optimized": {
-        "bytes": 769644,
-        "gzipBytes": 123207,
-        "brotliBytes": 97256
+        "bytes": 770332,
+        "gzipBytes": 123383,
+        "brotliBytes": 97346
       }
     },
     {
       "critical": true,
-      "output": "css/sign.3894cbca13430b15.css",
+      "output": "css/sign.ad471c1b4f578676.css",
       "optimized": {
-        "bytes": 292914,
-        "gzipBytes": 63249,
-        "brotliBytes": 54293
+        "bytes": 293128,
+        "gzipBytes": 63297,
+        "brotliBytes": 54345
       }
     },
     {

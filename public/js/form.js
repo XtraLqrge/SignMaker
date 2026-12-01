@@ -76,8 +76,8 @@ const formHandler = (function () {
         menu => menu.getClientRects().length
       );
 
-    const isAppMenuOpen = (event) =>
-      !!document.getElementById("sMConfigBar")?.dataset.currentMenu ||
+    const isAppMenuOpen = (event, { ignoreSidebar = false } = {}) =>
+      (!ignoreSidebar && !!document.getElementById("sMConfigBar")?.dataset.currentMenu) ||
       document.getElementById("modalHolder")?.style.display === "flex" ||
       !!document.querySelector("dialog[open], .smDropdownMenu.open:not([inert])") ||
       hasOpenContextMenu() ||
@@ -3588,7 +3588,25 @@ const formHandler = (function () {
     announceSubpanelClipboardSelectionCount();
   };
 
-  const pasteCurrentSubpanelClipboardSelection = (targetRowIndex) => {
+  const copyOrCutCurrentSubpanelClipboardSelection = (action) => {
+    const rows = exposed.getCurrentSubPanel()?.blockElements?.rows || [];
+    const selection = getSubpanelClipboardSelectionPayload(rows);
+    const cut = action === "cut";
+    const result = cut
+      ? exposed.cutSubpanelClipboard(selection)
+      : exposed.copySubpanelClipboard(selection);
+
+    if (!result?.[cut ? "cut" : "copied"]) {
+      showSubpanelClipboardNotice(result?.reason || "No elements selected.");
+      return;
+    }
+
+    const count = result.copiedBlockCount;
+    showSubpanelClipboardNotice(`${count} element${count === 1 ? "" : "s"} ${cut ? "cut" : "copied"}`);
+    if (!cut) updateForm();
+  };
+
+  const pasteCurrentSubpanelClipboardSelection = (targetRowIndex, { pasteAfter = false } = {}) => {
     if (!exposed || typeof exposed.pasteSubpanelClipboard !== "function") {
       showSubpanelClipboardNotice("Paste is not available.");
       return;
@@ -3598,12 +3616,13 @@ const formHandler = (function () {
     const result = exposed.pasteSubpanelClipboard({
       targetRowIndex,
       selection: getSubpanelClipboardSelectionPayload(rows),
+      pasteAfter,
     });
 
     if (result?.pasted) {
       const count = result.pastedBlockCount || 0;
       showSubpanelClipboardNotice(
-        `${count} element${count === 1 ? "" : "s"} pasted`
+        `${count} element${count === 1 ? "" : "s"} ${pasteAfter ? "pasted after" : "pasted"}`
       );
     } else {
       showSubpanelClipboardNotice(result?.reason || "Nothing to paste");
@@ -16293,6 +16312,26 @@ const formHandler = (function () {
           },
         },
         {
+          fieldId: "settingsControlCopyElements",
+          menuId: "subPanelConfig",
+          run: () => copyOrCutCurrentSubpanelClipboardSelection("copy"),
+        },
+        {
+          fieldId: "settingsControlCutElements",
+          menuId: "subPanelConfig",
+          run: () => copyOrCutCurrentSubpanelClipboardSelection("cut"),
+        },
+        {
+          fieldId: "settingsControlPasteElements",
+          menuId: "subPanelConfig",
+          run: () => pasteCurrentSubpanelClipboardSelection(),
+        },
+        {
+          fieldId: "settingsControlPasteElementsAfter",
+          menuId: "subPanelConfig",
+          run: () => pasteCurrentSubpanelClipboardSelection(null, { pasteAfter: true }),
+        },
+        {
           fieldId: "settingsControlClearAll",
           run: () => {
             if (typeof app !== "undefined" && typeof app.clearAll === "function") {
@@ -16526,7 +16565,10 @@ const formHandler = (function () {
 
         const menuOpen = isAppMenuOpen(event);
         for (const action of shortcutActions) {
-          if (menuOpen && !isUndoRedoShortcutField(action.fieldId)) {
+          if (action.menuId) {
+            if (sMConfigBar.dataset.currentMenu !== action.menuId ||
+                isAppMenuOpen(event, { ignoreSidebar: true })) continue;
+          } else if (menuOpen && !isUndoRedoShortcutField(action.fieldId)) {
             continue;
           }
 
@@ -17623,7 +17665,7 @@ const formHandler = (function () {
 
         settingsDefaultsShieldType: ShieldElement.prototype.defaultShieldBase,
         settingsDefaultsShieldRouteNumber: "",
-        settingsDefaultsShieldSize: "2.7",
+        settingsDefaultsShieldSize: String(ShieldElement.prototype.defaultShieldSize),
         settingsDefaultsShieldBanner1: "Right",
         settingsDefaultsShieldBanner2: "Above",
         settingsDefaultsShieldManualBanners: true,

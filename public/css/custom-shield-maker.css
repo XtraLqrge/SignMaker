@@ -103,7 +103,7 @@ html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerDele
 html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerStepButtons > button { background: rgb(var(--inputColor)) !important; color: var(--textColor) !important; box-shadow: none !important; -webkit-tap-highlight-color: transparent; }
 html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerStepButtons > button:is(:hover, :focus) { background: rgb(var(--inputColor)) !important; box-shadow: none !important; }
 html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerStepButtons > button:active { background: var(--selectedColor) !important; }
-html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerStepButtons > button:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerStepButtons > button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 
 /* Use the image itself as the containing box for newly saved shields. */
 .customShieldArtworkLayout .shield {

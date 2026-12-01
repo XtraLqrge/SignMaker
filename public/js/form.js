@@ -5486,12 +5486,24 @@ const formHandler = (function () {
     return label;
   };
 
+  const exitTabLabelPrefix = "Tab ";
   const getExitTabListLabel = (exitTabIndex, nestedIndex = -1, nestedCount = 0) => {
-    const baseLabel = `Tab ${exitTabIndex + 1}`;
+    const baseLabel = exitTabLabelPrefix + (exitTabIndex + 1);
     if (nestedIndex == null || nestedIndex < 0) {
       return nestedCount > 0 ? `${baseLabel}A` : baseLabel;
     }
     return `${baseLabel}${getExitTabAlphaSuffix(nestedIndex + 1)}`;
+  };
+
+  const appendExitTabListLabel = (button, fullLabel) => {
+    const label = document.createElement("span");
+    label.className = "exitTabButtonLabel";
+    const prefix = document.createElement("span");
+    prefix.className = "exitTabLabelPrefix";
+    prefix.textContent = exitTabLabelPrefix;
+    label.append(prefix, fullLabel.slice(exitTabLabelPrefix.length));
+    button.appendChild(label);
+    button.setAttribute("aria-label", fullLabel);
   };
 
   const clearExitTabDropIndicators = () => {
@@ -24057,10 +24069,12 @@ const formHandler = (function () {
       exitTabButton.dataset.exitTabFlatIndex = "0";
       exitTabButton.draggable = false;
 
-      const exitTabButtonLabel = document.createElement("span");
-      exitTabButtonLabel.className = "exitTabButtonLabel";
-      exitTabButtonLabel.textContent = getExitTabListLabel(exitTabIndex);
-      exitTabButton.appendChild(exitTabButtonLabel);
+      const nestedExitTabs = panel.exitTabs[exitTabIndex].nestedExitTabs || [];
+      const allowedNestedLength =
+        maxNested != null
+          ? Math.min(nestedExitTabs.length, maxNested)
+          : nestedExitTabs.length;
+      appendExitTabListLabel(exitTabButton, getExitTabListLabel(exitTabIndex, -1, allowedNestedLength));
 
       const exitTabDeleteButton = document.createElement("span");
       exitTabDeleteButton.className = "exitTabInlineDelete material-symbols-outlined";
@@ -24099,12 +24113,6 @@ const formHandler = (function () {
       nestedColumn.className = "exitTabNestedColumn";
       nestedColumn.dataset.exitTabIndex = String(exitTabIndex);
 
-      const nestedExitTabs = panel.exitTabs[exitTabIndex].nestedExitTabs || [];
-      const allowedNestedLength =
-        maxNested != null
-          ? Math.min(nestedExitTabs.length, maxNested)
-          : nestedExitTabs.length;
-
       if (allowedNestedLength > 0) {
         exitTabRow.addEventListener("dragover", handleExitTabRowDragOver);
         exitTabRow.addEventListener("drop", handleExitTabRowDrop);
@@ -24117,12 +24125,6 @@ const formHandler = (function () {
         exitTabButton.addEventListener("dragstart", handleExitTabDragStart);
         exitTabButton.addEventListener("dragend", handleExitTabDragEnd);
       }
-
-      exitTabButtonLabel.textContent = getExitTabListLabel(
-        exitTabIndex,
-        -1,
-        allowedNestedLength
-      );
 
       if (allowedNestedLength > 1) {
         nestedColumn.addEventListener("dragover", handleNestedExitTabDragOver);
@@ -24142,16 +24144,14 @@ const formHandler = (function () {
         nestedButton.dataset.exitTabFlatIndex = String(nestIndex + 1);
         nestedButton.draggable = allowedNestedLength > 0;
 
-        const nestedLabel = document.createElement("span");
-        nestedLabel.className = "exitTabButtonLabel";
-        nestedLabel.textContent = getExitTabListLabel(exitTabIndex, nestIndex, allowedNestedLength);
-        nestedButton.appendChild(nestedLabel);
+        const fullLabel = getExitTabListLabel(exitTabIndex, nestIndex, allowedNestedLength);
+        appendExitTabListLabel(nestedButton, fullLabel);
 
         const nestedDeleteButton = document.createElement("span");
         nestedDeleteButton.className = "exitTabInlineDelete material-symbols-outlined";
         nestedDeleteButton.title = "Delete nested tab";
         nestedDeleteButton.setAttribute("role", "button");
-        nestedDeleteButton.setAttribute("aria-label", "Delete nested tab " + getExitTabListLabel(exitTabIndex, nestIndex, allowedNestedLength));
+        nestedDeleteButton.setAttribute("aria-label", "Delete nested tab " + fullLabel);
         nestedDeleteButton.textContent = "delete";
         nestedDeleteButton.addEventListener("pointerdown", function (event) {
           event.preventDefault();

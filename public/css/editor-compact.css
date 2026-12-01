@@ -140,7 +140,7 @@ html:not([data-mobile-ui]) .sdTextEditorCheckRow > .sdTextEditorField {
   background:rgba(0,0,0,0.3);
 }
 #sMSPTextList :is(.sMControlRowDeleteButton,.sMBlockDeleteButton):focus-visible {
-  outline:2px solid Highlight;
+  outline:2px solid var(--ui-focus);
   outline-offset:1px;
 }
 #sMSPTextList .sMControlRowDeleteButton {

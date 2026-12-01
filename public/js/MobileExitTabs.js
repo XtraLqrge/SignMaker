@@ -1,6 +1,15 @@
 /* Phone number fields retain the original inputs and their model bindings. */
 window.SignMakerMobileExitTabs = (() => {
   let enabled = false, root, observer;
+  let list, listResizeObserver, listContentObserver;
+
+  const fitTabLabels = () => {
+    if (!enabled || !list?.clientWidth) return;
+    const scrollLeft = list.scrollLeft;
+    list.classList.remove('compactExitTabLabels');
+    list.classList.toggle('compactExitTabLabels', list.scrollWidth > list.clientWidth);
+    list.scrollLeft = scrollLeft;
+  };
   const records = new Map(), pairedChecks = [];
   const number = (value, fallback) => value !== '' && Number.isFinite(Number(value)) ? Number(value) : fallback;
   const bounds = input => ({ min: number(input.min, -Infinity), max: number(input.max, Infinity), step: records.get(input)?.increment || Math.max(0.000001, number(input.step, 1)) });
@@ -147,6 +156,14 @@ window.SignMakerMobileExitTabs = (() => {
     enabled = active;
     if (active) {
       observer ||= new MutationObserver(sync);
+      list = root.querySelector('#exitTabList');
+      if (list) {
+        listResizeObserver ||= new ResizeObserver(fitTabLabels);
+        listContentObserver ||= new MutationObserver(fitTabLabels);
+        listResizeObserver.observe(list);
+        listContentObserver.observe(list, { childList: true });
+        document.fonts?.ready.then(fitTabLabels);
+      }
       root.querySelectorAll('input[type="range"]').forEach(mount);
       for (const panel of root.querySelectorAll('.exitTabCheckboxPanel')) {
         for (const label of Array.from(panel.children).filter(node => node.tagName === 'LABEL')) {
@@ -159,6 +176,9 @@ window.SignMakerMobileExitTabs = (() => {
       sync();
     } else {
       observer?.disconnect();
+      listResizeObserver?.disconnect();
+      listContentObserver?.disconnect();
+      list?.classList.remove('compactExitTabLabels');
       records.forEach(unmount);
       for (const { label, input, marker } of pairedChecks.splice(0)) {
         marker.after(input); marker.remove(); label.classList.remove('mobileExitCheckOption');

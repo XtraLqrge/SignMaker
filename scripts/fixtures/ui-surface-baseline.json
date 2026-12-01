@@ -255,7 +255,7 @@
       },
       "#iconPickerUploadedTab": {
         "display": "flex",
-        "background": "#2262b5",
+        "background": "var(--ui-accent)",
         "background-color": "rgb(var(--inputColor))",
         "color": "white",
         "font": "500 0.95rem\"Inter\",sans-serif",
@@ -699,7 +699,7 @@
       ".subPanelConfig .sMModalBar": {
         "display": "flex",
         "background": null,
-        "background-color": "rgb(50,75,255,1)",
+        "background-color": "var(--ui-accent)",
         "color": null,
         "font": null,
         "font-size": null,
@@ -803,7 +803,7 @@
       },
       "#iconPickerUploadedTab": {
         "display": "flex",
-        "background": "#2262b5",
+        "background": "var(--ui-accent)",
         "background-color": "rgb(var(--inputColor))",
         "color": "white",
         "font": "500 0.95rem\"Inter\",sans-serif",
@@ -1797,7 +1797,7 @@
       ".subPanelConfig .sMModalBar": {
         "display": "flex",
         "background": "transparent",
-        "background-color": "rgb(50,75,255,1)",
+        "background-color": "var(--ui-accent)",
         "color": null,
         "font": null,
         "font-size": null,
@@ -2197,12 +2197,12 @@
   },
   "mobileLogic": {
     "MobileForms.js": "f3269e55722d2868307a4f16bb3cfd6b04a3ffaea00a50c92d4b5a7fed139757",
-    "MobileExitTabs.js": "ad4177576abfc3cf8fcc93d20f43ebf41ed749f81827799b35568e2171b4fa9c",
+    "MobileExitTabs.js": "00a483b1206f195ea1e36005f6b0e4cbc35e660f9108d0f3f01aa9cdf2059956",
     "MobileGestures.js": "5b43dea84892f32255c8fd4e6a72e4521821787c261bb0145831de481ac3aeeb",
     "MobileSubpanels.js": "04519a80f3974942372d10fd715ac31b86ed19d5ba105271cbccf391fa16a58b",
     "MobileDropdowns.js": "52c7aa6943eea4dadaee4495ce542541fc78a11c6b810d861bee1705fb82623d",
     "Control.js": "809932b53274b69d741d68a0bb9bcc397b7f3fedd33f806727f6d004f0ccc147",
-    "main.js": "b1e78bb04cac04c92059ecdf402142e1458d2e4edd12a1cb4c6e424aadc3fd04",
-    "form.js": "3626b65ecc487ea4f5c22dec6ceda623c4170a6db57f1442fa9d3f4b0c27d1d4"
+    "main.js": "3a6b387cae6544d6c56365e82a1d0b2e1258262972119d421f359ad4d48df5a5",
+    "form.js": "b436c7e496f9e997885c6d9ae4b78e9406ed98df7b42e549f61a891671cf57f0"
   }
 }

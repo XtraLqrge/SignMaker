@@ -6026,6 +6026,37 @@ const ungroupSelectedBlockElement = () => {
       });
     };
 
+    const syncExitTabFaceWidth = (panelElmt) => {
+      const firstTab = panelElmt.querySelector(":scope > .exitTabContainer[data-panel-width-source]");
+      const face = panelElmt.querySelector(":scope > .signContainer");
+      if (!firstTab?.offsetWidth || !face) return;
+
+      // A full or wide tab can stretch with the face. Measure its own
+      // content so a previous face width cannot become its new minimum.
+      const stretched = firstTab.matches(".full, .wide");
+      const widthStyle = firstTab.style.width;
+      if (stretched) firstTab.style.width = "max-content";
+      const fullLeft = firstTab.querySelector(".exitTab.fullLeft:is(.edge, .full)");
+      const fullLeftWidth = fullLeft ? parseFloat(getComputedStyle(fullLeft).width) || 0 : 0;
+      const minimum = fullLeftWidth && !firstTab.classList.contains("hasNestedExitTabs")
+        ? fullLeftWidth
+        : Math.max(firstTab.clientWidth, fullLeftWidth);
+      if (stretched) firstTab.style.width = widthStyle;
+
+      // Leave the face free to grow when its text or images finish loading.
+      const value = `${minimum}px`;
+      if (face.style.getPropertyValue("--exitTabPanelMinWidth") !== value) {
+        face.style.setProperty("--exitTabPanelMinWidth", value);
+      }
+      const sign = face.querySelector(":scope > .sign");
+      if (sign) {
+        face.classList.toggle("exitTabCutsTopRight",
+          sign.classList.contains("exitTabCutsTopRight") ||
+          !!fullLeft?.classList.contains("fullLeftJoinsPanel") &&
+          Math.abs(fullLeft.offsetWidth - sign.offsetWidth) <= 1);
+      }
+    };
+
     const applyRenderedExitTabAnchors = (panelElmt, panel) => {
       if (!panelElmt.isConnected || panelElmt.dataset.exitTabDragActive === "true") return;
       const tabs = Array.from(panelElmt.querySelectorAll(".exitTabHolder > .exitTab.draggableExitTab"));
@@ -6163,18 +6194,20 @@ const ungroupSelectedBlockElement = () => {
 
     let exitTabAnchorObservers = [];
     const watchRenderedExitTabAnchors = (panelElmt, panel) => {
-      if (!panelElmt.querySelector(".exitTab.draggableExitTab")) return;
+      if (!panelElmt.querySelector(".exitTab.draggableExitTab, [data-panel-width-source]")) return;
       let frame = 0;
       const schedule = () => {
         if (frame || !panelElmt.isConnected) return;
         frame = requestAnimationFrame(() => {
           frame = 0;
+          if (!panelElmt.isConnected) return;
+          syncExitTabFaceWidth(panelElmt);
           applyRenderedExitTabAnchors(panelElmt, panel);
         });
       };
       if (typeof ResizeObserver === "function") {
         const observer = new ResizeObserver(schedule);
-        [panelElmt, ...panelElmt.querySelectorAll(".sign, .subPanelDisplay, .exitTab")]
+        [panelElmt, ...panelElmt.querySelectorAll(".sign, .subPanelDisplay, .exitTab, [data-panel-width-source]")]
           .forEach((element) => observer.observe(element));
         exitTabAnchorObservers.push(observer);
       }
@@ -16885,7 +16918,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                 }
                 if (areaWidth > signWidth + 1) {
                     signElmt.style.minWidth = `${areaWidth}px`;
-                    signCont.style.minWidth = `${areaWidth}px`;
+                    signCont.style.setProperty("--guideArrowPanelMinWidth", `${areaWidth}px`);
                 }
                 // The text slots of a single-arrow exit area may grow after the
                 // sequence's intrinsic width was measured. Fill the subpanel row
@@ -16899,7 +16932,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                     const forcedHolderWidth = Math.ceil(signHolderElmt.scrollWidth || 0);
                     if (sign.exitForceSubpanelWidth && forcedHolderWidth > signElmt.offsetWidth + 1) {
                         signElmt.style.minWidth = `${forcedHolderWidth}px`;
-                        signCont.style.minWidth = `${forcedHolderWidth}px`;
+                        signCont.style.setProperty("--guideArrowPanelMinWidth", `${forcedHolderWidth}px`);
                         syncSplitExitLanePlacement();
                     }
                     requestAnimationFrame(() => {
@@ -17667,20 +17700,8 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           }
           
           window.CaliforniaExit?.mount(panelElmt, panel, caStyleExitTabs);
-          const fullLeftTab = firstExitTab?.querySelector(".exitTab.fullLeft:is(.edge, .full)");
-          const fullLeftWidth = fullLeftTab && parseFloat(window.getComputedStyle(fullLeftTab).width);
-          const width = fullLeftWidth ? parseFloat(window.getComputedStyle(signCont).width) : signCont.clientWidth;
-          const exitWidth = fullLeftWidth && !firstExitTab.classList.contains("hasNestedExitTabs")
-            ? fullLeftWidth
-            : Math.max(firstExitTab?.clientWidth || 0, fullLeftWidth || 0);
-          
-          if (exitWidth > width) {
-              signCont.style.width = exitWidth + "px";
-          }
-          if (fullLeftTab?.classList.contains("fullLeftJoinsPanel") &&
-              Math.abs(fullLeftTab.offsetWidth - signElmt.offsetWidth) <= 1) {
-              signCont.classList.add("exitTabCutsTopRight");
-          }
+          if (firstExitTab) firstExitTab.dataset.panelWidthSource = "";
+          syncExitTabFaceWidth(panelElmt);
 
           adoptNearbyExitTabAnchors(panelElmt, panel);
           exitTabAnchorsReady = true;

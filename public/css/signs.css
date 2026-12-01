@@ -625,6 +625,10 @@
   width: max-content;
 }
 
+.signContainer {
+  min-width: max(var(--exitTabPanelMinWidth, 0px), var(--guideArrowPanelMinWidth, 0px));
+}
+
 .exitTabContainer.narrow.left,
 .exitTabContainer.edge.left {
   margin-right: auto;
@@ -3263,6 +3267,10 @@ img.exitOnlyArrow:last-child {
   width: 100%;
   min-width: 100%;
   box-sizing: border-box;
+}
+
+.panelStack.stackedPanelMatchWidth > .panel > .signContainer {
+  min-width: max(100%, var(--exitTabPanelMinWidth, 0px), var(--guideArrowPanelMinWidth, 0px));
 }
 
 .panelStack.stackedPanelMatchWidth > .panel > .exitTabContainer.full {

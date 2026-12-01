@@ -5,6 +5,7 @@ const VmsPanel = (() => {
   const resolutionNames = { 192: "extra-low", 256: "low", 384: "medium", 512: "high", 768: "extra-high" };
   const previousNames = { "extra-low": "extra-low", low: "extra-low", medium: "extra-low", high: "low", "extra-high": "medium" };
   const resolutionVersion = 5, gapRatio = 0.14;
+  const layoutSelector = ".signContentContainer, .blockElementMaster, .blockElementRow";
   const oldResolutions = { 96: 192, 160: 384, 240: 512, 320: 768, 384: 192, 512: 256, 768: 384, 1024: 512, 1536: 768 };
   const states = new WeakMap(), models = new WeakMap(), modelImages = new WeakMap(), previewFrames = new WeakMap();
   const recent = new Map(), cacheReads = new Map(), watching = new Set();
@@ -38,7 +39,7 @@ const VmsPanel = (() => {
     element.dataset.vmsAntialias = String(options.vmsAntialias);
   };
 
-  const contentKey = (model) => "vms-display-9:" + JSON.stringify(model, (key, value) => {
+  const contentKey = (model) => "vms-display-10:" + JSON.stringify(model, (key, value) => {
     if (["vmsFrameColor", "vmsFixedWidth", "vmsWidth", "__undoType", "_elementType", "realisticLED", "ledResolution"].includes(key)) return undefined;
     if (!value || typeof value !== "object" || Array.isArray(value)) return value;
     return Object.fromEntries(Object.keys(value).sort().map((name) => [name, value[name]]));
@@ -88,8 +89,8 @@ const VmsPanel = (() => {
     if (!db) return;
     try {
       const store = db.transaction("bitmaps", "readwrite").objectStore("bitmaps");
-      const { key, src, sampleSrc, width, height, columns, rows, antialias } = bitmap;
-      store.put({ key, src, sampleSrc, width, height, columns, rows, antialias, time: Date.now() });
+      const { key, src, sampleSrc, width, height, columns, rows, antialias, layout } = bitmap;
+      store.put({ key, src, sampleSrc, width, height, columns, rows, antialias, layout, time: Date.now() });
       const count = store.count();
       count.onsuccess = () => {
         let extra = count.result - 16;
@@ -123,6 +124,7 @@ const VmsPanel = (() => {
     };
     const state = {
       panelElement, screen, frame: child("vmsPanelFrame"), display: child("vmsPanelDisplay"),
+      layoutNodes: Array.from(screen.querySelectorAll(layoutSelector)), layout: "",
       request: 0, pending: null, pendingKey: "", active: true, timer: null,
       observer: null, mutations: null, bitmap: null, preview: null, previewKey: "",
       width: 0, height: 0, columns: 0, rows: 0, cell: 0, exporting: false,
@@ -138,6 +140,17 @@ const VmsPanel = (() => {
     Object.assign(frame.style, { left: `${screen.offsetLeft - border}px`, top: `${screen.offsetTop - border}px`, width: `${width + border * 2}px`, height: `${height + border * 2}px` });
     Object.assign(display.style, { left: `${screen.offsetLeft}px`, top: `${screen.offsetTop}px`, width: `${width}px`, height: `${height}px` });
   };
+  // A fixed-width face can keep the same outer dimensions while its text
+  // and padding move. Use layout pixels so preview zoom does not invalidate it.
+  const contentLayout = (state) => state.layoutNodes.map(node => {
+    const geometry = [node.offsetLeft, node.offsetTop, node.offsetWidth, node.offsetHeight];
+    if (node.classList.contains("signContentContainer")) {
+      const { paddingLeft, paddingRight } = getComputedStyle(node);
+      geometry.push(paddingLeft, paddingRight);
+    }
+    return geometry.join(",");
+  }).join(";");
+
   const measure = (state) => {
     const { screen, panelElement } = state;
     const width = screen.offsetWidth, height = screen.offsetHeight;
@@ -146,7 +159,7 @@ const VmsPanel = (() => {
     const density = resolutions[panelElement.dataset.vmsResolution] || resolutions.medium;
     const columns = Math.max(1, Math.round(width * density / rem)), cell = width / columns;
     const antialias = panelElement.dataset.vmsAntialias !== "false";
-    Object.assign(state, { width, height, columns, rows: Math.max(1, Math.ceil(height / cell)), cell, antialias });
+    Object.assign(state, { width, height, columns, rows: Math.max(1, Math.ceil(height / cell)), cell, antialias, layout: contentLayout(state) });
     positionDisplay(state);
     return true;
   };
@@ -218,7 +231,13 @@ const VmsPanel = (() => {
   const refreshPreviews = () => {
     if (typeof window !== "undefined") window.VmsElement?.refreshPreviews();
     if (previewFrame !== null) cancelAnimationFrame(previewFrame);
-    previewFrame = requestAnimationFrame(() => { previewFrame = null; watching.forEach(drawPreview); });
+    previewFrame = requestAnimationFrame(() => {
+      previewFrame = null;
+      watching.forEach(state => {
+        positionDisplay(state);
+        drawPreview(state);
+      });
+    });
   };
   const present = (state, bitmap) => {
     if (!bitmap.image || !bitmap.samples) return;
@@ -263,37 +282,44 @@ const VmsPanel = (() => {
   const capture = (state, force = false) => {
     if (!measure(state)) return Promise.resolve();
     const model = models.get(state.panelElement), key = model ? contentKey(model) : null;
-    const geometryKey = `${key}:${state.width}:${state.height}:${state.columns}:${state.antialias}`;
+    const geometryKey = `${key}:${state.width}:${state.height}:${state.columns}:${state.antialias}:${state.layout}`;
     if (!force && state.pendingKey === geometryKey && state.pending) return state.pending;
     const request = ++state.request;
     const valid = () => request === state.request && state.active;
-    const matches = (bitmap) => bitmap?.key === key && bitmap.width === state.width && bitmap.height === state.height && bitmap.columns === state.columns && bitmap.antialias === state.antialias;
-    const held = (key && recent.get(key)) || (model && modelImages.get(model)) || state.bitmap;
-    // This happens synchronously during redraw, before the browser can paint a
-    // replacement DOM tree. Edits and resolution changes retain the last frame.
-    if (held?.image) present(state, held);
-    if (!force && held && matches(held)) return Promise.resolve();
+    const matches = (bitmap) => bitmap?.key === key && bitmap.width === state.width &&
+      bitmap.height === state.height && bitmap.columns === state.columns &&
+      bitmap.antialias === state.antialias && bitmap.layout === state.layout;
+    const previous = (model && modelImages.get(model)) || state.bitmap;
+    // Keep the last frame visible during a live edit. On restore, validate
+    // the stored frame against the loaded fonts, images and inner geometry.
+    if (previous?.image) present(state, previous);
+    if (!force && matches(previous)) return Promise.resolve();
     state.pendingKey = geometryKey;
     const work = async () => {
-      let stored = held;
-      if (!force && key && stored?.key !== key) stored = await readBitmap(key) || stored;
-      if (stored && valid()) {
-        try {
-          await prepareBitmap(stored);
-          if (valid()) { present(state, stored); if (model) modelImages.set(model, stored); }
-        } catch (error) { if (key) recent.delete(key); stored = null; }
-      }
-      if (!valid()) return;
-      if (!force && matches(stored)) return;
       await waitForSource(state.screen);
       if (!valid() || !measure(state)) return;
-      if (!force && matches(stored)) return;
+      const stored = !force && key ? await readBitmap(key) : null;
+      if (!valid() || !measure(state)) return;
+      if (matches(stored)) {
+        try {
+          await prepareBitmap(stored);
+          if (!valid() || !measure(state)) return;
+          if (matches(stored)) {
+            present(state, stored);
+            if (model) modelImages.set(model, stored);
+            return;
+          }
+        } catch (error) {
+          recent.delete(key);
+        }
+      }
       const fontEmbedCSS = await fontProvider(state.screen);
       if (!valid()) return;
       const job = async () => {
-        if (!valid()) return;
-        const { width, height, columns, rows, cell, antialias } = state;
-        const dimensionsMatch = () => state.screen.offsetWidth === width && state.screen.offsetHeight === height;
+        if (!valid() || !measure(state)) return;
+        const { width, height, columns, rows, cell, antialias, layout } = state;
+        const dimensionsMatch = () => state.screen.offsetWidth === width &&
+          state.screen.offsetHeight === height && contentLayout(state) === layout;
         // A shared oversampled source lets the checkbox choose area averaging
         // or nearest-neighbor sampling without changing the LED grid itself.
         const scale = Math.max(1, Math.min(2, Math.floor(8192 / Math.max(columns, rows))));
@@ -301,18 +327,26 @@ const VmsPanel = (() => {
           width, height: rows * cell, canvasWidth: columns * scale, canvasHeight: rows * scale, pixelRatio: 1, skipAutoScale: true, cacheBust: false, fontEmbedCSS,
           style: { margin: "0", transform: "none", filter: "none", opacity: "1", width: `${width}px`, height: `${height}px`, minWidth: "0", maxWidth: "none", boxSizing: "border-box", position: "relative", left: "0", top: "0", animation: "none", transition: "none" },
         });
-        if (!valid() || !dimensionsMatch()) { source.width = source.height = 1; return; }
+        if (!valid() || !dimensionsMatch()) {
+          source.width = source.height = 1;
+          return valid();
+        }
         const samples = samplePixels(source, columns, rows, antialias);
         const sampleSrc = samples.toDataURL("image/png"), output = renderPixels(samples);
-        const bitmap = { key, sampleSrc, src: output.toDataURL("image/png"), width, height, columns, rows, antialias };
+        const bitmap = { key, sampleSrc, src: output.toDataURL("image/png"), width, height, columns, rows, antialias, layout };
         source.width = source.height = samples.width = samples.height = output.width = output.height = 1;
         await prepareBitmap(bitmap);
-        if (!valid() || !dimensionsMatch()) return;
+        if (!valid() || !dimensionsMatch()) return valid();
         present(state, bitmap); remember(bitmap);
         if (model) modelImages.set(model, bitmap);
         void saveBitmap(bitmap);
       };
-      const render = captureQueue.then(job); captureQueue = render.catch(() => {}); await render;
+      const render = captureQueue.then(job);
+      captureQueue = render.catch(() => {});
+      if (await render && valid()) {
+        state.pendingKey = "";
+        return capture(state, force);
+      }
     };
     const pending = work(); state.pending = pending;
     pending.finally(() => { if (state.pending === pending) state.pending = null; }).catch(() => {});
@@ -329,11 +363,13 @@ const VmsPanel = (() => {
       };
       if (typeof ResizeObserver === "function") {
         state.observer = new ResizeObserver(() => {
-          const changed = state.screen.offsetWidth !== state.width || state.screen.offsetHeight !== state.height;
-          if (changed) { state.request++; state.pendingKey = ""; }
-          measure(state); drawPreview(state); if (changed) schedule();
+          const { width, height, layout } = state;
+          if (!measure(state)) return;
+          const changed = state.width !== width || state.height !== height || state.layout !== layout;
+          if (changed) { state.request++; state.pendingKey = ""; schedule(); }
+          drawPreview(state);
         });
-        state.observer.observe(state.screen); state.observer.observe(panelElement);
+        for (const node of [state.screen, panelElement, ...state.layoutNodes]) state.observer.observe(node);
       }
       if (typeof MutationObserver === "function") {
         state.mutations = new MutationObserver(() => { state.request++; state.pendingKey = ""; schedule(true); });

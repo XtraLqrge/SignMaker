@@ -45,7 +45,7 @@ html:not([data-mobile-ui]) #smSPProperties > :is(.sdTextEditorLayout, [data-prop
 }
 .propertyPanel[open] > summary::before { transform: rotate(90deg); }
 .propertyPanel > summary:hover { background: rgba(var(--baseColor), 0.15); }
-.propertyPanel > summary:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+.propertyPanel > summary:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .propertyDisclosureFields { padding: 0.25rem 0.5rem 0.5rem; }
 
 @supports selector(details::details-content) {

@@ -710,7 +710,7 @@ nav.sMModalBar {
   justify-content: left;
   align-items: center;
   height: max-content;
-  background-color: rgb(50, 75, 255, 1);
+  background-color: var(--ui-accent);
 }
 
 :root {
@@ -749,7 +749,7 @@ nav.sMModalSubBar {
 }
 
 :root[data-theme="dark"] div.sMModalTitle {
-  background-color: rgb(50, 50, 200, 1);
+  background-color: var(--ui-accent-dark);
 }
 
 div.sMModalTitle {
@@ -1054,7 +1054,7 @@ div.options a {
 :root[data-theme="dark"] .exitTabButton.active,
 :root[data-theme="dark"] .exitTabSelect.active,
 :root[data-theme="dark"] .exitTabNestedButton.active {
-  background-color: rgb(0, 0, 255);
+  background-color: var(--ui-accent);
 }
 
 :root[data-theme="dark"] .scrollMenu button:not(.active),
@@ -1123,7 +1123,7 @@ select {
 
 :root[data-theme="dark"] .listNavOptions input,
 :root[data-theme="dark"] .listNavOptions button {
-  background-color: rgb(40, 40, 255);
+  background-color: var(--ui-accent);
 }
 
 select.fontPreviewSelect {
@@ -2420,7 +2420,7 @@ label[for="sdBlock_bottomPadding"] {
 }
 
 .shieldLibrary>nav button.selected {
-  background-color: rgb(0, 0, 255, 0.7);
+  background-color: rgb(var(--ui-accent-rgb) / 0.7);
   color: white;
 }
 
@@ -2434,11 +2434,11 @@ label[for="sdBlock_bottomPadding"] {
 }
 
 .shieldLibrary>nav button.selected:hover {
-  background-color: rgb(0, 0, 255, 1) !important;
+  background-color: var(--ui-accent) !important;
 }
 
 .shieldLibrary>nav button:not(.selected):hover {
-  background-color: rgb(0, 0, 255, 0.125) !important;
+  background-color: rgb(var(--ui-accent-rgb) / 0.125) !important;
 }
 
 .shieldPicker {
@@ -2626,7 +2626,7 @@ label[for="sdBlock_bottomPadding"] {
 
 .shieldItemImg {
   height: 70px;
-  background: rgb(0, 0, 255, 0.8);
+  background: rgb(var(--ui-accent-rgb) / 0.8);
   padding: 0.25rem;
 }
 
@@ -2642,7 +2642,7 @@ label[for="sdBlock_bottomPadding"] {
 
 .shieldCategoryType.selected,
 .customShieldItem.selected {
-  background-color: rgb(0, 0, 255, 0.1);
+  background-color: rgb(var(--ui-accent-rgb) / 0.1);
 }
 
 .shieldCategoryType.selected .shieldItemName {
@@ -2655,7 +2655,7 @@ label[for="sdBlock_bottomPadding"] {
   justify-content: left;
   align-items: center;
   gap: 0.5rem;
-  background-color: rgb(0, 0, 255, 0.5);
+  background-color: rgb(var(--ui-accent-rgb) / 0.5);
   padding: 0.5rem;
   color: white;
   margin-left: -1rem;
@@ -2667,7 +2667,7 @@ label[for="sdBlock_bottomPadding"] {
 }
 
 .shieldCategoryHead:hover {
-  background-color: rgb(0, 0, 255, 0.75);
+  background-color: rgb(var(--ui-accent-rgb) / 0.75);
 }
 
 .shieldItemName {
@@ -2687,7 +2687,7 @@ label[for="sdBlock_bottomPadding"] {
 
 .shieldCategoryType:hover,
 .customShieldItem:hover {
-  background-color: rgb(0, 0, 255, 0.2) !important;
+  background-color: rgb(var(--ui-accent-rgb) / 0.2) !important;
 }
 
 #presetShieldSearch {
@@ -2707,7 +2707,7 @@ label[for="sdBlock_bottomPadding"] {
 
 .selectedShieldPreview {
   height: 164px;
-  background-color: var(--shieldBackColor, rgb(0, 0, 255, 0.8));
+  background-color: var(--shieldBackColor, rgb(var(--ui-accent-rgb) / 0.8));
   border-radius: var(--shieldBackRadius);
 }
 
@@ -3202,7 +3202,7 @@ dialog:not([open]) {
 
 .aplArrowDropZone.dragOver,
 .aplArrowListItem.dragOver {
-  outline: 2px solid #4da3ff;
+  outline: 2px solid var(--ui-focus);
 }
 
 .aplArrowListItem {
@@ -7200,7 +7200,7 @@ dialog.assetSelectorDialog::backdrop {
 }
 
 #iconSelectorModal .iconPickerTabs button[aria-selected="true"] {
-  background: #2262b5;
+  background: var(--ui-accent);
   color: white;
   font-weight: 700;
 }
@@ -14429,8 +14429,8 @@ html:not([data-mobile-ui]) .sMModal.subPanelConfig > .sMModalContent {
   animation: none !important;
 }
 .smDropdownMenu .keyboardActive {
-  background: Highlight !important;
-  color: HighlightText !important;
+  background: var(--ui-accent) !important;
+  color: var(--ui-accent-text) !important;
 }
 
 /* Compact utility buttons on both horizontal toolbar layouts. */
@@ -14524,8 +14524,8 @@ html[data-mobile-ui] #mobileEditor .guideArrowConfig[data-current-menu="sMRounda
 .diagrammaticEditing > .diagrammaticPanelHandle,
 .diagrammaticEditing > .diagrammaticAssemblySelected > .diagrammaticSubpanelHandle {
   display:block !important; position:absolute; z-index:5; width:12px; height:12px;
-  min-width:0; min-height:0; margin:0; padding:0; border:1px solid #1475cc;
-  border-radius:2px; background:white; color:#1475cc; box-sizing:border-box;
+  min-width:0; min-height:0; margin:0; padding:0; border:1px solid var(--ui-accent);
+  border-radius:2px; background:white; color:var(--ui-accent); box-sizing:border-box;
   transform:translate(-50%,-50%) scale(var(--diagrammatic-handle-scale,1));
   touch-action:none; transition:none !important;
 }

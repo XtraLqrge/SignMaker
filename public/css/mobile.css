@@ -162,7 +162,7 @@ html[data-mobile-ui] #mobileEditor #smSPProperties > [data-property] > :is(h3, h
 html[data-mobile-ui] #mobileEditor [hidden] { display: none !important; }
 
 /* Authoring and mouse positioning tools stay out of the phone workflow. */
-html[data-mobile-ui] :is(#sMTemplateEditorTab, #sMTemplateEditor, .templateEditBtn, .templateEditorHint, #addNestedExitTab, #exitTabDefaultProfileControls, .exitTabModeSwitch, #exitTabCurrentProfileRow, #stackedPanelList, .panelPopoverHint, .panelSpacingControl, .dragIndicator, #toggleVmsPanel, .panelStackActions, .panelDragSnapGuide, #vmsPanel, label[for="vmsPanel"], #vmsPanelSettings, [data-tab="sMAppShortcuts"], .generalSettingRow:has(#appUiScale), .generalSettingRow:has(#appToolbarPosition), .generalSettingRow:has(#appKeybindMode), .generalSettingRow:has(#showAlignmentGuides), .generalSettingRow:has(#showBlockBoundingBoxes), #alignmentGuideControls) { display: none !important; }
+html[data-mobile-ui] :is(#sMTemplateEditorTab, #sMTemplateEditor, .templateEditBtn, .templateEditorHint, #exitTabDefaultProfileControls, .exitTabModeSwitch, #exitTabCurrentProfileRow, #stackedPanelList, .panelPopoverHint, .panelSpacingControl, .dragIndicator, #toggleVmsPanel, .panelStackActions, .panelDragSnapGuide, #vmsPanel, label[for="vmsPanel"], #vmsPanelSettings, [data-tab="sMAppShortcuts"], .generalSettingRow:has(#appUiScale), .generalSettingRow:has(#appToolbarPosition), .generalSettingRow:has(#appKeybindMode), .generalSettingRow:has(#showAlignmentGuides), .generalSettingRow:has(#showBlockBoundingBoxes), #alignmentGuideControls) { display: none !important; }
 
 /* Asset selection and export are the only overlays in the phone workspace. */
 html[data-mobile-ui] #modalHolder { inset: 0 !important; width: 100% !important; height: 100dvh !important; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) !important; box-sizing: border-box; z-index: 4000; }
@@ -318,14 +318,21 @@ html[data-mobile-ui] #mobileEditor .subPanelSelectorNav .subPanelTabButton { min
 /* Exit tabs use one selector strip and bounded fields throughout the editor. */
 html[data-mobile-ui] #mobileEditor .exitTabConfig > .exitTabModeBar { display: none !important; }
 html[data-mobile-ui] #mobileEditor #exitTabPanelControlsBar { padding: 4px 6px; min-height: 48px; }
-html[data-mobile-ui] #mobileEditor #exitTabControlsLabel { display: none !important; }
+html[data-mobile-ui] #mobileEditor :is(#exitTabControlsLabel, #duplicateExitTab) { display: none !important; }
 html[data-mobile-ui] #mobileEditor #exitTabPanelControlsBar > .listNav { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; padding: 0; margin: 0; }
 html[data-mobile-ui] #mobileEditor #exitTabPanelControlsBar .listNavOptions { display: flex; flex-wrap: nowrap; width: auto; padding: 0; gap: 4px; }
 html[data-mobile-ui] #mobileEditor #exitTabPanelControlsBar .listNavOptions button { min-width: 36px; width: 36px; min-height: 40px; height: 40px; padding: 4px; margin: 0; }
+html[data-mobile-ui] #mobileEditor #exitTabPanelControlsBar #addNestedExitTab {
+  width: auto;
+  padding-inline: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
 html[data-mobile-ui] #mobileEditor #exitTabPanelControlsBar .listNavOptions .material-symbols-outlined { font-size: 22px; }
 html[data-mobile-ui] #mobileEditor .exitTabConfig #exitTabList { display: flex !important; flex-direction: row !important; flex: none; width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin: 0 !important; padding: 0; gap: 4px !important; overflow-x: auto !important; overflow-y: hidden !important; }
 html[data-mobile-ui] #mobileEditor #exitTabList :is(.exitTabGroup, .exitTabListRow, .exitTabNestedColumn) { display: inline-flex !important; flex-direction: row !important; align-items: center !important; flex: 0 0 auto; width: max-content !important; gap: 4px !important; margin: 0 !important; padding: 0 !important; }
 html[data-mobile-ui] #mobileEditor #exitTabList :is(.exitTabButton, .exitTabNestedButton) { min-width: 0 !important; width: max-content !important; max-width: none !important; min-height: 40px !important; height: 40px; padding: 6px 8px !important; gap: 8px !important; font-size: 13px !important; white-space: nowrap; }
+html[data-mobile-ui] #mobileEditor #exitTabList.compactExitTabLabels .exitTabLabelPrefix { display: none; }
 html[data-mobile-ui] #mobileEditor #exitTabList .exitTabInlineDelete { width: 20px !important; height: 24px !important; font-size: 16px !important; margin: 0 !important; }
 html[data-mobile-ui] #mobileEditor #exitTabList .exitTabRowMoveControl { width: 24px !important; min-width: 24px !important; height: 40px !important; }
 html[data-mobile-ui] #mobileEditor #exitTabList .exitTabRowMoveButton { min-height: 20px !important; height: 20px; padding: 0 !important; }

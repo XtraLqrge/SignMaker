@@ -377,6 +377,13 @@
 }
 
 :root {
+  --ui-accent-rgb: 62 82 132;
+  --ui-accent: rgb(var(--ui-accent-rgb));
+  --ui-accent-dark: #344474;
+  --ui-accent-text: #fff;
+  --ui-focus: #344474;
+  --ui-link: #344474;
+  accent-color: var(--ui-accent);
   --green: rgb(0, 95, 77);
   --blue: rgb(0, 67, 123);
   --brown: rgb(98, 51, 30);
@@ -402,6 +409,8 @@
 }
 
 :root[data-theme="dark"] {
+  --ui-focus: #a7b9e0;
+  --ui-link: #b1c2e3;
   --backgroundColor: rgb(4 20 64);
   --hotbarColor: rgb(43 63 118);
   --textColor: rgb(247 249 251);
@@ -409,6 +418,20 @@
   --hoverColor: rgb(24 39 78);
   --baseColor: 0, 0, 0;
   --inputColor: 15, 15, 15;
+}
+
+@media (forced-colors: active) {
+  :root[data-theme] {
+    --ui-accent: Highlight;
+    --ui-accent-text: HighlightText;
+    --ui-focus: Highlight;
+    --ui-link: LinkText;
+    accent-color: auto;
+  }
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: var(--ui-focus);
 }
 
 * {
@@ -561,7 +584,7 @@ body>footer a:visited {
   background: none;
   border: none;
   box-shadow: none;
-  color: #4ea3ff;
+  color: var(--ui-link);
   text-decoration: underline;
   font: inherit;
   transition: color 0.2s;
@@ -570,8 +593,9 @@ body>footer a:visited {
 body>footer a:hover,
 body>footer a:focus {
   background: none;
-  color: #7bbcff;
+  color: var(--ui-link);
   text-decoration: underline;
+  text-decoration-thickness: 0.14em;
   scale: none;
 }
 

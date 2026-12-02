@@ -155,7 +155,8 @@ window.SignMakerMobileForms = (() => {
     ],
     sdElectronicSign: [
       ['textContent', 'Content', null, null, true], ['fontFamily', 'Font', null, null, true],
-      ['fontSize', 'Text size (%)'], ['textColor', 'Text color'],
+      ['textColor', 'Text color'], ['backgroundColor', 'Background'],
+      ['fontSize', 'Text size (%)'],
       ['lineHeightVal', 'Line height (%)', 'lineHeight'], ['setWidth', 'Width (rem)'],
       ['alignment', 'Alignment'], ['realisticLED', 'Realistic LED'], ['ledResolution', 'LED resolution'], ['glow', 'Glow'],
     ],

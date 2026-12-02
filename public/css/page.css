@@ -209,8 +209,8 @@
 }
 
 @font-face {
-  font-family: "Modern VMS";
-  src: url("../fonts/ModernVMS.woff2") format("woff2"),
+  font-family: "VCR OSD Mono";
+  src: url("../fonts/VCR_OSD_MONO.woff2") format("woff2"),
     url("../fonts/VCR_OSD_MONO.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
@@ -377,13 +377,13 @@
 }
 
 :root {
-  --ui-accent-rgb: 62 82 132;
+  --ui-accent-rgb: 58 75 181;
   --ui-accent: rgb(var(--ui-accent-rgb));
-  --ui-accent-dark: #344474;
+  --ui-accent-dark: #333b9e;
   --ui-accent-text: #fff;
-  --ui-focus: #344474;
-  --ui-link: #344474;
-  accent-color: var(--ui-accent);
+  --ui-focus: var(--ui-accent);
+  --ui-link: var(--ui-accent);
+  accent-color: #0075ff;
   --green: rgb(0, 95, 77);
   --blue: rgb(0, 67, 123);
   --brown: rgb(98, 51, 30);

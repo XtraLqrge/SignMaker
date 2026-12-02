@@ -2246,17 +2246,17 @@ letter"><span class="sdShieldBigA">A</span><span>A</span></button>
                       </div>
                     </div>
                     <div class="sdTextEditorField">
-                      <label for="sdElectronicSign_fontSize">Font Size (%):</label>
+                      <label for="sdElectronicSign_backgroundColor">Background:</label>
                       <div class="sdTextEditorControl">
-                        <input type="number" id="sdElectronicSign_fontSize" placeholder="100" max="150" min="50" step="1" value="100">
+                        <select id="sdElectronicSign_backgroundColor"></select>
                       </div>
                     </div>
                   </div>
                   <div class="sdCtrlTextSettingsRow">
                     <div class="sdTextEditorField">
-                      <label for="sdElectronicSign_alignment">Alignment:</label>
+                      <label for="sdElectronicSign_fontSize">Font Size (%):</label>
                       <div class="sdTextEditorControl">
-                        <select id="sdElectronicSign_alignment"></select>
+                        <input type="number" id="sdElectronicSign_fontSize" placeholder="100" max="150" min="50" step="1" value="100">
                       </div>
                     </div>
                     <div class="sdTextEditorField">
@@ -2269,9 +2269,9 @@ letter"><span class="sdShieldBigA">A</span><span>A</span></button>
                   </div>
                   <div class="sdCtrlTextSettingsRow">
                     <div class="sdTextEditorField">
-                      <label for="sdElectronicSign_realisticLED">Realistic LED:</label>
+                      <label for="sdElectronicSign_alignment">Alignment:</label>
                       <div class="sdTextEditorControl">
-                        <input type="checkbox" id="sdElectronicSign_realisticLED" checked>
+                        <select id="sdElectronicSign_alignment"></select>
                       </div>
                     </div>
                     <div class="sdTextEditorField">
@@ -2283,9 +2283,9 @@ letter"><span class="sdShieldBigA">A</span><span>A</span></button>
                   </div>
                   <div class="sdCtrlTextSettingsRow">
                     <div class="sdTextEditorField">
-                      <label for="sdElectronicSign_setWidth" data-tooltip="Width of the electronic sign - set to 0 to adjust to text size.">Set Width (rem):</label>
+                      <label for="sdElectronicSign_realisticLED">Realistic LED:</label>
                       <div class="sdTextEditorControl">
-                        <input type="number" id="sdElectronicSign_setWidth" placeholder="0" max="100" min="0" step=".5" value="0">
+                        <input type="checkbox" id="sdElectronicSign_realisticLED" checked>
                       </div>
                     </div>
                     <div class="sdTextEditorField">
@@ -2298,6 +2298,14 @@ letter"><span class="sdShieldBigA">A</span><span>A</span></button>
                           <option value="high">High</option>
                           <option value="extra-high">Extra High</option>
                         </select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="sdCtrlTextSettingsRow">
+                    <div class="sdTextEditorField">
+                      <label for="sdElectronicSign_setWidth" data-tooltip="Width of the electronic sign - set to 0 to adjust to text size.">Set Width (rem):</label>
+                      <div class="sdTextEditorControl">
+                        <input type="number" id="sdElectronicSign_setWidth" placeholder="0" max="100" min="0" step=".5" value="0">
                       </div>
                     </div>
                   </div>

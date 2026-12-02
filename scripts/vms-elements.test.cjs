@@ -10,11 +10,11 @@ function fixture(file='public/js/VmsElement.js'){
     node.offsetWidth=160;node.offsetHeight=48;node.getBoundingClientRect=()=>({width:node.offsetWidth*.5,height:node.offsetHeight*.5});
     node.cloneNode=(deep=false)=>{const copy=make(tag);copy.className=node.className;copy._text=node._text;copy.src=node.src;copy.offsetWidth=node.offsetWidth;copy.offsetHeight=node.offsetHeight;Object.assign(copy.style,node.style);if(deep)copy.append(...node.childNodes.map(child=>child.cloneNode(true)));return copy;};
     if(tag==='img')node.decode=async()=>{};
-    if(tag==='canvas'){node.width=node.height=1;const context={imageSmoothingEnabled:true,clearRect(){},drawImage(){},fillRect(...args){fills.push({args,color:this.fillStyle});}};node.getContext=()=>context;const id=++nextId;node.toDataURL=()=> 'data:image/png;base64,'+id;}
+    if(tag==='canvas'){node.width=node.height=1;const context={imageSmoothingEnabled:true,clearRect(){},drawImage(){},fillRect(...args){fills.push({args,color:this.fillStyle,composite:this.globalCompositeOperation});}};node.getContext=()=>context;const id=++nextId;node.toDataURL=()=> 'data:image/png;base64,'+id;}
     return node;
   };
   const html=make('html'),body=make('body');html.append(body);
-  const style=Object.assign(['font-family','font-size','--fontSize'],{fontSize:'16px',fontFamily:'"Modern VMS"',fontStyle:'normal',fontWeight:'400',getPropertyValue:key=>key==='font-family'?'"Modern VMS"':key==='font-size'?'16px':'2rem'});
+  const style=Object.assign(['font-family','font-size','--fontSize'],{fontSize:'16px',fontFamily:'"VCR OSD Mono"',fontStyle:'normal',fontWeight:'400',getPropertyValue:key=>key==='font-family'?'"VCR OSD Mono"':key==='font-size'?'16px':'2rem'});
   const document={baseURI:'https://signmaker.test/',currentScript:{src:'https://signmaker.test/js/Control.js'},documentElement:html,body,createElement:make,addEventListener(){},getElementById(){return null;},querySelectorAll(){return[];}};
   const window={devicePixelRatio:2,localStorage:{getItem(){return null;}},addEventListener(){},getComputedStyle:()=>style};
   const c=vm.createContext({document,window,URL,Image:class{},console:{warn:(...args)=>warnings.push(args),log(){},error(){}},getComputedStyle:()=>style,setTimeout,clearTimeout,requestAnimationFrame:fn=>{frames.push(fn);return frames.length;},cancelAnimationFrame(){}});
@@ -48,16 +48,77 @@ test('old block clipboards and element duplication preserve legacy appearance',(
   assert.equal(h.c.revive(old).realisticLED,false);assert.equal(h.c.revive({...old,realisticLED:true}).realisticLED,true);
   assert.deepEqual(Array.from(vm.runInContext(`(()=>{const old=new ElectronicSignElement();delete old.realisticLED;return [Control.prototype.cloneElement(old).realisticLED,Control.prototype.cloneElement(new ElectronicSignElement()).realisticLED];})()`,h.c)),[false,true]);
 });
+test('new messages start with black and disable glow only inside a VMS panel', () => {
+  const h = fixture();
+  vm.runInContext([
+    'let getCurrentPanel = () => panelModel;',
+    declaration('getNewControlElemOptions'),
+    declaration('addControlRow'),
+    declaration('createReplacementControlElem'),
+  ].join('\n'), h.c);
+  for (const isVms of [true, false]) {
+    h.c.panelModel = { isVms };
+    const messages = vm.runInContext(`(() => {
+      const type = "ElectronicSignElement", control = new Control();
+      addControlRow(control, 0, type);
+      control.addElement(ElectronicSignElement, getNewControlElemOptions(type), 0, 1);
+      const replacement = createReplacementControlElem(type);
+      return [...control.rows[0], replacement];
+    })()`, h.c);
+    for (const message of messages) {
+      assert.equal(message.backgroundColor, "Black");
+      assert.equal(message.glow, !isVms);
+    }
+  }
+});
+test('variable-message backgrounds render and round-trip through older and newer sign data', () => {
+  const h = fixture();
+  vm.runInContext(declaration('reconstructPostFromSnapshot') + 'this.restore = reconstructPostFromSnapshot;', h.c);
+  const old = { _elementType: "ElectronicSignElement", textContent: "OLD", glow: true };
+  const blocks = [old, { ...old, backgroundColor: "Transparent" }, { ...old, backgroundColor: "Blue" }];
+  const snapshot = { panels: [{ isVms: true, sign: { subPanels: [{ blockElements: { rows: [blocks] } }] } }] };
+  const control = h.c.restore(JSON.parse(JSON.stringify(snapshot))).panels[0].sign.subPanels[0].blockElements;
+  for (const [index, expected] of ["Black", "Transparent", "Blue"].entries()) {
+    const block = control.rows[0][index];
+    assert.equal(block.backgroundColor, expected);
+    assert.equal(block.glow, true);
+    assert.equal(control.cloneElement(block).backgroundColor, expected);
+    const element = block.createElement({ isVms: true });
+    assert.equal(element.style["--blockBgColor"], ["rgb(0, 0, 0)", "transparent", "rgb(0, 67, 123)"][index]);
+  }
+});
+test('the original VMS font name is normalized in saved signs and block clipboard data', () => {
+  const h = fixture();
+  const legacy = { _elementType: 'ElectronicSignElement', fontFamily: 'Modern VMS' };
+  vm.runInContext(declaration('reconstructPostFromSnapshot') + 'this.restore = reconstructPostFromSnapshot;', h.c);
+  vm.runInContext(declaration('reviveSubpanelClipboardValue') + 'this.revive = reviveSubpanelClipboardValue;', h.c);
+  const control = { rows: [[legacy]] };
+  const restored = h.c.restore({ panels: [{ sign: { subPanels: [{ blockElements: control }] } }] });
+  assert.equal(restored.panels[0].sign.subPanels[0].blockElements.rows[0][0].fontFamily, 'VCR OSD Mono');
+  assert.equal(h.c.revive(legacy).fontFamily, 'VCR OSD Mono');
+  h.c.legacy = legacy;
+  assert.equal(vm.runInContext('Control.fromData({ rows: [[legacy]] }).rows[0][0].fontFamily', h.c), 'VCR OSD Mono');
+  assert.equal(vm.runInContext('new ElectronicSignElement().fontFamily', h.c), 'VCR OSD Mono');
+});
+test('VCR OSD Mono uses the same trimmed line box for digits, capitals and mixed capitals', () => {
+  const h = fixture();
+  for (const [text, trimmed] of [['1', true], ['095', true], ['A', true], ['1A', true], ['1g', false]]) {
+    h.c.text = text;
+    const element = vm.runInContext('new ElectronicSignElement({ textContent: text }).createElement()', h.c);
+    assert.equal(element.classList.contains('bE-messageCapOnly'), trimmed, text);
+  }
+});
 const assets=['public/js/VmsElement.js'];const built=manifest.assets.find(asset=>asset.source==='js/VmsElement.js');if(built)assets.push('public/'+built.output);
 for(const file of assets){
   test(`${file}: an individual screen uses the shared pixel renderer, retains its box, and caches unchanged text`,async()=>{
-    const h=fixture(file),model={realisticLED:true,textContent:'VARIABLE\\nVARIABLE',fontFamily:'Modern VMS',glow:true},element=h.message(model);
+    const h=fixture(file),model={realisticLED:true,textContent:'VARIABLE\\nVARIABLE',fontFamily:'VCR OSD Mono',glow:true},element=h.message(model);
     const original=element.firstElementChild||element.children[0];await h.api.mount(h.panel);
     assert.equal(h.captures.length,1);assert.equal(h.fontCalls,1);assert.ok(element.classList.contains('ledElementReady'));
     assert.equal(element.offsetWidth,160);assert.equal(element.offsetHeight,48);assert.equal(original.textContent,model.textContent);assert.equal(original.style.visibility,undefined);
     const display=element.querySelector('.ledElementDisplay');assert.ok(display.querySelector('.ledElementImage'));assert.ok(display.querySelector('.ledElementPreview'));
     assert.equal(element.getAttribute('aria-label'),'VARIABLE\nVARIABLE');assert.equal(display.getAttribute('aria-hidden'),'true');
     assert.ok(h.fills.some(fill=>fill.color==='#000000'),'The panel renderer paints black dividers');
+    assert.ok(h.fills.every(fill=>fill.composite==='source-atop'),'Grid lines leave transparent pixels transparent');
     assert.equal(h.captures[0].options.canvasWidth,320);assert.equal(h.captures[0].options.canvasHeight,96);assert.equal(h.captures[0].options.fontEmbedCSS,'embedded-fonts');
     assert.equal(h.captures[0].source.classList.contains('bE-realisticLED'),false);assert.equal(h.captures[0].source.querySelector('.ledElementDisplay'),null);
     await h.api.refresh(h.panel);assert.equal(h.captures.length,1);

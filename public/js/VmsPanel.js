@@ -171,13 +171,14 @@ const VmsPanel = (() => {
     context.drawImage(source, 0, 0, columns, rows);
     return samples;
   };
-  const renderPixels = (samples) => {
+  const renderPixels = (samples, preserveTransparency = false) => {
     const pitch = Math.max(1, Math.min(8, Math.floor(12000 / Math.max(samples.width, samples.height)),
       Math.floor(Math.sqrt(8000000 / (samples.width * samples.height)))));
     const output = document.createElement("canvas"); output.width = samples.width * pitch; output.height = samples.height * pitch;
     const context = output.getContext("2d");
     if (!context) throw new Error("Unable to create the VMS pixel canvas.");
     context.imageSmoothingEnabled = false; context.drawImage(samples, 0, 0, output.width, output.height);
+    if (preserveTransparency) context.globalCompositeOperation = "source-atop";
     const gap = pitch * gapRatio; context.fillStyle = "#000000";
     for (let x = 0; x < output.width; x += pitch) context.fillRect(x, 0, gap, output.height);
     for (let y = 0; y < output.height; y += pitch) context.fillRect(0, y, output.width, gap);
@@ -185,13 +186,14 @@ const VmsPanel = (() => {
   };
   // Draw the clean samples at the viewport's physical resolution. Repeatedly
   // resizing a pre-baked fine grid is what produced the editor's moire bands.
-  const renderPreview = (canvas, samples, columns, rows, physicalWidth, physicalHeight, antialias = true) => {
+  const renderPreview = (canvas, samples, columns, rows, physicalWidth, physicalHeight, antialias = true, preserveTransparency = false) => {
     const limit = Math.min(1, 4096 / physicalWidth, 4096 / physicalHeight, Math.sqrt(8000000 / (physicalWidth * physicalHeight)));
     canvas.width = Math.max(1, Math.round(physicalWidth * limit)); canvas.height = Math.max(1, Math.round(physicalHeight * limit));
     const context = canvas.getContext("2d"), cell = canvas.width / columns;
     context.imageSmoothingEnabled = antialias && cell < 2; context.imageSmoothingQuality = "high";
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.drawImage(samples, 0, 0, canvas.width, rows * cell);
+    if (preserveTransparency) context.globalCompositeOperation = "source-atop";
     if (cell >= 2) {
       // Snap the gaps to physical pixels so they stay black and don't form
       // blurred interference bands as the fitted editor view changes size.

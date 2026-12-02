@@ -85,8 +85,8 @@ window.SignMakerFonts = (() => {
     "src": "fonts/ElectronicHighwaySign.woff2",
     "weight": "400"
   },
-  "Modern VMS": {
-    "src": "fonts/ModernVMS.woff2",
+  "VCR OSD Mono": {
+    "src": "fonts/VCR_OSD_MONO.woff2",
     "weight": "400"
   },
   "Transport Regular": {
@@ -161,6 +161,7 @@ window.SignMakerFonts = (() => {
     "Series 5": ["Clearview 5B", "Clearview 5W"], "Series 6": ["Clearview 6B", "Clearview 6W"],
     "Series 5R": ["Clearview 5WR"], "Series 5WR": ["Clearview 5WR"],
     "Transport": ["Transport Regular"], "DIN 1451": ["DIN 1451 Regular"],
+    "Modern VMS": ["VCR OSD Mono"],
     "ITC Stone Sans Bold": ["ITC Stone Sans Semibold"],
     "Helvetica Thin": ["Helvetica Neue Thin"], "Helvetica Light": ["Helvetica Neue Light"],
     "Helvetica Roman": ["Helvetica Neue Roman"], "Helvetica Medium": ["Helvetica Neue Medium"],

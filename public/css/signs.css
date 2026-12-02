@@ -4727,7 +4727,7 @@ img.exitOnlyArrow:last-child {
   user-select: none;
 }
 
-/* Capital-only messages use the cap top and baseline, with no descender allowance. */
+/* Messages with cap-height glyphs use the cap top and baseline. */
 .bE-messageCapOnly > span {
   text-box-trim: trim-both;
   text-box-edge: cap alphabetic;
@@ -4753,6 +4753,9 @@ img.exitOnlyArrow:last-child {
 /* Individual LED screens keep the variable message's existing box and text. */
 .bE-realisticLED {
   position: relative;
+}
+.bE-realisticLED.ledElementReady {
+  background-color: transparent;
 }
 .bE-realisticLED.ledElementReady > :not(.ledElementDisplay) {
   visibility: hidden;

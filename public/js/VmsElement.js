@@ -30,7 +30,7 @@ window.VmsElement = (() => {
     const key = `${width}:${height}`;
     if (state.previewKey === key) return;
     const preview = document.createElement("canvas"); preview.className = "ledElementPreview";
-    VmsPanel.renderPreview(preview, bitmap.samples, bitmap.columns, bitmap.rows, width, height, true);
+    VmsPanel.renderPreview(preview, bitmap.samples, bitmap.columns, bitmap.rows, width, height, true, true);
     Object.assign(preview.style, { width: "100%", height: "100%" });
     if (state.preview) state.preview.replaceWith(preview); else display.appendChild(preview);
     state.preview = preview; state.previewKey = key;
@@ -62,6 +62,7 @@ window.VmsElement = (() => {
     // from its panel. The editor node and its text never need to be modified.
     const style = getComputedStyle(element);
     for (const property of style) source.style.setProperty(property, style.getPropertyValue(property));
+    source.style.backgroundColor = "var(--blockBgColor)";
     Object.assign(source.style, { margin: "0", position: "relative", left: "0", top: "0", transform: "none",
       visibility: "visible", opacity: "1", width: `${width}px`, height: `${height}px`,
       minWidth: "0", maxWidth: "none", boxSizing: "border-box", transition: "none", animation: "none" });
@@ -103,7 +104,7 @@ window.VmsElement = (() => {
           skipAutoScale: true, cacheBust: false, fontEmbedCSS });
         if (!valid()) { source.width = source.height = 1; return; }
         const samples = VmsPanel.samplePixels(source, columns, rows, true);
-        const output = VmsPanel.renderPixels(samples), image = document.createElement("img");
+        const output = VmsPanel.renderPixels(samples, true), image = document.createElement("img");
         image.src = output.toDataURL("image/png");
         source.width = source.height = output.width = output.height = 1;
         await image.decode();

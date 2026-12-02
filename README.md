@@ -129,6 +129,7 @@ Typefaces sourced from the:
 * [Roadgeek 2005 Font Family by Michael Adams](https://n1en.org/roadgeek-fonts/)
 * [ClearviewHwy by Don Meeker and James Montalbano](https://cofonts.com/clearview-font/)
 * [OC Highway VAR from Otherwhere Collective](https://otherwherecollective.com/fonts/highway-var/)
+* [VCR OSD Mono by Riciery Leal](https://www.dafont.com/vcr-osd-mono.font)
 
 Route shields are sourced from [Wikimedia Commons](https://commons.wikimedia.org/wiki/Blank_highway_shields).
 

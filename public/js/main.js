@@ -7327,15 +7327,21 @@ const ungroupSelectedBlockElement = () => {
     return applyStoredShieldDefaultsToBlock(row[currentlySelectedBlockIndex]);
   };
   
+    const getNewControlElemOptions = (type) =>
+      type === "ElectronicSignElement" && getCurrentPanel()?.isVms === true ? { glow: false } : {};
+
+    const addControlRow = (blockElems, index, type) =>
+      blockElems.addRow(index, type, { elementOptions: getNewControlElemOptions(type) });
+
     const newRow = (selectedBlock, evt) => {
       return runWithUndo(() => {
         const blockElems = getCurrentSubPanel().blockElements;
         const insertAbove = evt && evt.shiftKey;
         currentlySelectedBlockIndex = 0;
         if (insertAbove) {
-          blockElems.addRow(currentlySelectedRowIndex, selectedBlock);
+          addControlRow(blockElems, currentlySelectedRowIndex, selectedBlock);
         } else {
-          blockElems.addRow(++currentlySelectedRowIndex, selectedBlock);
+          addControlRow(blockElems, ++currentlySelectedRowIndex, selectedBlock);
         }
         applyStoredShieldDefaultsToCurrentBlock();
         formHandler.updateForm();
@@ -7722,7 +7728,7 @@ const ungroupSelectedBlockElement = () => {
         }
 
         const insertIndex = currentlySelectedRowIndex + 1;
-        blockElems.addRow(insertIndex, selectedElem);
+        addControlRow(blockElems, insertIndex, selectedElem);
         currentlySelectedRowIndex = insertIndex;
         currentlySelectedBlockIndex = 0;
         applyStoredShieldDefaultsToCurrentBlock();
@@ -7742,7 +7748,7 @@ const ungroupSelectedBlockElement = () => {
         }
 
         const insertIndex = currentlySelectedRowIndex;
-        blockElems.addRow(insertIndex, selectedElem);
+        addControlRow(blockElems, insertIndex, selectedElem);
         currentlySelectedRowIndex = insertIndex;
         currentlySelectedBlockIndex = 0;
         applyStoredShieldDefaultsToCurrentBlock();
@@ -7923,7 +7929,7 @@ const ungroupSelectedBlockElement = () => {
           currentlySelectedRowIndex = Number.isInteger(evt.newRowIndex)
             ? Math.max(0, Math.min(blockElems.rows.length, evt.newRowIndex))
             : blockElems.rows.length;
-          blockElems.addRow(currentlySelectedRowIndex, selectedElem);
+          addControlRow(blockElems, currentlySelectedRowIndex, selectedElem);
           currentlySelectedBlockIndex = 0;
           applyStoredShieldDefaultsToCurrentBlock();
           formHandler.updateForm();
@@ -7938,7 +7944,7 @@ const ungroupSelectedBlockElement = () => {
 
         blockElems.addElement(
           Control.prototype.blockToClassElems[selectedElem],
-          {},
+          getNewControlElemOptions(selectedElem),
           currentlySelectedRowIndex,
           insertIndex
         );
@@ -7955,14 +7961,14 @@ const ungroupSelectedBlockElement = () => {
     const isTextControlBlock = (blockElement) =>
       typeof TextElement !== "undefined" && blockElement instanceof TextElement;
 
-    const createReplacementControlElem = (nextElemType, previousBlock) => {
+    const createReplacementControlElem = (nextElemType) => {
       const Constructor = Control.prototype.blockToClassElems[nextElemType];
 
       if (typeof Constructor !== "function") {
         return null;
       }
 
-      const nextBlock = new Constructor();
+      const nextBlock = new Constructor(getNewControlElemOptions(nextElemType));
 
       const nextIsShield =
         typeof ShieldElement !== "undefined" && nextBlock instanceof ShieldElement;
@@ -8028,10 +8034,7 @@ const ungroupSelectedBlockElement = () => {
           return;
         }
 
-        const nextBlock = createReplacementControlElem(
-          nextElemType,
-          previousBlock
-        );
+        const nextBlock = createReplacementControlElem(nextElemType);
 
         if (!nextBlock) {
           return;
@@ -8107,6 +8110,7 @@ const ungroupSelectedBlockElement = () => {
           const elem = new ElemClass(elemType === "GroupedBlockElement" ? { ...data, blockElements: new Control() } : data);
           Object.assign(elem, data);
           if (elem instanceof ElectronicSignElement) elem.realisticLED = data.realisticLED === true;
+          if (typeof elem.fontFamily === "string") elem.fontFamily = normalizeTextFontFamilyName(elem.fontFamily);
           if (elemType === "GroupedBlockElement") elem.blockElements = Control.fromData(data.blockElements);
           delete elem._elementType;
           delete elem.__undoType;

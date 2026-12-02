@@ -5056,10 +5056,6 @@ dialog:not([open]) {
   color: rgb(245, 248, 255);
 }
 
-:root[data-theme="dark"] #downloadResolution {
-  accent-color: var(--selectedColor);
-}
-
 :root[data-theme="dark"] #downloadPreview {
   background: transparent;
 }
@@ -6486,6 +6482,7 @@ label[for="sdShield_bannerFontSize"] {
 /* Keep the current closed-dropdown footprint in the subpanel editor */
 #sdCtrlText_fontFamily + .fontPicker .fontPickerTrigger,
 #sdAdvisory_fontFamily + .fontPicker .fontPickerTrigger,
+#sdElectronicSign_fontFamily + .fontPicker .fontPickerTrigger,
 #sdActionMessage_fontFamily + .fontPicker .fontPickerTrigger {
   min-width: 12rem;
 }
@@ -6545,6 +6542,7 @@ label[for="sdShield_bannerFontSize"] {
 /* closed buttons a bit narrower */
 #sdCtrlText_fontFamily + .fontPicker .fontPickerTrigger,
 #sdAdvisory_fontFamily + .fontPicker .fontPickerTrigger,
+#sdElectronicSign_fontFamily + .fontPicker .fontPickerTrigger,
 #sdActionMessage_fontFamily + .fontPicker .fontPickerTrigger {
   min-width: 10.75rem;
 }
@@ -13980,6 +13978,11 @@ span.toolTip {
 .textEditorBlockLabel {
   font-size: 0.72rem !important;
   line-height: 1 !important;
+}
+
+.textEditorBlock.sdAdvisory,
+.textEditorBlock.sdAdvisory :is(.textEditorBlockLabel, .sMBlockDeleteButton, .blockTypeInlinePickerTrigger, .shieldPickerTriggerCaret) {
+  color: #000 !important;
 }
 
 .textEditorBlock .blockTypeInlinePicker,

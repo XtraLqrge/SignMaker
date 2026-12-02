@@ -65,6 +65,7 @@ const LEGACY_FONT_TO_DISPLAY_ALIAS = {
   "Helvetica Neue Bold": "Helvetica Bold",
   "Transport": "Transport Regular",
   "DIN 1451": "DIN 1451 Regular",
+  "Modern VMS": "VCR OSD Mono",
 };
 
 const normalizeTextFontFamilyName = (fontFamily) => {
@@ -1311,8 +1312,9 @@ class AdvisoryMessageElement extends TextElement {
 class ElectronicSignElement extends TextElement {
   constructor({
     textContent = "VARIABLE",
-    fontFamily = "Modern VMS",
+    fontFamily = "VCR OSD Mono",
     textColor = "Orange",
+    backgroundColor = "Black",
     padding = 0.5,
     paddingVertical = 0,
     glow = true,
@@ -1320,10 +1322,8 @@ class ElectronicSignElement extends TextElement {
     ledResolution = "medium",
     setWidth = 0,
   } = {}) {
-    super({ textContent, fontFamily });
-    this.fontFamily = fontFamily;
+    super({ textContent, fontFamily, backgroundColor });
     this.textColor = textColor;
-    this.backgroundColor = "Black";
     this.useNumeralFormatting = false;
     this.useBannerFormatting = false;
     this.padding = padding;
@@ -1338,7 +1338,9 @@ class ElectronicSignElement extends TextElement {
     const newText = super.createElement(panel);
     newText.classList.add("bE-electronicSign");
     const displayedText = String(this.textContent ?? "").replace(/\\n/g, "\n");
-    newText.classList.toggle("bE-messageCapOnly", /\p{Lu}/u.test(displayedText) && !/\p{Ll}/u.test(displayedText));
+    const hasCapHeightText = /\p{Lu}/u.test(displayedText) ||
+      (this.fontFamily === "VCR OSD Mono" && /\p{Nd}/u.test(displayedText));
+    newText.classList.toggle("bE-messageCapOnly", hasCapHeightText && !/\p{Ll}/u.test(displayedText));
     newText.style.setProperty(
       "--textColor",
       (lib.colors[this.textColor] || this.textColor).toLowerCase()
@@ -1365,17 +1367,17 @@ class ElectronicSignElement extends TextElement {
     return newText;
   }
 }
+ElectronicSignElement.displayFonts = ["VCR OSD Mono", "Electronic Highway Sign"];
 ElectronicSignElement.prototype.fontFamily =
-  TextElement.prototype.fontFamily.concat([
-    "Modern VMS",
-    "Electronic Highway Sign",
-  ]);
+  ElectronicSignElement.displayFonts.concat(TextElement.prototype.fontFamily);
 ElectronicSignElement.prototype.textColors = [
   "Orange",
   "White",
   "Yellow",
   "Red",
 ];
+ElectronicSignElement.prototype.backgroundColors = ["Black", "Transparent",
+  ...Object.keys(lib.colors).filter(color => color !== "Black")];
 
 const getCustomShieldMakerDisplayNumber = (value, fallback = 0) => {
   const parsed = parseFloat(String(value ?? "").trim());
@@ -7210,7 +7212,7 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
     return newBlock;
   }
 
-  addRow(row, element, { sourceRowIndex } = {}) {
+  addRow(row, element, { sourceRowIndex, elementOptions = {} } = {}) {
     const newBlockProperties = this.createBlockWithNeighborBackground(
       row,
       sourceRowIndex
@@ -7225,7 +7227,7 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
     } else if (!this.blockProperties[row]) {
       this.blockProperties[row] = newBlockProperties;
     }
-    this.addElement(Control.prototype.blockToClassElems[element], {}, row, 0);
+    this.addElement(Control.prototype.blockToClassElems[element], elementOptions, row, 0);
   }
 
   duplicateRow(row) {
@@ -7836,6 +7838,7 @@ Control.fromData = function (data = {}) {
     const options = type === "GroupedBlockElement" ? { ...value, blockElements: new Control() } : value;
     const element = Object.assign(new Constructor(options), value);
     if (element instanceof ElectronicSignElement) element.realisticLED = value.realisticLED === true;
+    if (typeof element.fontFamily === "string") element.fontFamily = normalizeTextFontFamilyName(element.fontFamily);
     if (type === "GroupedBlockElement") element.blockElements = Control.fromData(value.blockElements);
     delete element._elementType; delete element.__undoType;
     return element;

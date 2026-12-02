@@ -9372,6 +9372,8 @@ const formHandler = (function () {
       let search;
       menu.classList.toggle("assetHiddenSetting", selectEl.classList.contains("assetHiddenSetting"));
       const isCustomShieldFontPicker = selectEl.id === "customShieldMakerRouteFont";
+      const isVmsFontPicker = selectEl.id === "sdElectronicSign_fontFamily";
+      let showRegularFonts = false;
       wrapper.classList.toggle("customShieldFontPicker", isCustomShieldFontPicker);
       menu.classList.toggle("customShieldFontPickerMenu", isCustomShieldFontPicker);
 
@@ -9408,7 +9410,8 @@ const formHandler = (function () {
             ? value
             : value || linkedFamilySelect?.value || "";
 
-        triggerLabel.textContent = window.SignMakerMobileDropdowns?.fontLabel(selectEl, value, mode) || getUiFontDisplayName(display) || "Font";
+        const mobileLabel = !isVmsFontPicker && window.SignMakerMobileDropdowns?.fontLabel(selectEl, value, mode);
+        triggerLabel.textContent = mobileLabel || getUiFontDisplayName(display) || "Font";
 
         const previewFont =
           mode === "family"
@@ -9486,7 +9489,7 @@ const formHandler = (function () {
         list.innerHTML = "";
 
         const mobile = window.SignMakerMobileDropdowns;
-        if (!search?.query && mobile?.view(selectEl, 'font', { mode }).simple) {
+        if (!isVmsFontPicker && !search?.query && mobile?.view(selectEl, 'font', { mode }).simple) {
           for (const choice of mobile.fontChoices(selectEl, mode)) {
             let button;
             if (mode === 'family') {
@@ -9515,9 +9518,28 @@ const formHandler = (function () {
           return;
         }
 
+        if (isVmsFontPicker) {
+          for (const font of ElectronicSignElement.displayFonts) list.appendChild(makeFontButton(font));
+          if (!search?.query) {
+            const toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = "fontPickerItem fontPickerMoreFonts";
+            toggle.textContent = showRegularFonts ? "Hide other fonts" : "Show more fonts";
+            toggle.setAttribute("aria-expanded", String(showRegularFonts));
+            toggle.addEventListener("click", () => {
+              showRegularFonts = !showRegularFonts;
+              render();
+              list.querySelector(".fontPickerMoreFonts")?.focus({ preventScroll: true });
+              positionFloatingFontPickerMenu();
+            });
+            list.appendChild(toggle);
+          }
+        }
+
         const isAvailable = window.SignMakerHighwayVar?.allows;
-        const families = getFontPickerFamilies(isCustomShieldFontPicker)
-          .filter(({ family }) => !isAvailable || isAvailable(family));
+        const families = isVmsFontPicker && !showRegularFonts && !search?.query ? [] :
+          getFontPickerFamilies(isCustomShieldFontPicker || isVmsFontPicker)
+            .filter(({ family }) => !isAvailable || isAvailable(family));
 
         if (mode === "allFontsGrouped") {
           for (const familyDef of families) {
@@ -9595,6 +9617,7 @@ const formHandler = (function () {
         closeAllFontPickers(wrapper);
 
         if (willOpen) {
+          showRegularFonts = false;
           search?.reset({ notify: false });
           render();
           window.SignMakerDropdowns.prepareMenu(menu);
@@ -9691,6 +9714,7 @@ const formHandler = (function () {
         "sdCtrlText_fontFamily",
         "sdAdvisory_fontFamily",
         "sdActionMessage_fontFamily",
+        "sdElectronicSign_fontFamily",
         "sdShield_bannerFontFamily1",
         "sdShield_bannerFontFamily2",
         "sdShield_roadNameFontFamily",
@@ -18906,6 +18930,11 @@ const formHandler = (function () {
         document.querySelector("#sdElectronicSign_textColor"),
         textColor
       );
+    }
+
+    const vmsBackgroundSelect = document.getElementById("sdElectronicSign_backgroundColor");
+    for (const color of ElectronicSignElement.prototype.backgroundColors) {
+      lib.appendOption(vmsBackgroundSelect, color);
     }
 
     for (const measurement of DividerElement.prototype.dividerMeasurement) {

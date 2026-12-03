@@ -695,6 +695,17 @@ test('SEO output allows crawling and uses the same production URL in the canonic
   assert.match(html, /<meta name="robots" content="index, follow">/);
   assert.match(html, /<meta name="description" content="[^"]+">/);
   assert.ok(html.includes(`<link rel="canonical" href="${production}">`));
+  const bannerPath = 'img/other-symbols/Banner.png';
+  const bannerUrl = new URL(bannerPath, production).href;
+  assert.ok(read('README.md').includes(`![SignMaker Preview Thumbnail](public/${bannerPath})`));
+  assert.ok(html.includes(`<meta property="og:image" content="${bannerUrl}">`));
+  const pageMetadata = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(pageMetadata.url, production);
+  assert.equal(pageMetadata.primaryImageOfPage, bannerUrl);
+  const banner = fs.readFileSync(path.join(root, 'public', bannerPath));
+  assert.equal(banner.subarray(12, 16).toString(), 'IHDR');
+  assert.ok(html.includes(`<meta property="og:image:width" content="${banner.readUInt32BE(16)}">`));
+  assert.ok(html.includes(`<meta property="og:image:height" content="${banner.readUInt32BE(20)}">`));
   assert.deepEqual(read('public/robots.txt').trim().split(/\r?\n/).filter(Boolean), [
     'User-agent: *',
     'Allow: /',
@@ -1081,6 +1092,16 @@ test('type picker text measurements are cached and invalidate when fonts change'
   assert.equal(probes,1);assert.equal(measurements,3);const width=wrapper.style.getPropertyValue('--block-type-trigger-width');
   fontSize='20px';c.measure(wrapper,trigger,label);assert.equal(probes,2);assert.notEqual(wrapper.style.getPropertyValue('--block-type-trigger-width'),width);
   document.fonts.status='loading';c.measure(wrapper,trigger,label);c.measure(wrapper,trigger,label);assert.equal(probes,4);
+});
+test('CSS backgrounds and the JavaScript palette use the same dark Purple', () => {
+  const c = context();
+  vm.runInContext(read('public/js/lib.js'), c);
+  const palettePurple = vm.runInContext('lib.colors.Purple.toLowerCase()', c);
+  assert.equal(palettePurple, '#4b0082');
+  const manifest = JSON.parse(read('build-manifest.json'));
+  for (const css of [read('public/css/page.css'), read('public/' + manifest.deferredStyles)]) {
+    assert.equal(css.match(/--purple:\s*([^;}]+)/)[1].trim().toLowerCase(), palettePurple);
+  }
 });
 test('palette alias cache preserves named, RGB, hex and custom color behavior',()=>{
   const c=context({lib:{colors:{Green:'rgb(0, 95, 77)',Red:'rgb(255, 0, 0)',Blue:'#00437b'}}});

@@ -39,16 +39,16 @@
     "js/Settings22.48c17b23414cdb7b.js",
     "js/DropdownTheme.483f02b41085e153.js"
   ],
-  "deferredStyles": "css/app.f3bdfdfeaf385684.css",
+  "deferredStyles": "css/app.c5804acb717f6489.css",
   "startupJS": {
     "bytes": 635727,
     "gzipBytes": 175866,
     "brotliBytes": 146012
   },
   "criticalCSS": {
-    "bytes": 293938,
+    "bytes": 293929,
     "gzipBytes": 63516,
-    "brotliBytes": 54513
+    "brotliBytes": 54577
   },
   "inlineFontHelper": {
     "bytes": 8594,
@@ -1100,25 +1100,25 @@
         "css/custom-shield-maker.css",
         "css/block-properties.css"
       ],
-      "output": "css/app.f3bdfdfeaf385684.css",
+      "output": "css/app.c5804acb717f6489.css",
       "original": {
-        "bytes": 912884,
-        "gzipBytes": 147797,
-        "brotliBytes": 115805
+        "bytes": 912875,
+        "gzipBytes": 147798,
+        "brotliBytes": 115855
       },
       "optimized": {
-        "bytes": 771920,
-        "gzipBytes": 123801,
-        "brotliBytes": 97619
+        "bytes": 771911,
+        "gzipBytes": 123808,
+        "brotliBytes": 97613
       }
     },
     {
       "critical": true,
-      "output": "css/sign.84c7537569f48c8d.css",
+      "output": "css/sign.8b21846342062344.css",
       "optimized": {
-        "bytes": 293938,
+        "bytes": 293929,
         "gzipBytes": 63516,
-        "brotliBytes": 54513
+        "brotliBytes": 54577
       }
     },
     {

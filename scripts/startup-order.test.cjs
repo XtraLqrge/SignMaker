@@ -26,9 +26,10 @@ const renderEnd = source.indexOf('          const g_top =', renderStart);
 assert.ok(renderStart >= 0 && renderEnd > renderStart);
 const renderDispatch = source.slice(renderStart, renderEnd);
 const program = `
-let initializationStarted=false,post,currentlySelectedPanelIndex=0;
+let initializationStarted=false,post,currentlySelectedPanelIndex=0,clearedWorkspaceSignature=null;
 const currentlySelectedSubPanelIndex=0,currentlySelectedRowIndex=0,currentlySelectedBlockIndex=0,currentlyEditingGroupPath=[];
 ${declaration('FIRST_RUN_POST_TYPE')}
+${declaration('singlePanelWorkspaceSignature')}
 ${declaration('refreshDynamicPanelBorders')}
 const redraw=()=>{
   note('paint');

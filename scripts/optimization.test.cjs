@@ -1500,8 +1500,8 @@ test('panel constructor accepts corner names and Clear All retains the selected 
     formHandler:{updateForm(){}},redraw(){},saveAppState(){},redoStack:[]});
   vm.runInContext(read('public/js/Panel.js')+`
     class Post { constructor(){this.panels=[];} newPanel(){this.panels.push(new Panel({}));} }
-    let post,currentlySelectedPanelIndex;
-  `+declaration('public/js/main.js','clearAll')+`
+    let post,currentlySelectedPanelIndex,clearedWorkspaceSignature;
+  `+['singlePanelWorkspaceSignature','clearAll'].map(name=>declaration('public/js/main.js',name)).join('\n')+`
     this.check=corner=>{
       const constructed=new Panel({},'Green',[],corner).corner;
       post={panels:[{corner:corner==='Round'?'Sharp':'Round'},{corner}],showPost:false};
@@ -1776,7 +1776,72 @@ test('portable JSON retains editable data and reads legacy snapshots', () => {
   assert.deepEqual(codec.decode(JSON.stringify({post})).post, post);
   assert.deepEqual(codec.decode(JSON.stringify({panel:post.panels[0]})).post.panels, post.panels);
   assert.deepEqual(codec.decode(JSON.stringify(post.panels[0])).post.panels, post.panels);
+  assert.equal(codec.decode(codec.encode(post)).panelsOnly, false);
+  assert.equal(codec.decode(codec.encode(post, [], 'panels')).panelsOnly, true);
+  assert.equal(codec.decode(codec.encode({...post, showPost:true})).panelsOnly, true);
+  assert.equal(codec.decode(JSON.stringify(post)).panelsOnly, true);
+  assert.equal(codec.decode(JSON.stringify({panel:post.panels[0]})).panelsOnly, true);
 });
+
+test('sign imports append with undo history and preserve a cleared workspace exception', () => {
+  const codec = require('../public/js/SignDocument.js');
+  const c = context({
+    SignMakerSignDocument: codec,
+    Control: {prototype:{blockToClassElems:{}}},
+    formHandler: {},
+    reconstructPostFromSnapshot: structuredClone,
+    flushPendingLivePreview() {},
+    flushPendingHistoryRestore() {},
+    updateUndoButtons() {},
+    scheduleAppStateSave() {},
+  });
+  const names = ['singlePanelWorkspaceSignature', 'isClearedWorkspace', 'beginUndoableChange',
+    'endUndoableChange', 'pushUndoSnapshot', 'importSignJSON'];
+  vm.runInContext(`
+    let post, clearedWorkspaceSignature, currentHistorySnapshot, pendingBeforeSnapshot = null;
+    let undoStack = [], redoStack = [], activeTemplateEditor = false, isApplyingHistory = false;
+    const HISTORY_LIMIT = 100;
+    const serializeAppState = () => JSON.stringify({post});
+    const setPost = value => { post = value; };
+    const restoreAppState = value => { post = JSON.parse(value).post; };
+    ${names.map(name=>declaration('public/js/main.js',name)).join('\n')}
+    this.start = (value, cleared) => {
+      post = value;
+      clearedWorkspaceSignature = cleared ? singlePanelWorkspaceSignature() : null;
+      undoStack = ['older'];
+      redoStack = ['future'];
+    };
+    this.importJSON = importSignJSON;
+    this.state = () => ({post, undoStack, redoStack});
+  `, c);
+  const panel = {sign:{text:'Current'}};
+  const original = {showPost:false, panelSpacing:2, panels:[panel]};
+  const added = {sign:{text:'Imported'}, stackedWithPrevious:true, stackedPanelPlacement:'above'};
+  const stacked = {sign:{text:'Stacked'}, stackedWithPrevious:true};
+  const incoming = {showPost:true, panelSpacing:8, panels:[added, stacked]};
+
+  c.start(structuredClone(original), false);
+  c.importJSON(codec.encode(incoming));
+  const appended = c.state();
+  assert.equal(appended.post.panelSpacing, 2);
+  assert.equal(appended.post.showPost, false);
+  assert.deepEqual(appended.post.panels, [panel, {sign:added.sign, stackedWithPrevious:false}, stacked]);
+  assert.equal(appended.undoStack[0], 'older');
+  assert.deepEqual(JSON.parse(appended.undoStack[1]).post, original);
+  assert.equal(appended.redoStack[0], 'future');
+
+  c.start(structuredClone(original), true);
+  c.importJSON(codec.encode(incoming));
+  assert.deepEqual(c.state().post, incoming);
+  assert.equal(c.state().redoStack[0], 'future');
+
+  const replacement = {showPost:false, panelSpacing:5, panels:[{sign:{text:'Whole post'}}]};
+  c.start(structuredClone(original), false);
+  c.importJSON(codec.encode(replacement));
+  assert.deepEqual(c.state().post, replacement);
+  assert.equal(c.state().redoStack[0], 'future');
+});
+
 test('Copy JSON requests a file attachment and saves a JSON file when native file copying is unavailable', async () => {
   const codec=require('../public/js/SignDocument.js');
   const {Blob,File}=require('node:buffer');

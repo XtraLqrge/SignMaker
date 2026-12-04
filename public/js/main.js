@@ -1469,6 +1469,15 @@ const ungroupSelectedBlockElement = () => {
     let historyFormFrame = null;
     let pendingPersistSnapshot = null;
     let historyPersistTimer = null;
+    let clearedWorkspaceSignature = null;
+
+    const singlePanelWorkspaceSignature = () =>
+      post?.panels?.length === 1
+        ? JSON.stringify(post, (key, value) => key === "layoutId" ? undefined : value)
+        : null;
+
+    const isClearedWorkspace = () => clearedWorkspaceSignature !== null &&
+      clearedWorkspaceSignature === singlePanelWorkspaceSignature();
 
     const getSelectionSnapshot = () => ({
       currentlySelectedPanelIndex,
@@ -1948,6 +1957,7 @@ const ungroupSelectedBlockElement = () => {
             post: activeTemplateEditor ? JSON.parse(activeTemplateEditor.workspaceData) : post,
             selection: activeTemplateEditor ? cloneTemplateValue(activeTemplateEditor.workspaceSelection) : getSelectionSnapshot(),
             templateEditor: createTemplateEditorSessionState(),
+            clearedWorkspace: !activeTemplateEditor && isClearedWorkspace(),
           },
           historyReplacer
         );
@@ -2455,6 +2465,7 @@ const ungroupSelectedBlockElement = () => {
         const previousPost = post;
         post = rebuiltPost;
         if (!skipUi) formHandler.persistPostAppearance(post, previousPost);
+        clearedWorkspaceSignature = parsed.clearedWorkspace === true ? singlePanelWorkspaceSignature() : null;
 
         const clampSelection = (value, min, max, fallback) => {
           if (typeof value !== "number" || Number.isNaN(value)) {
@@ -2660,7 +2671,7 @@ const ungroupSelectedBlockElement = () => {
       }
     };
 
-    const endUndoableChange = () => {
+    const endUndoableChange = ({ preserveRedo = false } = {}) => {
       if (activeTemplateEditor) { scheduleAppStateSave(); return; }
       if (isApplyingHistory) {
         pendingBeforeSnapshot = null;
@@ -2683,7 +2694,7 @@ const ungroupSelectedBlockElement = () => {
 
       if (afterSnapshot !== beforeSnapshot) {
         pushUndoSnapshot(beforeSnapshot, false);
-        redoStack.length = 0;
+        if (!preserveRedo) redoStack.length = 0;
         updateUndoButtons();
       }
 
@@ -2808,6 +2819,7 @@ const ungroupSelectedBlockElement = () => {
 
         formHandler.updateForm();
         redraw();
+        clearedWorkspaceSignature = singlePanelWorkspaceSignature();
         saveAppState();
       });
     };
@@ -4844,6 +4856,7 @@ const ungroupSelectedBlockElement = () => {
       document.fonts?.ready?.then(refreshStartupLayout).catch(() => {});
 
         if (!restored) {
+          clearedWorkspaceSignature = singlePanelWorkspaceSignature();
           saveAppState();
         }
 
@@ -4989,15 +5002,17 @@ const ungroupSelectedBlockElement = () => {
     const deletePanel = function () {
       return runWithUndo(() => {
         post.deletePanel(currentlySelectedPanelIndex);
+        const cleared = post.panels.length === 0;
         if (currentlySelectedPanelIndex > 0) {
           currentlySelectedPanelIndex--;
         }
-        if (post.panels.length == 0) {
+        if (cleared) {
           post.newPanel();
           currentlySelectedPanelIndex = post.panels.length - 1;
         }
         formHandler.updateForm();
         redraw();
+        if (cleared) clearedWorkspaceSignature = singlePanelWorkspaceSignature();
       });
     };
     const deletePanelAt = function (panelIndex = currentlySelectedPanelIndex) {
@@ -5026,7 +5041,8 @@ const ungroupSelectedBlockElement = () => {
           delete post.panels[0].stackedPanelPlacement;
         }
 
-        if (!post.panels.length) {
+        const cleared = post.panels.length === 0;
+        if (cleared) {
           const replacementPanel = createFreshPanelFromDefaults({ clearGlobals: true });
           if (replacementPanel) {
             post.panels.push(replacementPanel);
@@ -5055,6 +5071,7 @@ const ungroupSelectedBlockElement = () => {
         normalizeSelectionForCurrentPost();
         formHandler.updateForm();
         redraw();
+        if (cleared) clearedWorkspaceSignature = singlePanelWorkspaceSignature();
       });
     };
 
@@ -12151,8 +12168,9 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       if (selected) {
         const indices = new Set(getExportablePanelGroups().filter(group => selected.has(group.topIndex)).flatMap(group => group.indices));
         snapshot.panels = snapshot.panels.filter((panel, index) => indices.has(index));
+        snapshot.showPost = true;
       }
-      return SignMakerSignDocument.encode(snapshot, formHandler.exportSignAssets(snapshot));
+      return SignMakerSignDocument.encode(snapshot, formHandler.exportSignAssets(snapshot), selected ? "panels" : "post");
     };
 
     const downloadJSONSign = function () {
@@ -12216,15 +12234,42 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       // Reconstruct before touching the current canvas. Constructors and existing
       // migrations fill defaults for fields absent from older saved files.
       let rebuilt = reconstructPostFromSnapshot(documentData.post);
-      formHandler.importSignAssets(documentData.customShields, documentData.post);
-      rebuilt = reconstructPostFromSnapshot(documentData.post);
+      if (documentData.customShields.length) {
+        formHandler.importSignAssets(documentData.customShields, documentData.post);
+        rebuilt = reconstructPostFromSnapshot(documentData.post);
+      }
       flushPendingLivePreview();
-      endUndoableChange();
-      const previous = serializeAppState();
+      endUndoableChange({ preserveRedo: true });
       beginUndoableChange();
-      try { setPost(rebuilt); }
-      catch (error) { restoreAppState(previous); throw error; }
-      finally { endUndoableChange(); }
+      const previous = pendingBeforeSnapshot;
+      const append = documentData.panelsOnly && !isClearedWorkspace();
+      try {
+        if (append) {
+          const firstImportedIndex = post.panels.length;
+          // The first imported panel starts a new group while subsequent
+          // panels can remain stacked with others from the same file.
+          rebuilt.panels[0].stackedWithPrevious = false;
+          delete rebuilt.panels[0].stackedPanelPlacement;
+          post.panels = post.panels.concat(rebuilt.panels);
+          setPost(post, {
+            currentlySelectedPanelIndex: firstImportedIndex,
+            currentlySelectedSubPanelIndex: 0,
+            currentlySelectedExitTabIndex: 0,
+            currentlySelectedNestedExitTabIndex: -1,
+            currentlySelectedRowIndex: 0,
+            currentlySelectedBlockIndex: 0,
+            currentlySelectedAPLArrowIndex: 0,
+          });
+        } else {
+          setPost(rebuilt);
+        }
+      } catch (error) {
+        pendingBeforeSnapshot = null;
+        restoreAppState(previous);
+        scheduleAppStateSave(previous);
+        throw error;
+      }
+      endUndoableChange({ preserveRedo: true });
       return true;
     };
 
@@ -17901,6 +17946,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
   };
 
   const setPost = function (newPost, selection, {skipUi=false}={}) {
+    if (newPost !== post) clearedWorkspaceSignature = null;
     post = newPost;
     if (!post) {
       return;

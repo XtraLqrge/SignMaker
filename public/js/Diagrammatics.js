@@ -388,6 +388,26 @@ const renderer=(sheet,road,shape,layers,className,boundary,terminal,{joined=[fal
     return {bounds:{...bounds,x:bounds.x+(sx?.offset??0),y:bounds.y+(sy?.offset??0)},guides:{x:sx?.target,y:sy?.target}};
   };
   const frameBounds=frame=>Object.fromEntries([['x','left'],['y','top'],['width','width'],['height','height']].map(([key,property])=>[key,parseFloat(frame.style[property])/100]));
+  const assemblyFitCallbacks = new WeakMap();
+  let assemblyResizeObserver;
+  const observeAssemblyContents = (contents, scheduleFit) => {
+    if (typeof ResizeObserver !== 'function') return;
+    assemblyResizeObserver ??= new ResizeObserver(entries => {
+      for (const { target } of entries) {
+        if (target.isConnected) assemblyFitCallbacks.get(target)?.();
+        else assemblyResizeObserver.unobserve(target);
+      }
+    });
+    // The assembly and row containers can stay the same size while their
+    // intrinsic text and shield groups grow underneath their clipping edges.
+    const groups = contents.querySelectorAll(
+      '.blockElementLeft:not(:empty), .blockElementCenter:not(:empty), .blockElementRight:not(:empty)'
+    );
+    for (const target of [...contents.children, ...groups]) {
+      assemblyFitCallbacks.set(target, scheduleFit);
+      assemblyResizeObserver.observe(target);
+    }
+  };
   const attachSubpanel=(frame,sign,index,contents)=>{
     const panel=sign.subPanels[index],initialBounds=assemblyBounds(sign,index);
     frame.diagrammaticAssembly=panel;
@@ -405,8 +425,22 @@ const renderer=(sheet,road,shape,layers,className,boundary,terminal,{joined=[fal
       bounds=fitAssembly(initialBounds,intrinsicWidth,panel.diagrammaticManualWidth);
       applyBounds(frame,bounds);
     };
+    let fitFrame = null;
+    const scheduleFit = () => {
+      if (!frame.isConnected || fitFrame !== null) return;
+      fitFrame = requestAnimationFrame(() => {
+        fitFrame = null;
+        fit();
+      });
+    };
     fit();
-    if(document.fonts?.status==='loading')document.fonts.ready.then(fit);
+    scheduleFit();
+    // Restored assemblies can be measured before their lazy shield or logo
+    // images have intrinsic dimensions. Refit the existing DOM as they load.
+    contents.addEventListener('load', scheduleFit, true);
+    contents.addEventListener('error', scheduleFit, true);
+    document.fonts?.ready?.then(scheduleFit).catch(() => {});
+    observeAssemblyContents(contents, scheduleFit);
     const bind=(node,edge,fromBody=false)=>bindBoxDrag(node,{
       fromBody,
       getDrag(){

@@ -6,7 +6,7 @@
     "js/AlignmentButtons.f1278edc85d1f9aa.js",
     "js/NativeSelect.0c2231dabf58425b.js",
     "js/DiagrammaticRoadEngine.4ce5c460c1cc5f2a.js",
-    "js/Diagrammatics.25c00289821642d1.js",
+    "js/Diagrammatics.864188f801429329.js",
     "js/Roundabout.08d36150961b04b3.js",
     "js/SpecialPanelLayout.bffec97481445d10.js",
     "js/DragFeedback.c8d142298bb8170a.js",
@@ -18,7 +18,7 @@
     "js/form.58f06184746f8575.js",
     "js/IndexDB.ed3f5570a8a35ea9.js",
     "js/CustomShields.85049f03f2f32351.js",
-    "js/SignDocument.049462d0df09a6fc.js",
+    "js/SignDocument.80d6283176c6b87c.js",
     "js/SignMigrations.b2fa30175c714ab4.js",
     "js/BannerExport.1efadebb995832a2.js",
     "js/VmsElement.4db6a7c48fc89a8d.js",
@@ -39,16 +39,16 @@
     "js/Settings22.48c17b23414cdb7b.js",
     "js/DropdownTheme.483f02b41085e153.js"
   ],
-  "deferredStyles": "css/app.c5804acb717f6489.css",
+  "deferredStyles": "css/app.3c785403b051f738.css",
   "startupJS": {
-    "bytes": 635727,
-    "gzipBytes": 175866,
-    "brotliBytes": 146012
+    "bytes": 636889,
+    "gzipBytes": 176266,
+    "brotliBytes": 146235
   },
   "criticalCSS": {
-    "bytes": 293929,
-    "gzipBytes": 63516,
-    "brotliBytes": 54577
+    "bytes": 293288,
+    "gzipBytes": 63525,
+    "brotliBytes": 54587
   },
   "inlineFontHelper": {
     "bytes": 8594,
@@ -575,16 +575,16 @@
     },
     {
       "source": "js/main.js",
-      "output": "js/main.dc9a5a127cba5b55.js",
+      "output": "js/main.5cb07880dccadae8.js",
       "original": {
-        "bytes": 775677,
-        "gzipBytes": 139309,
-        "brotliBytes": 109843
+        "bytes": 777865,
+        "gzipBytes": 139862,
+        "brotliBytes": 110072
       },
       "optimized": {
-        "bytes": 339590,
-        "gzipBytes": 91951,
-        "brotliBytes": 75354
+        "bytes": 340752,
+        "gzipBytes": 92351,
+        "brotliBytes": 75577
       }
     },
     {
@@ -631,16 +631,16 @@
     },
     {
       "source": "js/Diagrammatics.js",
-      "output": "js/Diagrammatics.25c00289821642d1.js",
+      "output": "js/Diagrammatics.864188f801429329.js",
       "original": {
-        "bytes": 69237,
-        "gzipBytes": 19668,
-        "brotliBytes": 17425
+        "bytes": 70706,
+        "gzipBytes": 20118,
+        "brotliBytes": 17767
       },
       "optimized": {
-        "bytes": 48185,
-        "gzipBytes": 15875,
-        "brotliBytes": 14102
+        "bytes": 49045,
+        "gzipBytes": 16223,
+        "brotliBytes": 14407
       }
     },
     {
@@ -799,16 +799,16 @@
     },
     {
       "source": "js/SignDocument.js",
-      "output": "js/SignDocument.049462d0df09a6fc.js",
+      "output": "js/SignDocument.80d6283176c6b87c.js",
       "original": {
-        "bytes": 4578,
-        "gzipBytes": 1750,
-        "brotliBytes": 1454
+        "bytes": 4940,
+        "gzipBytes": 1891,
+        "brotliBytes": 1594
       },
       "optimized": {
-        "bytes": 3495,
-        "gzipBytes": 1534,
-        "brotliBytes": 1273
+        "bytes": 3769,
+        "gzipBytes": 1659,
+        "brotliBytes": 1380
       }
     },
     {
@@ -1100,25 +1100,25 @@
         "css/custom-shield-maker.css",
         "css/block-properties.css"
       ],
-      "output": "css/app.c5804acb717f6489.css",
+      "output": "css/app.3c785403b051f738.css",
       "original": {
-        "bytes": 912875,
-        "gzipBytes": 147798,
-        "brotliBytes": 115855
+        "bytes": 912387,
+        "gzipBytes": 147867,
+        "brotliBytes": 116011
       },
       "optimized": {
-        "bytes": 771911,
-        "gzipBytes": 123808,
-        "brotliBytes": 97613
+        "bytes": 771270,
+        "gzipBytes": 123829,
+        "brotliBytes": 97654
       }
     },
     {
       "critical": true,
-      "output": "css/sign.8b21846342062344.css",
+      "output": "css/sign.55c2311c116e4118.css",
       "optimized": {
-        "bytes": 293929,
-        "gzipBytes": 63516,
-        "brotliBytes": 54577
+        "bytes": 293288,
+        "gzipBytes": 63525,
+        "brotliBytes": 54587
       }
     },
     {

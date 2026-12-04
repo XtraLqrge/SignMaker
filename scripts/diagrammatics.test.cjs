@@ -177,6 +177,51 @@ test('the assembly receives the first click and only the second click opens its 
   assert.deepEqual(selections,['guideArrows','subpanel']);
 });
 
+test('an assembly refits after a late asset load without changing its saved bounds', () => {
+  const { context, sign, host, make, service } = require('./fixtures/diagrammatic-editor.cjs')();
+  const { Event: FixtureEvent } = require('./fixtures/mobile-dom.cjs');
+  const saved = { x: .65, y: .2, width: .3, height: .25 };
+  sign.subPanels.push({ diagrammaticBounds: { ...saved } });
+  const frame = make('div');
+  const contents = make('div');
+  const artwork = make('img');
+  contents.append(artwork);
+  frame.append(contents);
+  host.append(frame);
+  let width = 200;
+  contents.getBoundingClientRect = () => ({ width });
+  const callbacks = [];
+  context.requestAnimationFrame = callback => callbacks.push(callback);
+  let resize;
+  const observed = new Set();
+  context.ResizeObserver = class {
+    constructor(callback) { resize = callback; }
+    observe(target) { observed.add(target); }
+    unobserve(target) { observed.delete(target); }
+  };
+  service.attachSubpanel(frame, sign, 0, contents);
+  callbacks.shift()();
+  assert.equal(frame.style.width, '30%');
+
+  width = 400;
+  contents.dispatchEvent(new FixtureEvent('load'));
+  contents.dispatchEvent(new FixtureEvent('load'));
+  assert.equal(callbacks.length, 1, 'coalesce loads in the same frame');
+  callbacks.shift()();
+  assert.equal(frame.style.width, '50%');
+  assert.equal(frame.style.left, '50%');
+  assert.deepEqual(sign.subPanels[0].diagrammaticBounds, saved);
+
+  width = 480;
+  assert.ok(observed.has(artwork));
+  resize([{ target: artwork }]);
+  callbacks.shift()();
+  assert.equal(frame.style.width, '60%');
+  frame.remove();
+  resize([{ target: artwork }]);
+  assert.equal(observed.size, 0);
+});
+
 test('new diagrams start smaller while a saved drawing keeps its legacy viewport',()=>{
   const normalize=c.window.SignMakerDiagrammatics.normalize;
   assert.equal(normalize({}).width,24);

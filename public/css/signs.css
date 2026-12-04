@@ -4252,6 +4252,7 @@ img.exitOnlyArrow:last-child {
 
 /* Exit Only guide arrows: text and arrows share the same flexible row. */
 .guideArrows.modernExitOnly {
+  position: relative;
   display: flex !important;
   width: 100% !important;
   min-width: 100% !important;
@@ -4260,12 +4261,29 @@ img.exitOnlyArrow:last-child {
   padding: 0 !important;
   border: 0 !important;
   border-radius: 0 0 var(--signBorderRadius, 0.75rem) var(--signBorderRadius, 0.75rem);
-  background: var(--exitOnlyPanelColor) !important;
+  background: transparent !important;
   overflow: hidden;
   z-index: 4;
 }
 .signContainer:has(> .guideArrows.modernExitOnly) > .sign {
   padding-bottom: 0.12rem;
+}
+/* Let late-loading artwork grow the auto-width face beyond the band's reserve. */
+.signContainer:not(.panelFixedWidth):has(> .guideArrows.modernExitOnly) > .sign > .signHolder {
+  width: max-content !important;
+}
+.signContainer:has(> .guideArrows.modernExitOnly) {
+  background-color: transparent !important;
+}
+/* Keep the sharp top corners of the sign while the band paints its own bottom. */
+.panel.sharp:not(.hasPanelOuterBorder) > .signContainer:has(> .guideArrows.modernExitOnly) {
+  background-image: linear-gradient(var(--panelFillColor), var(--panelFillColor));
+  background-position: top;
+  background-repeat: no-repeat;
+  background-size: 100% min(var(--signBorderRadius), 50%);
+}
+.panel:not(.hasPanelOuterBorder) > .signContainer > .guideArrows.modernExitOnlyColoredEdges {
+  border-radius: 0;
 }
 .guideArrows.modernExitOnly > .arrowContainer.modernExitLayout {
   position: relative;
@@ -4401,6 +4419,9 @@ img.exitOnlyArrow:last-child {
 }
 .guideArrows.modernExitOnly-standard.modernExitOnlyColoredEdges {
   background: var(--exitOnlyBackground) !important;
+}
+.guideArrows.modernExitOnly-laneSplit.modernExitOnlyColoredEdges {
+  background: var(--exitOnlyPanelColor) !important;
 }
 .modernExitOnly-laneSplit .modernExitColoredLane {
   flex: 0 0 auto;
@@ -4559,28 +4580,6 @@ img.exitOnlyArrow:last-child {
 .signContainer:has(> .guideArrows.modernExitOnly)::after {
   content: none !important;
 }
-.signContainer:has(> .guideArrows.modernExitOnly-standard.modernExitOnlyColoredEdges)::before,
-.signContainer:has(> .guideArrows.modernExitOnly-standard.modernExitOnlyColoredEdges)::after,
-.signContainer:has(> .guideArrows.modernExitOnly-laneSplit.modernExitOnlyColoredEdges .modernExitColoredLane.onLeft)::before,
-.signContainer:has(> .guideArrows.modernExitOnly-laneSplit.modernExitOnlyColoredEdges .modernExitColoredLane.onRight)::after {
-  content: "" !important;
-  background: var(--exitOnlyBackground) !important;
-}
-.signContainer:has(> .guideArrows.modernExitOnly-laneSplit.modernExitOnlyColoredEdges .modernExitColoredLane.onLeft)::before,
-.signContainer:has(> .guideArrows.modernExitOnly-laneSplit.modernExitOnlyColoredEdges .modernExitColoredLane.onRight)::after {
-  position: absolute;
-  bottom: 0;
-  width: var(--signBorderRadius, 0.75rem);
-  height: var(--signBorderRadius, 0.75rem);
-  z-index: 1;
-  pointer-events: none;
-}
-.signContainer:has(> .guideArrows.modernExitOnly-laneSplit.modernExitOnlyColoredEdges .modernExitColoredLane.onLeft)::before {
-  left: 0;
-}
-.signContainer:has(> .guideArrows.modernExitOnly-laneSplit.modernExitOnlyColoredEdges .modernExitColoredLane.onRight)::after {
-  right: 0;
-}
 
 /* A VMS keeps its original sign border inside a separate, square metal housing. */
 .panel.vmsPanel {
@@ -4707,11 +4706,6 @@ img.exitOnlyArrow:last-child {
 .panel.hasPanelOuterBorder > .exitTabContainer,
 .panel.hasPanelOuterBorder > .exitTabContainer > .exitTabHolder {
   background: transparent !important;
-}
-
-.panel.hasPanelOuterBorder > .signContainer:has(> .guideArrows.modernExitOnly)::before,
-.panel.hasPanelOuterBorder > .signContainer:has(> .guideArrows.modernExitOnly)::after {
-  content: none !important;
 }
 
 .panel > .panelOuterFace {

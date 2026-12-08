@@ -73,12 +73,13 @@ test('the exit tab editor labels each top control and the LEFT marker', () => {
   assert.equal(tree.querySelector('#showLeftLabel').textContent, 'LEFT Marker');
 });
 
-test('menus leave native keys alone and admit only app history shortcuts', () => {
+test('menus preserve native keys, history, and clipboard shortcuts in Subpanels', () => {
   const form = 'public/js/form.js';
   const bar = {dataset: {currentMenu: ''}};
   const overlay = {style: {display: ''}};
   const closedContext = {getClientRects: () => []};
   let popup = null;
+  let allowShortcuts = true;
   let contextMenus = [closedContext];
   const calls = [];
   const shortcutActions = [
@@ -87,16 +88,21 @@ test('menus leave native keys alone and admit only app history shortcuts', () =>
     ['r-alt', 'settingsControlDeleteRow'],
     ['z', 'settingsControlUndoEdit'],
     ['z-shift', 'settingsControlRedoEdit'],
-  ].map(([key, fieldId]) => ({key, fieldId, run: () => calls.push(key)}));
+    ['c', 'settingsControlCopyElements', 'subPanelConfig'],
+    ['x', 'settingsControlCutElements', 'subPanelConfig'],
+    ['v', 'settingsControlPasteElements', 'subPanelConfig'],
+    ['v-shift', 'settingsControlPasteElementsAfter', 'subPanelConfig'],
+  ].map(([key, fieldId, menuId]) => ({key, fieldId, menuId, run: () => calls.push(key)}));
   const c = context({
     document: {
       getElementById: id => id === 'sMConfigBar' ? bar : overlay,
       querySelector: () => popup,
       querySelectorAll: () => contextMenus,
     },
+    sMConfigBar: bar,
     shortcutActions,
     shortcutFieldMatchesEvent: (fieldId, event) => shortcutActions.some(action => action.fieldId === fieldId && action.key === event.key),
-    isShortcutActionAllowedByMode: () => true,
+    isShortcutActionAllowedByMode: () => allowShortcuts,
   });
   const names = ['isNativeKeyboardTarget', 'hasOpenContextMenu', 'isAppMenuOpen', 'isUndoRedoShortcutField', 'editorKeydown'];
   vm.runInContext(names.map(name => declaration(form, name)).join('\n') + 'this.editorKeydown = editorKeydown;', c);
@@ -119,10 +125,27 @@ test('menus leave native keys alone and admit only app history shortcuts', () =>
     assert.equal(press('2'), false, menu);
     assert.equal(press('r'), false, menu);
     assert.equal(press('r-alt'), false, menu);
+    if (menu !== 'subPanelConfig') assert.equal(press('c'), false, menu);
   }
+  bar.dataset.currentMenu = 'subPanelConfig';
+  for (const key of ['c', 'x', 'v', 'v-shift']) assert.equal(press(key), true);
+  allowShortcuts = false;
+  assert.equal(press('v'), false);
+  allowShortcuts = true;
+  overlay.style.display = 'flex';
+  assert.equal(press('v'), false);
+  overlay.style.display = '';
+  popup = {};
+  assert.equal(press('v'), false);
+  popup = null;
+  contextMenus = [{getClientRects: () => [{}]}];
+  assert.equal(press('v'), false);
+  contextMenus = [closedContext];
+  assert.equal(press('c', {isContentEditable: true}), false);
   assert.equal(press('z'), true);
   assert.equal(press('z-shift'), true);
   bar.dataset.currentMenu = '';
+  assert.equal(press('v'), false);
   overlay.style.display = 'flex';
   assert.equal(press('2'), false);
   overlay.style.display = '';
@@ -137,7 +160,7 @@ test('menus leave native keys alone and admit only app history shortcuts', () =>
   assert.equal(press('z', shadowInput), false);
   assert.equal(press('2'), true);
   assert.equal(press('r'), true);
-  assert.deepEqual(calls, ['z', 'z-shift', '2', 'r']);
+  assert.deepEqual(calls, ['c', 'x', 'v', 'v-shift', 'z', 'z-shift', '2', 'r']);
 });
 
 test('Post Style provides one reset per row and hides controls for other support types', () => {
@@ -220,6 +243,16 @@ test('FDOT and Tampa geometry uses the post settings and shares the standard mou
   post.polePosition = 'TampaMonotubeSpanMitered';
   assert.match(render(), /data-radius="0"/);
   assert.equal(api.trussSettings({trussDepth: null}).depth, 4.35);
+  colors['--post-panel-center'] = '20rem';
+  for (const kind of ['FDOTMultiColumnTwo', 'FDOTMultiColumnThree']) {
+    post.polePosition = kind;
+    assert.match(render(), /y="18\.7".*?height="10\.4"/);
+    const layer = container.querySelector('.fdotSupport');
+    assert.equal(Number(layer.dataset.fdotArtworkTopRatio) * container.offsetHeight, 374);
+  }
+  post.polePosition = 'FDOTSpan';
+  render();
+  assert.equal(container.querySelector('.fdotSupport').dataset.fdotArtworkTopRatio, undefined);
   post.polePosition = 'Overhead';
   api.prepare(post, container, panels);
   assert.equal(container.style.paddingInline, '');
@@ -227,11 +260,133 @@ test('FDOT and Tampa geometry uses the post settings and shares the standard mou
   assert.equal(container.querySelector('.fdotSupport'), null);
 });
 
+test('rural post bounds exclude the empty SVG area and retain whichever artwork starts higher', () => {
+  const makeNode = (top, bottom, dataset = {}) => ({
+    dataset,
+    getBoundingClientRect: () => ({left: 20, right: 220, top, bottom, width: 200, height: bottom - top}),
+    closest: () => null,
+    classList: {contains: () => false},
+  });
+  // At half scale the column starts 187 pixels inside the SVG viewport.
+  const support = makeNode(0, 300, {fdotArtworkTopRatio: String(374 / 600)});
+  let face = makeNode(170, 220);
+  const post = {querySelectorAll: () => [support, face]};
+  const c = context({fixedPanelFaceSelector: '.fixed', isElementVisibleForExport: () => true});
+  vm.runInContext(declaration('public/js/main.js', 'getElementAndDescendantBounds') +
+    'this.bounds = getElementAndDescendantBounds;', c);
+
+  const signFirst = c.bounds(post, {includeSelf: false});
+  assert.equal(signFirst.top, 170);
+  assert.equal(signFirst.bottom, 300);
+  face = makeNode(205, 230);
+  assert.equal(c.bounds(post, {includeSelf: false}).top, 187);
+});
+
 test('undoing a preview scale does not add an export pixel to an integer dimension',()=>{
   const c=context({});
   vm.runInContext(declaration('public/js/main.js','roundExportExtent')+'this.round=roundExportExtent;',c);
   assert.equal(c.round(219.48837280273438 / (402.39532470703125 / 605)),330);
   assert.equal(c.round(330.125),331);
+});
+
+test('export keeps the live offset and width of a centered or right-aligned guide arrow row', () => {
+  const c = context({
+    window: { getComputedStyle: () => ({
+      borderLeftWidth: '2px', paddingLeft: '3px',
+      borderRightWidth: '2px', paddingRight: '3px',
+    }) },
+    isElementVisibleForExport: () => true,
+  });
+  vm.runInContext(declaration('public/js/main.js', 'freezeExportGuideArrowAlignment') +
+    'this.freeze = freezeExportGuideArrowAlignment;', c);
+
+  const parentElement = {getBoundingClientRect: () => ({left: 10, right: 110})};
+  const rows = [45, 75].map(left => ({
+    parentElement,
+    getBoundingClientRect: () => ({width: 30, left, right: left + 30}),
+  }));
+  const copies = rows.map(() => ({style: {}}));
+  c.freeze({querySelectorAll: () => rows}, {querySelectorAll: () => copies}, 0.5);
+  assert.deepEqual(copies.map(copy => copy.style), [
+    {boxSizing: 'border-box', width: '60px', marginLeft: '65px', marginRight: '65px'},
+    {boxSizing: 'border-box', width: '60px', marginLeft: '125px', marginRight: '5px'},
+  ]);
+});
+
+test('entire-post image trimming keeps faint pixels, interior gaps and full width', () => {
+  const width = 10000;
+  const height = 30;
+  const reads = [];
+  const painted = new Set([7, 13, 21]);
+  const source = { width, height, getContext: () => ({
+    getImageData: (_x, start, readWidth, count) => {
+      reads.push([start, count]);
+      const data = new Uint8ClampedArray(readWidth * count * 4);
+      for (let offset = 0; offset < count; offset++) {
+        if (painted.has(start + offset)) data[(offset + 1) * readWidth * 4 - 1] = 1;
+      }
+      return {data};
+    },
+  }) };
+  let cropArgs;
+  const cropped = {getContext: () => ({drawImage: (...args) => { cropArgs = args; }})};
+  const c = context({document: {createElement: () => cropped}});
+  vm.runInContext(declaration('public/js/main.js', 'trimTransparentExportRows') +
+    'this.trim = trimTransparentExportRows;', c);
+  assert.equal(c.trim(source), cropped);
+  assert.deepEqual(cropArgs, [source, 0, 7, width, 15, 0, 0, width, 15]);
+  assert.equal(cropped.width, width);
+  assert.equal(cropped.height, 15);
+  assert.ok(reads.every(([, count]) => count <= 6));
+  painted.clear();
+  assert.equal(c.trim(source), source);
+});
+
+test('wrapped tab drop targets are chosen from the row under the pointer', () => {
+  const c = context({});
+  vm.runInContext(declaration('public/js/form.js', 'getTabDropPosition') +
+    'this.getDrop = getTabDropPosition;', c);
+  const tabs = [[0, 0], [40, 0], [0, 20], [40, 20]].map(([left, top]) => ({
+    getBoundingClientRect: () => ({left, top, right: left + 35, bottom: top + 18, width: 35}),
+  }));
+  const drop = c.getDrop(tabs, 69, 31);
+  assert.equal(drop.index, 3);
+  assert.equal(drop.after, true);
+  assert.equal(c.getDrop(tabs, 14, 29).tab, tabs[2]);
+  assert.equal(c.getDrop(tabs, 42, 9).after, false);
+});
+
+test('stacked tabs reorder panels across the main panel and preserve the selected panel', () => {
+  const main = {name: 'main'};
+  const top = {name: 'top', stackedWithPrevious: true, stackedPanelPlacement: 'above'};
+  const bottom = {name: 'bottom', stackedWithPrevious: true};
+  const next = {name: 'next'};
+  const post = {panels: [main, top, bottom, next]};
+  let changes = 0;
+  const c = context({
+    post, clamp: (value, min, max) => Math.min(Math.max(value, min), max),
+    runWithUndo: action => { changes++; action(); },
+    redraw: () => {}, formHandler: {updateForm: () => {}},
+  });
+  const functions = ['isStackedPanelBottom', 'getStackedPanelTopIndex', 'getStackedPanelGroupIndices',
+    'isStackedPanelAboveMain', 'getStackedPanelVerticalOrder', 'moveStackedPanel'];
+  vm.runInContext('let currentlySelectedPanelIndex = 1;' +
+    functions.map(name => declaration('public/js/main.js', name)).join('\n') +
+    'this.move = moveStackedPanel; this.order = getStackedPanelVerticalOrder; ' +
+    'this.selected = () => currentlySelectedPanelIndex;', c);
+  c.move(0, 3);
+  c.move(1, 1);
+  assert.equal(changes, 0);
+  c.move(1, 3);
+  assert.deepEqual(post.panels, [main, bottom, top, next]);
+  assert.equal(c.selected(), 2);
+  assert.equal(top.stackedPanelPlacement, 'below');
+  c.move(2, 0);
+  assert.deepEqual(post.panels, [main, top, bottom, next]);
+  assert.deepEqual(Array.from(c.order()), [1, 0, 2]);
+  assert.equal(c.selected(), 1);
+  assert.equal(top.stackedPanelPlacement, 'above');
+  assert.equal(changes, 2);
 });
 
 test('missing panel spacing uses one while saved zero and custom spacing survive',()=>{
@@ -540,12 +695,27 @@ test('SEO output allows crawling and uses the same production URL in the canonic
   assert.match(html, /<meta name="robots" content="index, follow">/);
   assert.match(html, /<meta name="description" content="[^"]+">/);
   assert.ok(html.includes(`<link rel="canonical" href="${production}">`));
+  const bannerPath = 'img/other-symbols/Banner.png';
+  const bannerUrl = new URL(bannerPath, production).href;
+  assert.ok(read('README.md').includes(`![SignMaker Preview Thumbnail](public/${bannerPath})`));
+  assert.ok(html.includes(`<meta property="og:image" content="${bannerUrl}">`));
+  const pageMetadata = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(pageMetadata.url, production);
+  assert.equal(pageMetadata.primaryImageOfPage, bannerUrl);
+  const banner = fs.readFileSync(path.join(root, 'public', bannerPath));
+  assert.equal(banner.subarray(12, 16).toString(), 'IHDR');
+  assert.ok(html.includes(`<meta property="og:image:width" content="${banner.readUInt32BE(16)}">`));
+  assert.ok(html.includes(`<meta property="og:image:height" content="${banner.readUInt32BE(20)}">`));
   assert.deepEqual(read('public/robots.txt').trim().split(/\r?\n/).filter(Boolean), [
     'User-agent: *',
     'Allow: /',
     `Sitemap: ${production}sitemap.xml`,
   ]);
-  assert.deepEqual([...read('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]), [production]);
+  assert.deepEqual([...read('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]), [
+    production, `${production}help`,
+  ]);
+  assert.match(html, /<h1>SignMaker<\/h1>/);
+  assert.ok(read('public/help.html').includes(`<link rel="canonical" href="${production}help">`));
   assert.doesNotMatch(read('public/_headers'), /x-robots-tag/i);
   assert.ok(!read('wrangler.dev.jsonc').includes('"previews"'));
 });
@@ -811,14 +981,20 @@ test('desktop Subpanels shrinks around short editors and scrolls when the viewpo
 test('layout scheduling coalesces events and unchanged transforms cause no writes',()=>{
   const jobs=[],observed=[];let writes=0,transform='';
   const rect = {left:350, top:160, right:650, bottom:560};
+  let customCamera = false;
+  const canvasRect = {left:0, top:40, right:1000, bottom:800};
+  const visual = {scale:1, width:1000, height:800, offsetLeft:0, offsetTop:0, addEventListener(){}};
   const post = {
-    parentElement: {getBoundingClientRect: () => ({left:0, top:40, right:1000, bottom:800})},
+    parentElement: {
+      getBoundingClientRect: () => canvasRect,
+      hasAttribute: name => name === 'data-diagrammatic-camera' && customCamera,
+    },
     getBoundingClientRect: () => rect,
     addEventListener() {},
     style: {get transform(){return transform},set transform(value){writes++;transform=value;}},
   };
   const c = context({
-    window: {requestAnimationFrame: fn=>{jobs.push(fn);return jobs.length;},addEventListener(){}},
+    window: {visualViewport:visual, requestAnimationFrame: fn=>{jobs.push(fn);return jobs.length;},addEventListener(){}},
     document: {getElementById:()=>post,documentElement:{clientWidth:1000,clientHeight:800,dataset:{}},body:{},querySelector:()=>null,querySelectorAll:()=>[]},
     VmsPanel: {refreshPreviews(){}}, MutationObserver: class{observe(target,options){observed.push({target,options});}}, ResizeObserver: class{observe(){}},
     getMainVisualScale:()=>1, getVisibleSideMenuElements:()=>[], getPostPreviewBounds:()=>rect,
@@ -828,6 +1004,17 @@ test('layout scheduling coalesces events and unchanged transforms cause no write
   vm.runInContext(['fitPostPreview','updatePostViewportLayout','fitToolbarBelowSiteNavigation','schedulePostViewportLayoutUpdate','bindPostViewportLayoutWatcher'].map(name=>declaration('public/js/main.js',name)).join('\n')+'\nthis.check={updatePostViewportLayout,schedulePostViewportLayoutUpdate,bindPostViewportLayoutWatcher};',c);
   for(let n=0;n<100;n++)c.check.schedulePostViewportLayoutUpdate();assert.equal(jobs.length,1);jobs.shift()();
   c.check.updatePostViewportLayout();assert.equal(writes,1);
+  Object.assign(visual, {scale:3, width:1000/3, height:800/3, offsetLeft:100, offsetTop:200});
+  c.check.schedulePostViewportLayoutUpdate();jobs.shift()();
+  assert.equal(writes,1,'pinching and panning leave the fitted post transform alone');
+  Object.assign(visual, {scale:1, width:1000, height:800, offsetLeft:0, offsetTop:0});
+  customCamera = true;
+  canvasRect.left = 500;
+  c.check.schedulePostViewportLayoutUpdate();jobs.shift()();
+  assert.equal(writes,1,'ordinary fitting leaves the active diagrammatic camera alone');
+  customCamera = false;
+  c.check.schedulePostViewportLayoutUpdate();jobs.shift()();
+  assert.equal(writes,2,'ordinary fitting resumes when the camera is reset');
   c.check.bindPostViewportLayoutWatcher();assert.ok(observed.length);assert.ok(observed.every(record=>!record.options.subtree));
 });
 test('selection flash follows post movement and stops tracking after replacement or expiry', () => {
@@ -905,6 +1092,16 @@ test('type picker text measurements are cached and invalidate when fonts change'
   assert.equal(probes,1);assert.equal(measurements,3);const width=wrapper.style.getPropertyValue('--block-type-trigger-width');
   fontSize='20px';c.measure(wrapper,trigger,label);assert.equal(probes,2);assert.notEqual(wrapper.style.getPropertyValue('--block-type-trigger-width'),width);
   document.fonts.status='loading';c.measure(wrapper,trigger,label);c.measure(wrapper,trigger,label);assert.equal(probes,4);
+});
+test('CSS backgrounds and the JavaScript palette use the same dark Purple', () => {
+  const c = context();
+  vm.runInContext(read('public/js/lib.js'), c);
+  const palettePurple = vm.runInContext('lib.colors.Purple.toLowerCase()', c);
+  assert.equal(palettePurple, '#4b0082');
+  const manifest = JSON.parse(read('build-manifest.json'));
+  for (const css of [read('public/css/page.css'), read('public/' + manifest.deferredStyles)]) {
+    assert.equal(css.match(/--purple:\s*([^;}]+)/)[1].trim().toLowerCase(), palettePurple);
+  }
 });
 test('palette alias cache preserves named, RGB, hex and custom color behavior',()=>{
   const c=context({lib:{colors:{Green:'rgb(0, 95, 77)',Red:'rgb(255, 0, 0)',Blue:'#00437b'}}});
@@ -1054,6 +1251,7 @@ test('phone workspace starts without a desktop init call, follows emulated width
       this.style.removeProperty=key=>{delete this.style[key];this.properties.delete(key);};
     }
     setAttribute(key,value){this.attributes.set(key,String(value));}
+    hasAttribute(key){return this.attributes.has(key);}
     removeAttribute(key){this.attributes.delete(key);}
     toggleAttribute(key,value){value?this.setAttribute(key,''):this.removeAttribute(key);}
     matches(selector){
@@ -1118,6 +1316,7 @@ test('phone workspace starts without a desktop init call, follows emulated width
   const media={matches:false,addEventListener:(_,handler)=>resize=handler},frames=[],events=new Map(),observers=[];
   let mobileGestures;
   const window={SignMakerMobileGestures:{install:options=>{mobileGestures=options;return {cancel(){}};}},matchMedia:()=>media,innerWidth:1200,innerHeight:800,location:{search:''},requestAnimationFrame:fn=>{frames.push(fn);return frames.length;},
+    visualViewport:{width:1200,scale:1,addEventListener:(name,handler)=>events.set('visual-'+name,handler)},
     addEventListener:(name,handler)=>events.set(name,handler),dispatchEvent(){},scrollTo(){}};
   const c=context({document,window,app:application,URLSearchParams,Event,
     MutationObserver:class{constructor(callback){this.callback=callback;observers.push(this);}observe(target){this.target=target;}disconnect(){this.disconnected=true;}},
@@ -1132,6 +1331,12 @@ test('phone workspace starts without a desktop init call, follows emulated width
   flush();assert.equal(api.active,false);assert.equal(canvas.parentElement,body);assert.equal(modals.parentElement,form);
   assert.equal(document.getElementById('export').parentElement,bar);
   assert.equal(downloadPreview.parentElement,downloadDialog);
+  window.navigator={maxTouchPoints:5,userAgent:'iPad'};window.screen={width:1200};
+  Object.assign(window.visualViewport,{width:400,scale:3});
+  events.get('visual-resize')();flush();
+  assert.equal(api.active,false,'pinch zoom does not switch a wide touch device to the phone workspace');
+  window.navigator={maxTouchPoints:0,userAgent:'Desktop'};
+  Object.assign(window.visualViewport,{width:1200,scale:1});
   root.clientWidth=393;window.innerWidth=393;events.get('resize')();flush();
   assert.equal(api.active,false,'Desktop zoom and narrow windows never activate the phone workspace');
   assert.equal(document.getElementById('mobileWorkspace'),null,'Desktop leaves all editor controls in their original DOM positions');
@@ -1143,6 +1348,13 @@ test('phone workspace starts without a desktop init call, follows emulated width
   assert.equal(downloadPreview.parentElement,downloadContents);
   assert.ok(downloadContents.children.indexOf(downloadPreview)<downloadContents.children.indexOf(downloadActions),'The mobile export preview comes before the action buttons');
   assert.equal(document.getElementById('panel0').inert,false);assert.equal(document.getElementById('panel1').inert,true);
+  const fittedWidth=post.style.getPropertyValue('--mobile-post-width');
+  canvas.clientWidth=250;
+  Object.assign(window.visualViewport,{width:150,scale:2.6});
+  events.get('visual-resize')();flush();
+  assert.equal(post.style.getPropertyValue('--mobile-post-width'),fittedWidth,'pinching preserves the phone preview fit');
+  canvas.clientWidth=390;
+  Object.assign(window.visualViewport,{width:393,scale:1});
   for(const menu of ['subPanelConfig','exitTabConfig','guideArrowConfig','panelStyleConfig']){
     document.getElementById(menu).click();flush();
     assert.equal(document.getElementById('mobileEditor').hidden,false);assert.ok(document.getElementById('mobileEditorTitle').textContent);
@@ -1288,8 +1500,8 @@ test('panel constructor accepts corner names and Clear All retains the selected 
     formHandler:{updateForm(){}},redraw(){},saveAppState(){},redoStack:[]});
   vm.runInContext(read('public/js/Panel.js')+`
     class Post { constructor(){this.panels=[];} newPanel(){this.panels.push(new Panel({}));} }
-    let post,currentlySelectedPanelIndex;
-  `+declaration('public/js/main.js','clearAll')+`
+    let post,currentlySelectedPanelIndex,clearedWorkspaceSignature;
+  `+['singlePanelWorkspaceSignature','clearAll'].map(name=>declaration('public/js/main.js',name)).join('\n')+`
     this.check=corner=>{
       const constructed=new Panel({},'Green',[],corner).corner;
       post={panels:[{corner:corner==='Round'?'Sharp':'Round'},{corner}],showPost:false};
@@ -1307,17 +1519,119 @@ test('panel constructor accepts corner names and Clear All retains the selected 
   assert.equal(c.invalid(),'Sharp');
 });
 
-test('widened sign padding is independent of canvas scale',()=>{
-  for(const scale of [0.5,0.85,1,1.5]){
-    const child=width=>({offsetWidth:width,style:{},classList:{contains:name=>name==='subPanelDisplay'},getBoundingClientRect:()=>({width:width*scale})});
-    const children=[child(100),child(200)];
-    const holder={offsetWidth:400,clientWidth:400,children,classList:{add(){}},getBoundingClientRect:()=>({width:400*scale})};
-    const sign={...holder,offsetWidth:410,clientWidth:400};
-    const c=context({signElmt:sign,signHolderElmt:holder,hasGuideArrowThatCanWidenPanel:true,hasExitTabThatCanWidenPanel:false,exitTabAnchorsReady:false,
-      requestAnimationFrame(){},document:{},getComputedStyle:()=>({paddingLeft:'0',paddingRight:'0',columnGap:'10'})});
-    vm.runInContext(declaration('public/js/main.js','syncWidenedSubpanelFill')+'syncWidenedSubpanelFill();',c);
-    assert.equal(children[0].style.width,'145px','first subpanel at scale '+scale);
-    assert.equal(children[1].style.width,'245px','second subpanel at scale '+scale);
+test('widening a holder leaves individual widths alone and excludes side-arrow padding', () => {
+  const sign = new Element('sign');
+  const holder = new Element('signHolder');
+  const column = new Element('subPanelDisplay');
+  sign.append(holder); holder.append(column);
+  holder.clientWidth = 300;
+  sign.clientWidth = 370;
+  const c = context({
+    signElmt: sign, signHolderElmt: holder, exitTabAnchorsReady: false,
+    requestAnimationFrame() {}, document: {},
+    getComputedStyle: () => ({ paddingLeft: '70px', paddingRight: '0px' }),
+  });
+  vm.runInContext(declaration('public/js/main.js', 'syncWidenedSubpanelFill') +
+    'this.sync = syncWidenedSubpanelFill;', c);
+  c.sync();
+  assert.equal(holder.classList.contains('forceWidenedSubpanels'), false);
+  sign.clientWidth = 430;
+  c.sync();
+  assert.equal(holder.classList.contains('forceWidenedSubpanels'), true);
+  c.sync();
+  assert.equal(column.style.width, undefined);
+  assert.equal(column.style.minWidth, undefined);
+});
+
+test('standard arrow reserves follow the current intrinsic columns without feeding back a previous width', () => {
+  const sign = new Element('sign');
+  const holder = new Element('signHolder forceWidenedSubpanels');
+  const left = new Element('subPanelDisplay');
+  const right = new Element('subPanelDisplay');
+  const divider = new Element('subDivider');
+  sign.append(holder); holder.append(left, divider, right);
+  const reserved = () => holder.classList.contains('hasStandardGuideArrowWidthReserve');
+  const reserveWidth = () => holder.style.getPropertyValue('--standardGuideArrowMinWidth');
+  let leftWidth = 60;
+  Object.defineProperty(left, 'offsetWidth', { get: () => reserved() ? 250 : leftWidth });
+  right.offsetWidth = 80;
+  divider.offsetWidth = 0;
+  Object.defineProperty(holder, 'clientWidth', { get: () => reserved() ? parseFloat(reserveWidth()) : 170 });
+  const arrows = { offsetWidth: 240, scrollWidth: 240, querySelectorAll: () => [] };
+  const band = { clientWidth: 170, scrollWidth: 170 };
+  holder.style.removeProperty = name => holder.properties.delete(name);
+  const c = context({
+    signElmt: sign, signHolderElmt: holder, arrowContElmt: arrows, guideArrowsElmt: band,
+    warningDiamond: false, arrowMode: 'standard', guideArrow: 'Standard Arrow',
+    panel: { sign: { guideArrowLanes: 2 } }, watchingStandardGuideArrowWidth: false,
+    requestAnimationFrame() {}, document: {},
+    getComputedStyle: element => ({ display: element === divider ? 'none' : 'flex', columnGap: '10px' }),
+  });
+  vm.runInContext(declaration('public/js/main.js', 'syncStandardGuideArrowSubpanelWidth') +
+    'this.sync = syncStandardGuideArrowSubpanelWidth;', c);
+  c.sync();
+  assert.equal(reserveWidth(), '240px');
+  arrows.offsetWidth = arrows.scrollWidth = 200;
+  c.sync();
+  assert.equal(reserveWidth(), '200px', 'a smaller arrow does not inherit the previous reserve');
+  leftWidth = 125;
+  c.sync();
+  assert.equal(reserved(), false, 'late content metrics and the gap can consume the entire reserve');
+});
+
+test('horizontal row padding only commits the side that was edited', () => {
+  const left = { id: 'sdBlock_leftPaddingVal', value: '' };
+  const right = { id: 'sdBlock_rightPaddingVal', value: '0' };
+  const slider = { id: 'sdBlock_rightPadding', value: '1.7' };
+  const controls = new Map([left, right, slider].map(input => [input.id, input]));
+  const row = { leftPadding: 1.25, rightPadding: 2.8 };
+  const c = context({ document: { getElementById: id => controls.get(id) } });
+  vm.runInContext(['rowSidePaddingField', 'readRowSidePadding']
+    .map(name => declaration('public/js/form.js', name)).join('\n') + 'this.commit = readRowSidePadding;', c);
+  c.commit(row, { id: 'sdCtrlText_textContent', value: 'Control' }, false);
+  assert.deepEqual(row, { leftPadding: 1.25, rightPadding: 2.8 });
+  c.commit(row, left, false);
+  assert.equal(left.value, 1.25, 'an empty number field restores its last committed value');
+  c.commit(row, slider, true);
+  assert.equal(right.value, 1.7);
+  assert.deepEqual(row, { leftPadding: 1.25, rightPadding: 1.7 });
+  left.value = '0';
+  c.commit(row, left, false);
+  assert.deepEqual(row, { leftPadding: 0, rightPadding: 1.7 }, 'an explicit reset still works');
+});
+
+test('the exit-only band reserves the same number of layout pixels at different preview scales', () => {
+  let scale = 1;
+  const box = (width, children = []) => {
+    const element = new Element();
+    element.offsetWidth = element.scrollWidth = width;
+    element.children = children;
+    element.style.removeProperty = name => element.properties.delete(name);
+    element.getBoundingClientRect = () => ({ width: width * scale });
+    return element;
+  };
+  const sign = box(100);
+  const holder = box(96);
+  const band = box(120);
+  const arrowContainer = box(116);
+  const colored = box(116);
+  const sequence = box(116, [box(80), box(55)]);
+  colored.querySelector = () => sequence;
+  arrowContainer.querySelector = selector => selector === '.modernExitColoredLane' ? colored : null;
+  const c = context({
+    signElmt: sign, signHolderElmt: holder, signCont: box(100),
+    guideArrowsElmt: band, arrowContElmt: arrowContainer,
+    variant: 'boxed', splitPlainArrowDragging: false, spacing: 0,
+    requestAnimationFrame() {}, document: {}, syncWidenedSubpanelFill() {},
+    getComputedStyle: () => ({ columnGap: '10px', paddingLeft: '6px', paddingRight: '6px' }),
+  });
+  vm.runInContext(declaration('public/js/main.js', 'syncExitOnlyPanelWidth') +
+    'this.sync = syncExitOnlyPanelWidth;', c);
+  for (scale of [0.5, 0.8, 1, 1.5, 0.8]) {
+    c.sync();
+    assert.equal(colored.dataset.intrinsicWidth, '157');
+    assert.equal(holder.style.getPropertyValue('--standardGuideArrowMinWidth'), '169px');
+    assert.equal(sign.style.minWidth, '169px');
   }
 });
 
@@ -1462,7 +1776,72 @@ test('portable JSON retains editable data and reads legacy snapshots', () => {
   assert.deepEqual(codec.decode(JSON.stringify({post})).post, post);
   assert.deepEqual(codec.decode(JSON.stringify({panel:post.panels[0]})).post.panels, post.panels);
   assert.deepEqual(codec.decode(JSON.stringify(post.panels[0])).post.panels, post.panels);
+  assert.equal(codec.decode(codec.encode(post)).panelsOnly, false);
+  assert.equal(codec.decode(codec.encode(post, [], 'panels')).panelsOnly, true);
+  assert.equal(codec.decode(codec.encode({...post, showPost:true})).panelsOnly, true);
+  assert.equal(codec.decode(JSON.stringify(post)).panelsOnly, true);
+  assert.equal(codec.decode(JSON.stringify({panel:post.panels[0]})).panelsOnly, true);
 });
+
+test('sign imports append with undo history and preserve a cleared workspace exception', () => {
+  const codec = require('../public/js/SignDocument.js');
+  const c = context({
+    SignMakerSignDocument: codec,
+    Control: {prototype:{blockToClassElems:{}}},
+    formHandler: {},
+    reconstructPostFromSnapshot: structuredClone,
+    flushPendingLivePreview() {},
+    flushPendingHistoryRestore() {},
+    updateUndoButtons() {},
+    scheduleAppStateSave() {},
+  });
+  const names = ['singlePanelWorkspaceSignature', 'isClearedWorkspace', 'beginUndoableChange',
+    'endUndoableChange', 'pushUndoSnapshot', 'importSignJSON'];
+  vm.runInContext(`
+    let post, clearedWorkspaceSignature, currentHistorySnapshot, pendingBeforeSnapshot = null;
+    let undoStack = [], redoStack = [], activeTemplateEditor = false, isApplyingHistory = false;
+    const HISTORY_LIMIT = 100;
+    const serializeAppState = () => JSON.stringify({post});
+    const setPost = value => { post = value; };
+    const restoreAppState = value => { post = JSON.parse(value).post; };
+    ${names.map(name=>declaration('public/js/main.js',name)).join('\n')}
+    this.start = (value, cleared) => {
+      post = value;
+      clearedWorkspaceSignature = cleared ? singlePanelWorkspaceSignature() : null;
+      undoStack = ['older'];
+      redoStack = ['future'];
+    };
+    this.importJSON = importSignJSON;
+    this.state = () => ({post, undoStack, redoStack});
+  `, c);
+  const panel = {sign:{text:'Current'}};
+  const original = {showPost:false, panelSpacing:2, panels:[panel]};
+  const added = {sign:{text:'Imported'}, stackedWithPrevious:true, stackedPanelPlacement:'above'};
+  const stacked = {sign:{text:'Stacked'}, stackedWithPrevious:true};
+  const incoming = {showPost:true, panelSpacing:8, panels:[added, stacked]};
+
+  c.start(structuredClone(original), false);
+  c.importJSON(codec.encode(incoming));
+  const appended = c.state();
+  assert.equal(appended.post.panelSpacing, 2);
+  assert.equal(appended.post.showPost, false);
+  assert.deepEqual(appended.post.panels, [panel, {sign:added.sign, stackedWithPrevious:false}, stacked]);
+  assert.equal(appended.undoStack[0], 'older');
+  assert.deepEqual(JSON.parse(appended.undoStack[1]).post, original);
+  assert.equal(appended.redoStack[0], 'future');
+
+  c.start(structuredClone(original), true);
+  c.importJSON(codec.encode(incoming));
+  assert.deepEqual(c.state().post, incoming);
+  assert.equal(c.state().redoStack[0], 'future');
+
+  const replacement = {showPost:false, panelSpacing:5, panels:[{sign:{text:'Whole post'}}]};
+  c.start(structuredClone(original), false);
+  c.importJSON(codec.encode(replacement));
+  assert.deepEqual(c.state().post, replacement);
+  assert.equal(c.state().redoStack[0], 'future');
+});
+
 test('Copy JSON requests a file attachment and saves a JSON file when native file copying is unavailable', async () => {
   const codec=require('../public/js/SignDocument.js');
   const {Blob,File}=require('node:buffer');
@@ -2118,7 +2497,7 @@ test('adding a subpanel redraws the changed panel once without a second animatio
   const sign={subPanels:[{}],newSubPanel(){this.subPanels.push({});}};
   const c=context({runWithUndo:fn=>{undos++;return fn();},getCurrentPanel:()=>({sign}),currentlySelectedPanelIndex:2,
     currentlySelectedSubPanelIndex:0,currentlySelectedRowIndex:3,currentlySelectedBlockIndex:2,currentlySelectedAPLArrowIndex:1,
-    normalizeSelectionForCurrentPost(){},formHandler:{updateForm(){updates++;}},redraw:options=>draws.push(options),requestAnimationFrame:fn=>frames.push(fn)});
+    normalizeSelectionForCurrentPost(){},formHandler:{blockHighwayOnlyFeature:()=>false,updateForm(){updates++;}},redraw:options=>draws.push(options),requestAnimationFrame:fn=>frames.push(fn)});
   vm.runInContext(declaration('public/js/main.js','addSubPanel')+';this.add=addSubPanel;',c);c.add();
   assert.equal(sign.subPanels.length,2);assert.equal(c.currentlySelectedSubPanelIndex,1);
   assert.equal(c.currentlySelectedRowIndex,0);assert.equal(c.currentlySelectedBlockIndex,0);

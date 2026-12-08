@@ -240,6 +240,15 @@ nav#sMConfigBar #signMakerHelp {
   background: var(--hoverColor);
 }
 
+.toolbarHelpLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .toolbarHelpIcon {
   display: grid;
   place-items: center;
@@ -701,7 +710,7 @@ nav.sMModalBar {
   justify-content: left;
   align-items: center;
   height: max-content;
-  background-color: rgb(50, 75, 255, 1);
+  background-color: var(--ui-accent);
 }
 
 :root {
@@ -736,10 +745,11 @@ nav.sMModalBar *:not(.material-symbols-outlined, select, button, input) {
 
 nav.sMModalSubBar {
   padding: 0.2rem;
+  gap: 0.5rem;
 }
 
 :root[data-theme="dark"] div.sMModalTitle {
-  background-color: rgb(50, 50, 200, 1);
+  background-color: var(--ui-accent-dark);
 }
 
 div.sMModalTitle {
@@ -1044,7 +1054,7 @@ div.options a {
 :root[data-theme="dark"] .exitTabButton.active,
 :root[data-theme="dark"] .exitTabSelect.active,
 :root[data-theme="dark"] .exitTabNestedButton.active {
-  background-color: rgb(0, 0, 255);
+  background-color: var(--ui-accent);
 }
 
 :root[data-theme="dark"] .scrollMenu button:not(.active),
@@ -1113,7 +1123,7 @@ select {
 
 :root[data-theme="dark"] .listNavOptions input,
 :root[data-theme="dark"] .listNavOptions button {
-  background-color: rgb(40, 40, 255);
+  background-color: var(--ui-accent);
 }
 
 select.fontPreviewSelect {
@@ -2410,7 +2420,7 @@ label[for="sdBlock_bottomPadding"] {
 }
 
 .shieldLibrary>nav button.selected {
-  background-color: rgb(0, 0, 255, 0.7);
+  background-color: rgb(var(--ui-accent-rgb) / 0.7);
   color: white;
 }
 
@@ -2424,11 +2434,11 @@ label[for="sdBlock_bottomPadding"] {
 }
 
 .shieldLibrary>nav button.selected:hover {
-  background-color: rgb(0, 0, 255, 1) !important;
+  background-color: var(--ui-accent) !important;
 }
 
 .shieldLibrary>nav button:not(.selected):hover {
-  background-color: rgb(0, 0, 255, 0.125) !important;
+  background-color: rgb(var(--ui-accent-rgb) / 0.125) !important;
 }
 
 .shieldPicker {
@@ -2616,7 +2626,7 @@ label[for="sdBlock_bottomPadding"] {
 
 .shieldItemImg {
   height: 70px;
-  background: rgb(0, 0, 255, 0.8);
+  background: rgb(var(--ui-accent-rgb) / 0.8);
   padding: 0.25rem;
 }
 
@@ -2632,7 +2642,7 @@ label[for="sdBlock_bottomPadding"] {
 
 .shieldCategoryType.selected,
 .customShieldItem.selected {
-  background-color: rgb(0, 0, 255, 0.1);
+  background-color: rgb(var(--ui-accent-rgb) / 0.1);
 }
 
 .shieldCategoryType.selected .shieldItemName {
@@ -2645,7 +2655,7 @@ label[for="sdBlock_bottomPadding"] {
   justify-content: left;
   align-items: center;
   gap: 0.5rem;
-  background-color: rgb(0, 0, 255, 0.5);
+  background-color: rgb(var(--ui-accent-rgb) / 0.5);
   padding: 0.5rem;
   color: white;
   margin-left: -1rem;
@@ -2657,7 +2667,7 @@ label[for="sdBlock_bottomPadding"] {
 }
 
 .shieldCategoryHead:hover {
-  background-color: rgb(0, 0, 255, 0.75);
+  background-color: rgb(var(--ui-accent-rgb) / 0.75);
 }
 
 .shieldItemName {
@@ -2677,7 +2687,7 @@ label[for="sdBlock_bottomPadding"] {
 
 .shieldCategoryType:hover,
 .customShieldItem:hover {
-  background-color: rgb(0, 0, 255, 0.2) !important;
+  background-color: rgb(var(--ui-accent-rgb) / 0.2) !important;
 }
 
 #presetShieldSearch {
@@ -2697,7 +2707,7 @@ label[for="sdBlock_bottomPadding"] {
 
 .selectedShieldPreview {
   height: 164px;
-  background-color: var(--shieldBackColor, rgb(0, 0, 255, 0.8));
+  background-color: var(--shieldBackColor, rgb(var(--ui-accent-rgb) / 0.8));
   border-radius: var(--shieldBackRadius);
 }
 
@@ -3192,7 +3202,7 @@ dialog:not([open]) {
 
 .aplArrowDropZone.dragOver,
 .aplArrowListItem.dragOver {
-  outline: 2px solid #4da3ff;
+  outline: 2px solid var(--ui-focus);
 }
 
 .aplArrowListItem {
@@ -5046,10 +5056,6 @@ dialog:not([open]) {
   color: rgb(245, 248, 255);
 }
 
-:root[data-theme="dark"] #downloadResolution {
-  accent-color: var(--selectedColor);
-}
-
 :root[data-theme="dark"] #downloadPreview {
   background: transparent;
 }
@@ -6476,6 +6482,7 @@ label[for="sdShield_bannerFontSize"] {
 /* Keep the current closed-dropdown footprint in the subpanel editor */
 #sdCtrlText_fontFamily + .fontPicker .fontPickerTrigger,
 #sdAdvisory_fontFamily + .fontPicker .fontPickerTrigger,
+#sdElectronicSign_fontFamily + .fontPicker .fontPickerTrigger,
 #sdActionMessage_fontFamily + .fontPicker .fontPickerTrigger {
   min-width: 12rem;
 }
@@ -6535,6 +6542,7 @@ label[for="sdShield_bannerFontSize"] {
 /* closed buttons a bit narrower */
 #sdCtrlText_fontFamily + .fontPicker .fontPickerTrigger,
 #sdAdvisory_fontFamily + .fontPicker .fontPickerTrigger,
+#sdElectronicSign_fontFamily + .fontPicker .fontPickerTrigger,
 #sdActionMessage_fontFamily + .fontPicker .fontPickerTrigger {
   min-width: 10.75rem;
 }
@@ -7190,7 +7198,7 @@ dialog.assetSelectorDialog::backdrop {
 }
 
 #iconSelectorModal .iconPickerTabs button[aria-selected="true"] {
-  background: #2262b5;
+  background: var(--ui-accent);
   color: white;
   font-weight: 700;
 }
@@ -8667,15 +8675,26 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
 
 
 /* Stacked top/bottom panel controls in the Subpanels menu */
-.sMModalSubBar {
-  gap: 0.5rem;
+.sMModal.subPanelConfig .sMModalSubBar {
+  flex-wrap: wrap;
+}
+
+html:not([data-mobile-ui]) .subPanelSelectorNav {
+  min-width: 0;
+}
+
+html:not([data-mobile-ui]) #subPanelList {
+  flex-wrap: wrap;
+  overflow: visible;
 }
 
 .stackedPanelList {
   display: flex;
-  flex-direction: row;
+  flex: 1 1 22rem;
+  flex-wrap: wrap;
   align-items: stretch;
   gap: 0.35rem;
+  min-width: 0;
   margin-left: 0.35rem;
 }
 
@@ -8765,35 +8784,21 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
 }
 
 .stackedPanelOptionsDropdown {
-  position: absolute;
-  top: calc(100% + 0.25rem);
-  left: 0;
-  z-index: 50;
   display: flex;
+  flex: 1 1 100%;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.45rem;
-  width: max-content;
-  min-width: max-content;
-  max-width: none;
-  white-space: nowrap;
-  padding: 0;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.55rem;
   background: var(--hotbarColor);
   color: var(--textColor);
   box-shadow: 0 0.35rem 0.8rem rgba(0, 0, 0, 0.28);
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-0.25rem) scale(0.98);
-  max-height: 0;
-  transition: opacity 0.16s ease, transform 0.16s ease, max-height 0.16s ease, padding 0.16s ease;
 }
 
-.stackedPanelOptionsWrapper.open .stackedPanelOptionsDropdown {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0) scale(1);
-  max-height: 8rem;
-  padding: 0.55rem;
+.stackedPanelOptionsDropdown[hidden] {
+  display: none;
 }
 
 .stackedPanelOptionsRow,
@@ -8808,9 +8813,13 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
   line-height: 1;
 }
 
-.stackedPanelOptionsRow > span,
-.stackedPanelOptionsCheckboxRow > span {
+.stackedPanelOptionsRow > span {
   white-space: nowrap;
+}
+
+.stackedPanelOptionsCheckboxRow {
+  width: max-content;
+  max-width: 100%;
 }
 
 .stackedPanelSpacingInput {
@@ -8842,8 +8851,8 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
   cursor: grabbing;
 }
 
-.subPanelTabGroup.dropBefore::before,
-.subPanelTabGroup.dropAfter::after {
+:is(.subPanelTabGroup, .stackedPanelTabGroup).dropBefore::before,
+:is(.subPanelTabGroup, .stackedPanelTabGroup).dropAfter::after {
   content: "";
   position: absolute;
   top: 0.25rem;
@@ -8855,11 +8864,11 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
   z-index: 12;
 }
 
-.subPanelTabGroup.dropBefore::before {
+:is(.subPanelTabGroup, .stackedPanelTabGroup).dropBefore::before {
   left: -0.12rem;
 }
 
-.subPanelTabGroup.dropAfter::after {
+:is(.subPanelTabGroup, .stackedPanelTabGroup).dropAfter::after {
   right: -0.12rem;
 }
 
@@ -8867,15 +8876,13 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
   background: rgba(var(--baseColor), 0.14);
 }
 
-.stackedPanelOptionsDropdown {
-  z-index: 5000;
-  overflow: visible;
+.stackedPanelTabGroup[draggable="true"] .stackedPanelTabButton {
+  cursor: grab;
 }
 
-.stackedPanelOptionsWrapper.open .stackedPanelOptionsDropdown {
-  max-height: none;
+.stackedPanelTabGroup.dragging {
+  opacity: 0.55;
 }
-
 
 .stackedPanelTabGroup.additionalStackedPanelSlot {
   background: rgba(var(--baseColor), 0.22);
@@ -13973,6 +13980,11 @@ span.toolTip {
   line-height: 1 !important;
 }
 
+.textEditorBlock.sdAdvisory,
+.textEditorBlock.sdAdvisory :is(.textEditorBlockLabel, .sMBlockDeleteButton, .blockTypeInlinePickerTrigger, .shieldPickerTriggerCaret) {
+  color: #000 !important;
+}
+
 .textEditorBlock .blockTypeInlinePicker,
 .textEditorBlock .blockTypeInlinePickerTrigger {
   width: 1.12rem !important;
@@ -14017,15 +14029,15 @@ span.toolTip {
 /* Slider + value field for additional-panel spacing. */
 .stackedPanelOptionsRow {
   display: grid !important;
-  grid-template-columns: max-content 5.2rem 2.7rem !important;
+  grid-template-columns: max-content minmax(0, 5.2rem) 2.7rem !important;
+  max-width: 100%;
   align-items: center !important;
   column-gap: 0.42rem !important;
 }
 
 .stackedPanelSpacingSlider {
-  width: 5.2rem !important;
-  min-width: 5.2rem !important;
-  max-width: 5.2rem !important;
+  width: 100% !important;
+  min-width: 0 !important;
   margin: 0 !important;
 }
 
@@ -14061,18 +14073,7 @@ span.toolTip {
   min-height: 0 !important;
 }
 
-/* Let the additional-panel settings dropdown size to all of its contents. */
-.stackedPanelOptionsDropdown {
-  width: max-content !important;
-  min-width: max-content !important;
-  max-width: none !important;
-}
 
-.stackedPanelOptionsCheckboxRow {
-  width: max-content !important;
-  min-width: max-content !important;
-  max-width: none !important;
-}
 
 
 
@@ -14328,6 +14329,7 @@ html:not([data-mobile-ui]) .sMModal.subPanelConfig {
   height: auto !important;
   min-height: 0 !important;
   max-height: calc((var(--sm-editor-viewport-height) - 2rem) / var(--sm-app-zoom, 1)) !important;
+  overflow: auto !important;
 }
 
 html:not([data-mobile-ui]) .sMModal.subPanelConfig > :is(.sMModalBar, .sMModalSubBar) {
@@ -14430,8 +14432,8 @@ html:not([data-mobile-ui]) .sMModal.subPanelConfig > .sMModalContent {
   animation: none !important;
 }
 .smDropdownMenu .keyboardActive {
-  background: Highlight !important;
-  color: HighlightText !important;
+  background: var(--ui-accent) !important;
+  color: var(--ui-accent-text) !important;
 }
 
 /* Compact utility buttons on both horizontal toolbar layouts. */
@@ -14525,8 +14527,8 @@ html[data-mobile-ui] #mobileEditor .guideArrowConfig[data-current-menu="sMRounda
 .diagrammaticEditing > .diagrammaticPanelHandle,
 .diagrammaticEditing > .diagrammaticAssemblySelected > .diagrammaticSubpanelHandle {
   display:block !important; position:absolute; z-index:5; width:12px; height:12px;
-  min-width:0; min-height:0; margin:0; padding:0; border:1px solid #1475cc;
-  border-radius:2px; background:white; color:#1475cc; box-sizing:border-box;
+  min-width:0; min-height:0; margin:0; padding:0; border:1px solid var(--ui-accent);
+  border-radius:2px; background:white; color:var(--ui-accent); box-sizing:border-box;
   transform:translate(-50%,-50%) scale(var(--diagrammatic-handle-scale,1));
   touch-action:none; transition:none !important;
 }

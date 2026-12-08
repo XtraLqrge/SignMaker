@@ -23,7 +23,8 @@ window.SignMakerMobile = (() => {
     const mobileDevice = navigator.userAgentData?.mobile === true || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
       (touchScreen && window.matchMedia('(pointer: coarse)').matches);
     if (!mobileDevice) return false;
-    const widths = [window.innerWidth, document.documentElement.clientWidth, window.visualViewport?.width]
+    const visual = window.visualViewport;
+    const widths = [window.innerWidth, document.documentElement.clientWidth, visual?.scale > 1 ? undefined : visual?.width]
       .filter(value => Number.isFinite(value) && value > 0);
     return media.matches || (widths.length > 0 && Math.min(...widths) <= 900) || (touchScreen && window.screen.width <= 900);
 
@@ -251,8 +252,9 @@ window.SignMakerMobile = (() => {
     return node;
   };
   const fitPreview = panel => {
-    if (!panel || exporting) return;
+    if (!panel || exporting || window.visualViewport?.scale > 1) return;
     const post = document.getElementById('postContainer');
+    if (post.parentElement?.hasAttribute('data-diagrammatic-camera')) return;
     const rect = post.getBoundingClientRect();
     const bounds = getApp().getPostPreviewBounds(post, wholePost ? null : panel);
     const currentScale = parseFloat(post.style.getPropertyValue('--mobile-sign-scale')) || 1;

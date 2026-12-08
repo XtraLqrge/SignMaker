@@ -1469,6 +1469,15 @@ const ungroupSelectedBlockElement = () => {
     let historyFormFrame = null;
     let pendingPersistSnapshot = null;
     let historyPersistTimer = null;
+    let clearedWorkspaceSignature = null;
+
+    const singlePanelWorkspaceSignature = () =>
+      post?.panels?.length === 1
+        ? JSON.stringify(post, (key, value) => key === "layoutId" ? undefined : value)
+        : null;
+
+    const isClearedWorkspace = () => clearedWorkspaceSignature !== null &&
+      clearedWorkspaceSignature === singlePanelWorkspaceSignature();
 
     const getSelectionSnapshot = () => ({
       currentlySelectedPanelIndex,
@@ -1555,7 +1564,9 @@ const ungroupSelectedBlockElement = () => {
 
       const panel = post.panels[currentlySelectedPanelIndex];
 
-      if (panel?.sign?.subPanels?.length) {
+      if (panel?.warningDiamond && panel.sign?.subPanels?.length) {
+        currentlySelectedSubPanelIndex = 0;
+      } else if (panel?.sign?.subPanels?.length) {
         currentlySelectedSubPanelIndex = clamp(
           currentlySelectedSubPanelIndex,
           GLOBAL_TOP_SUBPANEL_INDEX,
@@ -1946,6 +1957,7 @@ const ungroupSelectedBlockElement = () => {
             post: activeTemplateEditor ? JSON.parse(activeTemplateEditor.workspaceData) : post,
             selection: activeTemplateEditor ? cloneTemplateValue(activeTemplateEditor.workspaceSelection) : getSelectionSnapshot(),
             templateEditor: createTemplateEditorSessionState(),
+            clearedWorkspace: !activeTemplateEditor && isClearedWorkspace(),
           },
           historyReplacer
         );
@@ -2453,6 +2465,7 @@ const ungroupSelectedBlockElement = () => {
         const previousPost = post;
         post = rebuiltPost;
         if (!skipUi) formHandler.persistPostAppearance(post, previousPost);
+        clearedWorkspaceSignature = parsed.clearedWorkspace === true ? singlePanelWorkspaceSignature() : null;
 
         const clampSelection = (value, min, max, fallback) => {
           if (typeof value !== "number" || Number.isNaN(value)) {
@@ -2658,7 +2671,7 @@ const ungroupSelectedBlockElement = () => {
       }
     };
 
-    const endUndoableChange = () => {
+    const endUndoableChange = ({ preserveRedo = false } = {}) => {
       if (activeTemplateEditor) { scheduleAppStateSave(); return; }
       if (isApplyingHistory) {
         pendingBeforeSnapshot = null;
@@ -2681,7 +2694,7 @@ const ungroupSelectedBlockElement = () => {
 
       if (afterSnapshot !== beforeSnapshot) {
         pushUndoSnapshot(beforeSnapshot, false);
-        redoStack.length = 0;
+        if (!preserveRedo) redoStack.length = 0;
         updateUndoButtons();
       }
 
@@ -2806,6 +2819,7 @@ const ungroupSelectedBlockElement = () => {
 
         formHandler.updateForm();
         redraw();
+        clearedWorkspaceSignature = singlePanelWorkspaceSignature();
         saveAppState();
       });
     };
@@ -4213,7 +4227,7 @@ const ungroupSelectedBlockElement = () => {
 
     for (const signElmt of signs) {
       window.SignMakerSpecialPanelLayout?.layoutVerticalFullBleedDividers(signElmt);
-      if (window.SignMakerSpecialPanelLayout?.renderWarningFace(signElmt, post, getResolvedCssColorValue)) continue;
+      if (window.SignMakerSpecialPanelLayout?.renderWarningFace(signElmt, post)) continue;
       applyPanelBorderGradient(signElmt);
       window.SignMakerDividerCorners?.refresh(signElmt);
     }
@@ -4459,6 +4473,7 @@ const ungroupSelectedBlockElement = () => {
       const parts = root.querySelectorAll(".signContainer, .sign, .vmsPanelDisplay, .panelOuterFace, .warningDiamondFace, .exitTab, .exitTabHolder, .guideArrows, .aplArrows, .post, .fdotSupport");
       const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
       for (const part of parts) {
+        if (part.matches(".warningDiamond > .signContainer > :not(.warningDiamondFace)")) continue;
         const rect = part.getBoundingClientRect();
         if (!rect.width || !rect.height) continue;
         const { visibility, opacity } = getComputedStyle(part);
@@ -4513,15 +4528,17 @@ const ungroupSelectedBlockElement = () => {
     };
 
     const updatePostViewportLayout = () => {
+      const visual = window.visualViewport;
+      // A pinch magnifies the existing layout. Fitting to the smaller visual viewport cancels that zoom.
+      if (visual?.scale > 1) return;
       if (window.SignMakerMobile?.active) {
         window.SignMakerMobile.schedule();
         return;
       }
       const container = document.getElementById("postContainer");
       const canvas = container?.parentElement;
-      if (!canvas) return;
+      if (!canvas || canvas.hasAttribute("data-diagrammatic-camera")) return;
       const canvasRect = canvas.getBoundingClientRect();
-      const visual = window.visualViewport;
       const left = visual?.offsetLeft || 0;
       const top = visual?.offsetTop || 0;
       const width = visual?.width || document.documentElement.clientWidth || window.innerWidth;
@@ -4843,6 +4860,7 @@ const ungroupSelectedBlockElement = () => {
       document.fonts?.ready?.then(refreshStartupLayout).catch(() => {});
 
         if (!restored) {
+          clearedWorkspaceSignature = singlePanelWorkspaceSignature();
           saveAppState();
         }
 
@@ -4988,15 +5006,17 @@ const ungroupSelectedBlockElement = () => {
     const deletePanel = function () {
       return runWithUndo(() => {
         post.deletePanel(currentlySelectedPanelIndex);
+        const cleared = post.panels.length === 0;
         if (currentlySelectedPanelIndex > 0) {
           currentlySelectedPanelIndex--;
         }
-        if (post.panels.length == 0) {
+        if (cleared) {
           post.newPanel();
           currentlySelectedPanelIndex = post.panels.length - 1;
         }
         formHandler.updateForm();
         redraw();
+        if (cleared) clearedWorkspaceSignature = singlePanelWorkspaceSignature();
       });
     };
     const deletePanelAt = function (panelIndex = currentlySelectedPanelIndex) {
@@ -5025,7 +5045,8 @@ const ungroupSelectedBlockElement = () => {
           delete post.panels[0].stackedPanelPlacement;
         }
 
-        if (!post.panels.length) {
+        const cleared = post.panels.length === 0;
+        if (cleared) {
           const replacementPanel = createFreshPanelFromDefaults({ clearGlobals: true });
           if (replacementPanel) {
             post.panels.push(replacementPanel);
@@ -5054,6 +5075,7 @@ const ungroupSelectedBlockElement = () => {
         normalizeSelectionForCurrentPost();
         formHandler.updateForm();
         redraw();
+        if (cleared) clearedWorkspaceSignature = singlePanelWorkspaceSignature();
       });
     };
 
@@ -5497,6 +5519,7 @@ const ungroupSelectedBlockElement = () => {
     };
 
     const addSubPanel = function () {
+      if (formHandler.blockHighwayOnlyFeature("Adding a subpanel")) return;
       return runWithUndo(() => {
         const sign = getCurrentPanel()?.sign;
 
@@ -5518,6 +5541,7 @@ const ungroupSelectedBlockElement = () => {
     };
 
     const removeSubPanel = function (subPanelIndex = currentlySelectedSubPanelIndex) {
+      if (formHandler.blockHighwayOnlyFeature("Removing a subpanel")) return;
       return runWithUndo(() => {
         const panel = getCurrentPanel();
         const sign = panel?.sign;
@@ -5583,6 +5607,7 @@ const ungroupSelectedBlockElement = () => {
 
   // Duplicate the current subpanel, set the editing to that subpanel, update the form, and redraw.
     const duplicateSubPanel = function () {
+      if (formHandler.blockHighwayOnlyFeature("Duplicating a subpanel")) return;
       return runWithUndo(() => {
         const sign = getCurrentPanel()?.sign;
 
@@ -5691,6 +5716,7 @@ const ungroupSelectedBlockElement = () => {
 
   // Set the current editing (SUB)panel based off paramter number, within the correct range (0 < # of panels - 1)
     const changeEditingSubPanel = function (subPanelNumber) {
+      if (Number(subPanelNumber) !== 0 && formHandler.blockHighwayOnlyFeature("Editing a subpanel")) return;
       resetGroupEditing();
       selectedGuideArrowPanelIndex = -1;
       selectedGuideArrowIndex = -1;
@@ -6021,6 +6047,37 @@ const ungroupSelectedBlockElement = () => {
       });
     };
 
+    const syncExitTabFaceWidth = (panelElmt) => {
+      const firstTab = panelElmt.querySelector(":scope > .exitTabContainer[data-panel-width-source]");
+      const face = panelElmt.querySelector(":scope > .signContainer");
+      if (!firstTab?.offsetWidth || !face) return;
+
+      // A full or wide tab can stretch with the face. Measure its own
+      // content so a previous face width cannot become its new minimum.
+      const stretched = firstTab.matches(".full, .wide");
+      const widthStyle = firstTab.style.width;
+      if (stretched) firstTab.style.width = "max-content";
+      const fullLeft = firstTab.querySelector(".exitTab.fullLeft:is(.edge, .full)");
+      const fullLeftWidth = fullLeft ? parseFloat(getComputedStyle(fullLeft).width) || 0 : 0;
+      const minimum = fullLeftWidth && !firstTab.classList.contains("hasNestedExitTabs")
+        ? fullLeftWidth
+        : Math.max(firstTab.clientWidth, fullLeftWidth);
+      if (stretched) firstTab.style.width = widthStyle;
+
+      // Leave the face free to grow when its text or images finish loading.
+      const value = `${minimum}px`;
+      if (face.style.getPropertyValue("--exitTabPanelMinWidth") !== value) {
+        face.style.setProperty("--exitTabPanelMinWidth", value);
+      }
+      const sign = face.querySelector(":scope > .sign");
+      if (sign) {
+        face.classList.toggle("exitTabCutsTopRight",
+          sign.classList.contains("exitTabCutsTopRight") ||
+          !!fullLeft?.classList.contains("fullLeftJoinsPanel") &&
+          Math.abs(fullLeft.offsetWidth - sign.offsetWidth) <= 1);
+      }
+    };
+
     const applyRenderedExitTabAnchors = (panelElmt, panel) => {
       if (!panelElmt.isConnected || panelElmt.dataset.exitTabDragActive === "true") return;
       const tabs = Array.from(panelElmt.querySelectorAll(".exitTabHolder > .exitTab.draggableExitTab"));
@@ -6158,18 +6215,20 @@ const ungroupSelectedBlockElement = () => {
 
     let exitTabAnchorObservers = [];
     const watchRenderedExitTabAnchors = (panelElmt, panel) => {
-      if (!panelElmt.querySelector(".exitTab.draggableExitTab")) return;
+      if (!panelElmt.querySelector(".exitTab.draggableExitTab, [data-panel-width-source]")) return;
       let frame = 0;
       const schedule = () => {
         if (frame || !panelElmt.isConnected) return;
         frame = requestAnimationFrame(() => {
           frame = 0;
+          if (!panelElmt.isConnected) return;
+          syncExitTabFaceWidth(panelElmt);
           applyRenderedExitTabAnchors(panelElmt, panel);
         });
       };
       if (typeof ResizeObserver === "function") {
         const observer = new ResizeObserver(schedule);
-        [panelElmt, ...panelElmt.querySelectorAll(".sign, .subPanelDisplay, .exitTab")]
+        [panelElmt, ...panelElmt.querySelectorAll(".sign, .subPanelDisplay, .exitTab, [data-panel-width-source]")]
           .forEach((element) => observer.observe(element));
         exitTabAnchorObservers.push(observer);
       }
@@ -6388,7 +6447,7 @@ const ungroupSelectedBlockElement = () => {
       const selectedPanel = getCurrentPanel();
       const subPanelCount = selectedPanel?.sign?.subPanels?.length || 0;
 
-      const requestedSubPanelIndex = Number(subPanelIndex);
+      const requestedSubPanelIndex = selectedPanel?.warningDiamond ? 0 : Number(subPanelIndex);
       if (
         requestedSubPanelIndex === GLOBAL_TOP_SUBPANEL_INDEX ||
         requestedSubPanelIndex === GLOBAL_BOTTOM_SUBPANEL_INDEX
@@ -6711,6 +6770,7 @@ const ungroupSelectedBlockElement = () => {
 
   // Create a new exit tab, update the form, and redraw.
     const newExitTab = function () {
+      if (formHandler.blockHighwayOnlyFeature("Adding an exit tab")) return;
       return runWithUndo(() => {
         const panel = getCurrentPanel();
         if (!panel) {
@@ -7248,7 +7308,7 @@ const ungroupSelectedBlockElement = () => {
     const defaultShieldSizeRaw = getSettingsDefaultValue(
       defaults,
       "settingsDefaultsShieldSize",
-      "3"
+      ShieldElement.prototype.defaultShieldSize
     );
 
     const defaultShieldSize = parseFloat(defaultShieldSizeRaw);
@@ -7288,15 +7348,21 @@ const ungroupSelectedBlockElement = () => {
     return applyStoredShieldDefaultsToBlock(row[currentlySelectedBlockIndex]);
   };
   
+    const getNewControlElemOptions = (type) =>
+      type === "ElectronicSignElement" && getCurrentPanel()?.isVms === true ? { glow: false } : {};
+
+    const addControlRow = (blockElems, index, type) =>
+      blockElems.addRow(index, type, { elementOptions: getNewControlElemOptions(type) });
+
     const newRow = (selectedBlock, evt) => {
       return runWithUndo(() => {
         const blockElems = getCurrentSubPanel().blockElements;
         const insertAbove = evt && evt.shiftKey;
         currentlySelectedBlockIndex = 0;
         if (insertAbove) {
-          blockElems.addRow(currentlySelectedRowIndex, selectedBlock);
+          addControlRow(blockElems, currentlySelectedRowIndex, selectedBlock);
         } else {
-          blockElems.addRow(++currentlySelectedRowIndex, selectedBlock);
+          addControlRow(blockElems, ++currentlySelectedRowIndex, selectedBlock);
         }
         applyStoredShieldDefaultsToCurrentBlock();
         formHandler.updateForm();
@@ -7529,6 +7595,31 @@ const ungroupSelectedBlockElement = () => {
     };
 
 
+    const moveStackedPanel = (panelIndex, dropSlot) => {
+      const mainIndex = getStackedPanelTopIndex(currentlySelectedPanelIndex);
+      const order = getStackedPanelVerticalOrder(mainIndex);
+      const startSlot = order.indexOf(panelIndex);
+      if (panelIndex === mainIndex || startSlot < 0 || !Number.isInteger(dropSlot) ||
+          dropSlot < 0 || dropSlot > order.length || dropSlot === startSlot || dropSlot === startSlot + 1) {
+        return;
+      }
+
+      runWithUndo(() => {
+        const selected = post.panels[currentlySelectedPanelIndex];
+        const [movingIndex] = order.splice(startSlot, 1);
+        const newSlot = dropSlot > startSlot ? dropSlot - 1 : dropSlot;
+        order.splice(newSlot, 0, movingIndex);
+        const moving = post.panels[movingIndex];
+        moving.stackedPanelPlacement = newSlot < order.indexOf(mainIndex) ? "above" : "below";
+
+        const additional = order.filter(index => index !== mainIndex).map(index => post.panels[index]);
+        post.panels.splice(mainIndex + 1, additional.length, ...additional);
+        currentlySelectedPanelIndex = post.panels.indexOf(selected);
+        redraw();
+        formHandler.updateForm();
+      });
+    };
+
     const setStackedPanelSpacing = (value, options = {}) => {
       return runWithUndo(() => {
         if (!post || !Array.isArray(post.panels) || post.panels.length === 0) {
@@ -7545,7 +7636,6 @@ const ungroupSelectedBlockElement = () => {
         topPanel.stackedPanelSpacing = normalizeStackedPanelSpacing(value);
 
         redraw();
-        formHandler.updateForm();
       }, options);
     };
 
@@ -7565,11 +7655,11 @@ const ungroupSelectedBlockElement = () => {
         topPanel.stackedPanelMatchWidth = matchWidth === true;
 
         redraw();
-        formHandler.updateForm();
       });
     };
 
     const createSubPanelRightOfSelected = () => {
+      if (formHandler.blockHighwayOnlyFeature("Adding a subpanel")) return;
       return runWithUndo(() => {
         const sign = getCurrentPanel()?.sign;
 
@@ -7609,6 +7699,7 @@ const ungroupSelectedBlockElement = () => {
     };
 
     const createSubPanelLeftOfSelected = () => {
+      if (formHandler.blockHighwayOnlyFeature("Adding a subpanel")) return;
       return runWithUndo(() => {
         const sign = getCurrentPanel()?.sign;
 
@@ -7658,7 +7749,7 @@ const ungroupSelectedBlockElement = () => {
         }
 
         const insertIndex = currentlySelectedRowIndex + 1;
-        blockElems.addRow(insertIndex, selectedElem);
+        addControlRow(blockElems, insertIndex, selectedElem);
         currentlySelectedRowIndex = insertIndex;
         currentlySelectedBlockIndex = 0;
         applyStoredShieldDefaultsToCurrentBlock();
@@ -7678,7 +7769,7 @@ const ungroupSelectedBlockElement = () => {
         }
 
         const insertIndex = currentlySelectedRowIndex;
-        blockElems.addRow(insertIndex, selectedElem);
+        addControlRow(blockElems, insertIndex, selectedElem);
         currentlySelectedRowIndex = insertIndex;
         currentlySelectedBlockIndex = 0;
         applyStoredShieldDefaultsToCurrentBlock();
@@ -7859,7 +7950,7 @@ const ungroupSelectedBlockElement = () => {
           currentlySelectedRowIndex = Number.isInteger(evt.newRowIndex)
             ? Math.max(0, Math.min(blockElems.rows.length, evt.newRowIndex))
             : blockElems.rows.length;
-          blockElems.addRow(currentlySelectedRowIndex, selectedElem);
+          addControlRow(blockElems, currentlySelectedRowIndex, selectedElem);
           currentlySelectedBlockIndex = 0;
           applyStoredShieldDefaultsToCurrentBlock();
           formHandler.updateForm();
@@ -7874,7 +7965,7 @@ const ungroupSelectedBlockElement = () => {
 
         blockElems.addElement(
           Control.prototype.blockToClassElems[selectedElem],
-          {},
+          getNewControlElemOptions(selectedElem),
           currentlySelectedRowIndex,
           insertIndex
         );
@@ -7891,14 +7982,14 @@ const ungroupSelectedBlockElement = () => {
     const isTextControlBlock = (blockElement) =>
       typeof TextElement !== "undefined" && blockElement instanceof TextElement;
 
-    const createReplacementControlElem = (nextElemType, previousBlock) => {
+    const createReplacementControlElem = (nextElemType) => {
       const Constructor = Control.prototype.blockToClassElems[nextElemType];
 
       if (typeof Constructor !== "function") {
         return null;
       }
 
-      const nextBlock = new Constructor();
+      const nextBlock = new Constructor(getNewControlElemOptions(nextElemType));
 
       const nextIsShield =
         typeof ShieldElement !== "undefined" && nextBlock instanceof ShieldElement;
@@ -7964,10 +8055,7 @@ const ungroupSelectedBlockElement = () => {
           return;
         }
 
-        const nextBlock = createReplacementControlElem(
-          nextElemType,
-          previousBlock
-        );
+        const nextBlock = createReplacementControlElem(nextElemType);
 
         if (!nextBlock) {
           return;
@@ -8043,6 +8131,7 @@ const ungroupSelectedBlockElement = () => {
           const elem = new ElemClass(elemType === "GroupedBlockElement" ? { ...data, blockElements: new Control() } : data);
           Object.assign(elem, data);
           if (elem instanceof ElectronicSignElement) elem.realisticLED = data.realisticLED === true;
+          if (typeof elem.fontFamily === "string") elem.fontFamily = normalizeTextFontFamilyName(elem.fontFamily);
           if (elemType === "GroupedBlockElement") elem.blockElements = Control.fromData(data.blockElements);
           delete elem._elementType;
           delete elem.__undoType;
@@ -9236,6 +9325,7 @@ const ungroupSelectedBlockElement = () => {
             }
 
             const nextMode = normalizeArrowMode(mode);
+            if (["apl", "roundabout"].includes(nextMode) && formHandler.blockHighwayOnlyFeature("This arrow type")) return;
             sign.arrowMode = nextMode;
             if (nextMode === "roundabout") window.SignMakerRoundabout.ensureSubpanels(sign);
             if (nextMode === "diagrammatic") window.SignMakerDiagrammatics.ensureStarter(sign);
@@ -10462,24 +10552,55 @@ const ungroupSelectedBlockElement = () => {
     return imageExportLibraryPromise;
   };
 
-  const createImageBackedSvgDataUrl = async (
-    exportElement,
-    exportOptions,
-    width,
-    height,
-    isPreview = false,
-    signDocumentJSON = null
-  ) => {
-    const pixelRatio = getExportPixelRatio(width, height, isPreview);
-    const svgWidth = Math.max(1, Math.ceil(width * pixelRatio));
-    const svgHeight = Math.max(1, Math.ceil(height * pixelRatio));
-    const htmlToImage = await loadImageExportLibrary();
-    const pngDataUrl = await htmlToImage.toPng(exportElement, {
-      ...exportOptions,
-      pixelRatio,
-      skipAutoScale: true,
-    });
+  const trimTransparentExportRows = (canvas) => {
+    const { width, height } = canvas;
+    const context = canvas.getContext("2d");
+    const rowsPerRead = Math.max(1, Math.floor(65536 / width));
+    const findPaintedRow = (step) => {
+      let row = step === 1 ? 0 : height - 1;
+      while (row >= 0 && row < height) {
+        const count = Math.min(rowsPerRead, step === 1 ? height - row : row + 1);
+        const start = step === 1 ? row : row - count + 1;
+        const { data } = context.getImageData(0, start, width, count);
+        const stride = width * 4;
+        for (let offset = step === 1 ? 0 : count - 1; offset >= 0 && offset < count; offset += step) {
+          const end = (offset + 1) * stride;
+          for (let alpha = offset * stride + 3; alpha < end; alpha += 4) {
+            if (data[alpha] !== 0) return start + offset;
+          }
+        }
+        row += step * count;
+      }
+      return -1;
+    };
+    const top = findPaintedRow(1);
+    if (top < 0) return canvas;
+    const bottom = findPaintedRow(-1);
+    if (top === 0 && bottom === height - 1) return canvas;
 
+    const cropped = document.createElement("canvas");
+    cropped.width = width;
+    cropped.height = bottom - top + 1;
+    cropped.getContext("2d").drawImage(canvas, 0, top, width, cropped.height, 0, 0, width, cropped.height);
+    return cropped;
+  };
+
+  const renderExportImage = async (exportElement, exportOptions, trimRows) => {
+    const pixelRatio = getExportPixelRatio();
+    const options = { ...exportOptions, pixelRatio, skipAutoScale: true };
+    const htmlToImage = await loadImageExportLibrary();
+    if (trimRows) {
+      const canvas = trimTransparentExportRows(await htmlToImage.toCanvas(exportElement, options));
+      return { pngDataUrl: canvas.toDataURL(), width: canvas.width, height: canvas.height };
+    }
+    return {
+      pngDataUrl: await htmlToImage.toPng(exportElement, options),
+      width: Math.max(1, Math.ceil(options.width * pixelRatio)),
+      height: Math.max(1, Math.ceil(options.height * pixelRatio)),
+    };
+  };
+
+  const createImageBackedSvgDataUrl = ({ pngDataUrl, width: svgWidth, height: svgHeight }, signDocumentJSON) => {
     const svgText = [
       `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}">`,
       signDocumentJSON ? SignMakerSignDocument.svgMetadata(signDocumentJSON) : "",
@@ -11215,7 +11336,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
     return rect.width > 0 && rect.height > 0;
   };
 
-  const fixedPanelFaceSelector = ".signContainer:is(.panelFixedWidth, .panelFixedHeight)";
+  const fixedPanelFaceSelector = ".signContainer:is(.panelFixedWidth, .panelFixedHeight), .warningDiamond > .signContainer";
 
   const getElementAndDescendantBounds = (
     element,
@@ -11223,7 +11344,8 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
   ) => {
     const rects = [];
     const addRect = (node, { force = false } = {}) => {
-      if (node?.id === "alignmentGuides") return;
+      if (node.closest("#alignmentGuides, .panelHiddenFromPost")) return;
+      if (node.id === "panelContainer" && !force) return;
       // The diagrammatic face and VMS housing bound their clipped contents.
       // Their descendants, including diagrammatic editor handles, cannot
       // extend the crop beyond the visible face.
@@ -11248,7 +11370,16 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       }
 
       const rect = node.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const artworkTop = Number(node.dataset?.fdotArtworkTopRatio);
+      if (artworkTop > 0 && artworkTop < 1) {
+        rects.push({
+          left: rect.left,
+          top: rect.top + rect.height * artworkTop,
+          right: rect.right,
+          bottom: rect.bottom,
+        });
+      } else {
         rects.push(rect);
       }
     };
@@ -11410,6 +11541,26 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
   // Undoing the preview scale can add a tiny fraction to a whole-pixel edge.
   const roundExportExtent = (size) => Math.ceil(size - 0.0001);
 
+  const freezeExportGuideArrowAlignment = (source, clone, layoutScale) => {
+    const selector = ".guideArrows:not(.exit_only, .half_exit, .split_exit) .arrowContainer";
+    const rows = clone.querySelectorAll(selector);
+    source.querySelectorAll(selector).forEach((row, index) => {
+      const copy = rows[index];
+      if (!copy || !isElementVisibleForExport(row)) return;
+      const { width, left, right } = row.getBoundingClientRect();
+      const parent = row.parentElement;
+      const bounds = parent.getBoundingClientRect();
+      const style = window.getComputedStyle(parent);
+      const inset = (border, padding) => (parseFloat(border) || 0) + (parseFloat(padding) || 0);
+      const marginLeft = (left - bounds.left) / layoutScale - inset(style.borderLeftWidth, style.paddingLeft);
+      const marginRight = (bounds.right - right) / layoutScale - inset(style.borderRightWidth, style.paddingRight);
+      copy.style.boxSizing = "border-box";
+      copy.style.width = width / layoutScale + "px";
+      copy.style.marginLeft = marginLeft + "px";
+      copy.style.marginRight = marginRight + "px";
+    });
+  };
+
   const createFullPostStaticExportClone = (element) => {
     if (!element || element.id !== "postContainer" || !element.isConnected) {
       return null;
@@ -11466,6 +11617,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
 
     const clone = element.cloneNode(true);
     window.SignMakerBannerExport.freeze(element, clone, layoutScale, getExportPixelRatio());
+    freezeExportGuideArrowAlignment(element, clone, layoutScale);
     clone.classList.remove("showBlockBoundingBoxes");
     clone.querySelectorAll(".diagrammaticEditing").forEach(node=>node.classList.remove("diagrammaticEditing"));
     clone.querySelectorAll("#alignmentGuides, .diagrammaticLiveLayer, .diagrammaticPanelHandle, .diagrammaticSubpanelHandle").forEach(guide=>guide.remove());
@@ -11643,6 +11795,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       const clone = sourceElement.cloneNode(true);
       freezeStaticCloneLayoutMetrics(sourceElement, clone);
       window.SignMakerBannerExport.freeze(sourceElement, clone, layoutScale, getExportPixelRatio());
+      freezeExportGuideArrowAlignment(sourceElement, clone, layoutScale);
       clone.querySelectorAll('.diagrammaticLiveLayer, .diagrammaticPanelHandle, .diagrammaticSubpanelHandle').forEach(node=>node.remove());
       clone.querySelectorAll('.diagrammaticEditing').forEach(node=>node.classList.remove('diagrammaticEditing'));
 
@@ -11888,38 +12041,13 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           },
         };
 
-        if (isSVG) {
-          const svgDataUrl = await createImageBackedSvgDataUrl(
-            exportElement,
-            exportOptions,
-            width,
-            height,
-            isPreview,
-            signDocumentJSON
-          );
+        const image = await renderExportImage(exportElement, exportOptions, !selectedPanelIndexSet);
+        const dataUrl = isSVG
+          ? createImageBackedSvgDataUrl(image, signDocumentJSON)
+          : image.pngDataUrl;
 
-          if (isPreview) {
-            return svgDataUrl;
-          }
-
-          downloadFile(svgDataUrl, ".svg");
-          return true;
-        }
-
-        const pngExportScale = getExportPixelRatio(width, height, isPreview);
-
-        const htmlToImage = await loadImageExportLibrary();
-        const pngDataUrl = await htmlToImage.toPng(exportElement, {
-          ...exportOptions,
-          pixelRatio: pngExportScale,
-          skipAutoScale: true,
-        });
-
-        if (isPreview) {
-          return pngDataUrl;
-        }
-
-        downloadFile(pngDataUrl, ".png");
+        if (isPreview) return dataUrl;
+        downloadFile(dataUrl, isSVG ? ".svg" : ".png");
         return true;
       }, selectedPanelIndexSet, { includeSignDocument: isSVG });
     } catch (error) {
@@ -12053,8 +12181,9 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       if (selected) {
         const indices = new Set(getExportablePanelGroups().filter(group => selected.has(group.topIndex)).flatMap(group => group.indices));
         snapshot.panels = snapshot.panels.filter((panel, index) => indices.has(index));
+        snapshot.showPost = true;
       }
-      return SignMakerSignDocument.encode(snapshot, formHandler.exportSignAssets(snapshot));
+      return SignMakerSignDocument.encode(snapshot, formHandler.exportSignAssets(snapshot), selected ? "panels" : "post");
     };
 
     const downloadJSONSign = function () {
@@ -12118,15 +12247,42 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       // Reconstruct before touching the current canvas. Constructors and existing
       // migrations fill defaults for fields absent from older saved files.
       let rebuilt = reconstructPostFromSnapshot(documentData.post);
-      formHandler.importSignAssets(documentData.customShields, documentData.post);
-      rebuilt = reconstructPostFromSnapshot(documentData.post);
+      if (documentData.customShields.length) {
+        formHandler.importSignAssets(documentData.customShields, documentData.post);
+        rebuilt = reconstructPostFromSnapshot(documentData.post);
+      }
       flushPendingLivePreview();
-      endUndoableChange();
-      const previous = serializeAppState();
+      endUndoableChange({ preserveRedo: true });
       beginUndoableChange();
-      try { setPost(rebuilt); }
-      catch (error) { restoreAppState(previous); throw error; }
-      finally { endUndoableChange(); }
+      const previous = pendingBeforeSnapshot;
+      const append = documentData.panelsOnly && !isClearedWorkspace();
+      try {
+        if (append) {
+          const firstImportedIndex = post.panels.length;
+          // The first imported panel starts a new group while subsequent
+          // panels can remain stacked with others from the same file.
+          rebuilt.panels[0].stackedWithPrevious = false;
+          delete rebuilt.panels[0].stackedPanelPlacement;
+          post.panels = post.panels.concat(rebuilt.panels);
+          setPost(post, {
+            currentlySelectedPanelIndex: firstImportedIndex,
+            currentlySelectedSubPanelIndex: 0,
+            currentlySelectedExitTabIndex: 0,
+            currentlySelectedNestedExitTabIndex: -1,
+            currentlySelectedRowIndex: 0,
+            currentlySelectedBlockIndex: 0,
+            currentlySelectedAPLArrowIndex: 0,
+          });
+        } else {
+          setPost(rebuilt);
+        }
+      } catch (error) {
+        pendingBeforeSnapshot = null;
+        restoreAppState(previous);
+        scheduleAppStateSave(previous);
+        throw error;
+      }
+      endUndoableChange({ preserveRedo: true });
       return true;
     };
 
@@ -12708,6 +12864,13 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
             continue;
           }
           const panel = post.panels[index];
+          const warningDiamond = panel.warningDiamond === true;
+          const renderedExitTabs = warningDiamond ? [] : panel.exitTabs;
+          const sign = panel.sign;
+          const savedArrowMode = normalizeArrowMode(sign.arrowMode);
+          const arrowMode = warningDiamond && savedArrowMode !== "diagrammatic" ? "standard" : savedArrowMode;
+          const guideArrow = warningDiamond && (savedArrowMode !== "standard" || sign.guideArrow !== "Standard Arrow")
+            ? "None" : sign.guideArrow;
           ensureExitTabLayoutIds(panel);
 
           normalizeExitTabAplEdgeAvailabilityForPanel(panel);
@@ -12729,7 +12892,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
             panelElmt.classList.add("hasSubpanelGap");
             panelElmt.style.setProperty("--subpanel-gap", `${subpanelGap}rem`);
           }
-          panelElmt.classList.toggle("warningDiamond", panel.warningDiamond === true);
+          panelElmt.classList.toggle("warningDiamond", warningDiamond);
           const panelBorderThickness = Panel.getBorderThickness(panel);
           panelElmt.classList.toggle("panelBorderHidden", panelBorderThickness === 0);
           panelElmt.style.setProperty("--panelBorderWidth", `${panelBorderThickness}rem`);
@@ -12743,7 +12906,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           panelElmt.classList.toggle("hasPanelOuterBorder", panel.outerBorder === true);
           const outerBorderWidth = Panel.getOuterBorderThickness(panel);
           panelElmt.style.setProperty("--panelOuterBorderWidth", `${panel.outerBorder === true ? outerBorderWidth : 0}rem`);
-          VmsPanel.configure(panelElmt, panel);
+          if (!warningDiamond) VmsPanel.configure(panelElmt, panel);
           applyCustomPanelColorVars(panelElmt, panel.color);
           if (isPanelConfiguredHidden(index)) {
             panelElmt.classList.add("panelHiddenFromPost");
@@ -12880,7 +13043,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           const caStyleExitTabs = [];
           let firstExitTab = null;
           for (
-               let exitTabIndex = panel.exitTabs.length - 1;
+               let exitTabIndex = renderedExitTabs.length - 1;
                exitTabIndex > -1;
                exitTabIndex--
                ) {
@@ -14285,8 +14448,8 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
               LineEditor(controlTextArray[controlTextArray.length - 1]);
           }
           
-          const visibleExitTabsForSignShape = Array.isArray(panel.exitTabs)
-            ? panel.exitTabs.filter(
+          const visibleExitTabsForSignShape = Array.isArray(renderedExitTabs)
+            ? renderedExitTabs.filter(
                 (exitTab) =>
                   exitTab &&
                   exitTab.variant !== "Quebec Exit Marker" &&
@@ -14295,7 +14458,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
               )
             : [];
           const signShapeExitTab = visibleExitTabsForSignShape[0] ||
-            panel.exitTabs?.find(tab => tab.variant !== "California" && tab.caStyle !== true && tab.variant !== "Quebec Exit Marker") || {};
+            renderedExitTabs?.find(tab => tab.variant !== "California" && tab.caStyle !== true && tab.variant !== "Quebec Exit Marker") || {};
           const getExitTabWidthClassForSignShape = (exitTab = {}) => {
               if (isAplEdgeExitTabWidth(exitTab.width)) {
                   return "edge aplEdge";
@@ -14341,8 +14504,8 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           
           const signCont = document.createElement("div");
           signCont.className = `signContainer ${signShapeWidthClass}`;
-          const fixedWidth = Panel.fixedDimension(panel.fixedWidthRem);
-          const fixedHeight = Panel.fixedDimension(panel.fixedHeightRem);
+          const fixedWidth = warningDiamond ? null : Panel.fixedDimension(panel.fixedWidthRem);
+          const fixedHeight = warningDiamond ? null : Panel.fixedDimension(panel.fixedHeightRem);
           if (fixedWidth !== null) {
             signCont.classList.add("panelFixedWidth");
             signCont.style.setProperty("--panelFixedWidth", fixedWidth + "rem");
@@ -14399,8 +14562,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
               selectRenderedPanelArea
             });
 
-          const sign = panel.sign;
-          const qcMarker = QuebecExitMarker.find(panel.exitTabs);
+          const qcMarker = QuebecExitMarker.find(renderedExitTabs);
           const qcMarkerEnabled = !!qcMarker;
           const makeQuebecMarker = side => QuebecExitMarker.create(qcMarker.tab, side, marker => {
             if (document.querySelector(".exitTabConfig.defaultConfigMode")) {
@@ -14414,7 +14576,6 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
             QuebecExitMarker.appendFooter(signElmt, makeQuebecMarker(side), side);
           };
 
-          const arrowMode = normalizeArrowMode(sign.arrowMode);
           if (qcMarkerEnabled && arrowMode === "diagrammatic") {
             const side = QuebecExitMarker.side(qcMarker.tab, "Center");
             const footer = QuebecExitMarker.appendFooter(signCont, makeQuebecMarker(side), side);
@@ -14441,14 +14602,14 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           signHolderElmt.className = `signHolder`;
           signElmt.appendChild(signHolderElmt);
 
-          const hasGuideArrowThatCanWidenPanel =
-            panel.sign.arrowMode === "apl"
+          const hasGuideArrowThatCanWidenPanel = !warningDiamond && (
+            arrowMode === "apl"
               ? Array.isArray(panel.sign.aplArrows) && panel.sign.aplArrows.length > 0
-              : String(panel.sign.guideArrow || "None") !== "None";
+              : String(guideArrow || "None") !== "None");
 
           const hasExitTabThatCanWidenPanel =
-            Array.isArray(panel.exitTabs) &&
-            panel.exitTabs.some((tab) => tab.variant !== "Quebec Exit Marker" && !isEmptyDefaultExitTab(tab));
+            Array.isArray(renderedExitTabs) &&
+            renderedExitTabs.some((tab) => tab.variant !== "Quebec Exit Marker" && !isEmptyDefaultExitTab(tab));
 
           if (hasGuideArrowThatCanWidenPanel || hasExitTabThatCanWidenPanel) {
             signElmt.classList.add("hasWideningPanelFeature");
@@ -14458,50 +14619,16 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           let exitTabAnchorsReady = false;
           const syncWidenedSubpanelFill = () => {
             const apply = () => {
-              if (!signElmt || !signHolderElmt) {
-                return;
-              }
-
-              // Widths written back to CSS must stay in layout pixels, even
-              // while the canvas is scaled or its transform is animating.
-              const signWidth = Math.ceil(signElmt.offsetWidth || 0);
-              const holderWidth = Math.ceil(signHolderElmt.offsetWidth || 0);
-
-              if (
-                hasGuideArrowThatCanWidenPanel ||
-                hasExitTabThatCanWidenPanel ||
-                (signWidth > 0 && holderWidth > 0 && signWidth > holderWidth + 1)
-              ) {
-                signElmt.classList.add("hasWideningPanelFeature");
+              if (!signElmt.isConnected) return;
+              const signStyle = getComputedStyle(signElmt);
+              const contentWidth = signElmt.clientWidth -
+                (parseFloat(signStyle.paddingLeft) || 0) -
+                (parseFloat(signStyle.paddingRight) || 0);
+              if (contentWidth > signHolderElmt.clientWidth + 1) {
                 signHolderElmt.classList.add("forceWidenedSubpanels");
-
-                const subpanels = Array.from(signHolderElmt.children)
-                  .filter((child) => child.classList.contains("subPanelDisplay"));
-                const dividers = Array.from(signHolderElmt.children)
-                  .filter((child) => child.classList.contains("subDivider"));
-                const subpanelWidth = subpanels.reduce(
-                  (sum, child) => sum + child.offsetWidth, 0
-                );
-                const dividerWidth = dividers.reduce(
-                  (sum, child) => sum + child.offsetWidth, 0
-                );
-                const holderStyle = getComputedStyle(signHolderElmt);
-                const innerWidth = Math.max(signElmt.clientWidth, signHolderElmt.clientWidth) -
-                  (parseFloat(holderStyle.paddingLeft) || 0) -
-                  (parseFloat(holderStyle.paddingRight) || 0);
-                const gapWidth = Math.max(0, subpanels.length + dividers.length - 1) *
-                  (parseFloat(holderStyle.columnGap || holderStyle.gap) || 0);
-                const missingWidth = innerWidth - subpanelWidth - dividerWidth - gapWidth;
-                if (subpanels.length && missingWidth > 1) {
-                  const extra = missingWidth / subpanels.length;
-                  subpanels.forEach((child) => {
-                    const width = child.offsetWidth;
-                    child.style.boxSizing = "border-box";
-                    child.style.width = `${width + extra}px`;
-                    child.style.minWidth = `${width + extra}px`;
-                  });
-                }
               }
+              // Flex layout fills the holder. Feeding a prior subpanel width
+              // back as a minimum can make its padding shrink or shift.
               if (exitTabAnchorsReady) applyRenderedExitTabAnchors(panelElmt, panel);
             };
 
@@ -14659,7 +14786,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
             renderGlobalBlocksForPosition("Top", g_top);
             renderGlobalBlocksForPosition("Bottom", g_bottom);
           };
-          renderGlobalBlockElements();
+          if (!warningDiamond) renderGlobalBlockElements();
           
           const g_shieldsContainerElmt = document.createElement("div");
           g_shieldsContainerElmt.className = `shieldsContainer ${panel.sign.shieldBacks ? "shieldBacks" : ""
@@ -14719,10 +14846,10 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
            }
            */
           
-          panel.sign.arrowMode = normalizeArrowMode(panel.sign.arrowMode);
+          if (!warningDiamond) sign.arrowMode = arrowMode;
           
           const guideArrowsElmt = document.createElement("div");
-          guideArrowsElmt.className = `guideArrows ${panel.sign.guideArrow
+          guideArrowsElmt.className = `guideArrows ${guideArrow
           .replace("/", "-")
           .replace(" ", "_")
           .toLowerCase()} ${panel.sign.arrowPosition.toLowerCase()}`;
@@ -14745,7 +14872,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
             element.style.setProperty("padding-bottom", spacingValue, "important");
           };
           
-          if (panel.sign.arrowMode === "apl") {
+          if (arrowMode === "apl") {
               guideArrowsElmt.style.display = "none";
               guideArrowsElmt.style.visibility = "hidden";
           }
@@ -14794,7 +14921,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           const aplArrowsElmt = document.createElement("div");
           aplArrowsElmt.className = "aplArrows";
           signCont.appendChild(aplArrowsElmt);
-          if (panel.sign.arrowMode !== "apl") {
+          if (arrowMode !== "apl") {
             aplArrowsElmt.style.display = "none";
             aplArrowsElmt.style.visibility = "hidden";
           }
@@ -14822,7 +14949,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           
           // Calculate APL arrow groups before the loop
           const aplArrows =
-            panel.sign.arrowMode === "apl" ? panel.sign.aplArrows || [] : [];
+            arrowMode === "apl" ? panel.sign.aplArrows || [] : [];
           const separateAPLExitOnlyLabels = panel.sign.aplExitOnlyMergeAdjacent !== true;
           
           const aplSubpanelGroups = getAPLSubpanelGroupsForSign(panel.sign);
@@ -14989,7 +15116,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
               APL_DIVIDER_LINE_GAP_REM
           );
 
-          if (panel.sign.arrowMode === "apl" && aplArrows.length > 0) {
+          if (arrowMode === "apl" && aplArrows.length > 0) {
             [signElmt, signHolderElmt].forEach((targetElmt) => {
               targetElmt.style.setProperty(
                 "--aplArrowZoneHeight",
@@ -15167,7 +15294,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           const sharedExitOnlyBoundaryArrowKeys = new Set();
           const sharedExitOnlyBoundaryDividerArrowKeys = new Set();
 
-          if (panel.sign.arrowMode === "apl" && !separateAPLExitOnlyLabels) {
+          if (arrowMode === "apl" && !separateAPLExitOnlyLabels) {
             for (
               let dividerSubPanelIndex = 1;
               dividerSubPanelIndex < panel.sign.subPanels.length;
@@ -15285,7 +15412,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         
           for (
                let subPanelIndex = 0;
-               subPanelIndex < panel.sign.subPanels.length;
+               subPanelIndex < (warningDiamond ? Math.min(1, sign.subPanels.length) : sign.subPanels.length);
                subPanelIndex++
                ) {
                    const subPanel = panel.sign.subPanels[subPanelIndex];
@@ -15303,7 +15430,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                        );
                        
                        const dividerArrow =
-                       panel.sign.arrowMode === "apl"
+                       arrowMode === "apl"
                        ? (panel.sign.aplArrows || []).find(
                                                            (arrow) =>
                                                            arrow.placement === "divider" &&
@@ -15421,7 +15548,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                    new_subPanel.dataset.subpanelIndex = String(subPanelIndex);
                    new_subPanel.dataset.layoutId = subPanel.layoutId;
                    const bottomBlocks = subPanel.blockElements?.rows?.at(-1);
-                   const textOnlyBottomRow = panel.sign.arrowMode === "apl" &&
+                   const textOnlyBottomRow = arrowMode === "apl" &&
                        panel.sign.aplArrows?.length > 0 &&
                        Array.isArray(bottomBlocks) && bottomBlocks.length > 0 &&
                        bottomBlocks.every((block) => block instanceof TextElement &&
@@ -15500,7 +15627,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                    signContentContainerElmt.style.padding = panel.sign.padding;
                    
                    // APL Arrows for this subpanel - always create container if APL arrows exist on sign
-                   if (panel.sign.arrowMode === "apl" && panel.sign.aplArrows && panel.sign.aplArrows.length > 0) {
+                   if (arrowMode === "apl" && panel.sign.aplArrows && panel.sign.aplArrows.length > 0) {
                        const subPanelArrowContainer = document.createElement("div");
                        subPanelArrowContainer.className = "aplArrows subpanelAplArrows";
                        const arrowGroupForWidth =
@@ -15700,7 +15827,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
 
         const relocateAplArrowsBelowGlobalBottom = () => {
           if (
-            panel.sign.arrowMode !== "apl" ||
+            arrowMode !== "apl" ||
             !Array.isArray(panel.sign.aplArrows) ||
             panel.sign.aplArrows.length === 0 ||
             !signHolderElmt ||
@@ -15781,9 +15908,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           });
 
           const syncAplDetachedColumnWidths = () => {
-            if (!signHolderElmt || !aplBottomRow) {
-              return;
-            }
+            if (!signElmt.isConnected) return;
 
             const contentCells = Array.from(
               signHolderElmt.querySelectorAll(
@@ -15820,16 +15945,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
             };
 
             const getNaturalWidth = (element) => {
-              if (!element) {
-                return 0;
-              }
-
-              const rect = element.getBoundingClientRect();
-              return Math.max(
-                rect.width || 0,
-                element.scrollWidth || 0,
-                element.offsetWidth || 0
-              );
+              return Math.max(element?.scrollWidth || 0, element?.offsetWidth || 0);
             };
 
             const remPx = readRemPx();
@@ -15899,8 +16015,9 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
               }
 
               const dividerCenter = dividerRect.left + dividerRect.width / 2;
-              const leftNeeded = Math.max(0, dividerCenter - slotRect.left);
-              const rightNeeded = Math.max(0, slotRect.right - dividerCenter);
+              const scale = dividerRect.width / (child.offsetWidth || dividerRect.width);
+              const leftNeeded = Math.max(0, dividerCenter - slotRect.left) / scale;
+              const rightNeeded = Math.max(0, slotRect.right - dividerCenter) / scale;
               const leftCellIndex = arrowRowChildren
                 .slice(0, childIndex)
                 .filter((node) => node.classList.contains("aplArrowSubPanelDisplay"))
@@ -15996,20 +16113,16 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         });
         signElmt.appendChild(sideRightArrowElmt);
 
-        // Keep the unexpanded content measurement for this render. Image-load
-        // callbacks call this again after the arrow reserve has stretched the
-        // row; measuring that stretched width would remove the reserve and
-        // make the content jump back on the following frame.
-        let intrinsicSubpanelGroupWidth = null;
+        let watchingStandardGuideArrowWidth = false;
         const syncStandardGuideArrowSubpanelWidth = () => {
-          const isStandardGuideArrow =
-            panel.sign.arrowMode !== "apl" &&
-            panel.sign.guideArrow !== "None" &&
-            panel.sign.guideArrow !== "Side Left" &&
-            panel.sign.guideArrow !== "Side Right" &&
-            !(["Exit Only", "Half Exit Only", "Split Exit Only"].includes(panel.sign.guideArrow) &&
+          const isStandardGuideArrow = !warningDiamond &&
+            arrowMode !== "apl" &&
+            guideArrow !== "None" &&
+            guideArrow !== "Side Left" &&
+            guideArrow !== "Side Right" &&
+            !(["Exit Only", "Half Exit Only", "Split Exit Only"].includes(guideArrow) &&
               Number(panel.sign.exitOnlyEditorVersion) >= 1) &&
-            !(panel.sign.guideArrow === "Standard Arrow" &&
+            !(guideArrow === "Standard Arrow" &&
               (Number(panel.sign.guideArrowLanes) === 0 ||
                ["Left", "Right"].includes(panel.sign.standardArrowPosition)));
 
@@ -16018,52 +16131,27 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           }
 
           const apply = () => {
-            if (intrinsicSubpanelGroupWidth === null) {
-              const measuredWidth = Array.from(signHolderElmt.children)
-                .filter((child) => child.matches(".subPanelDisplay, .subDivider"))
-                .reduce((width, child) => width + child.offsetWidth, 0);
-              if (measuredWidth > 0) intrinsicSubpanelGroupWidth = measuredWidth;
-            }
-            const arrowContainerWidth = Math.ceil(
-              Math.max(
-                arrowContElmt.scrollWidth || 0,
-                arrowContElmt.offsetWidth || 0,
-                guideArrowsElmt?.scrollWidth || 0,
-                // The guide band shares the sign's border. Including that
-                // border in the content reserve adds it again on every pass.
-                guideArrowsElmt?.clientWidth || 0
-              )
+            if (!signElmt.isConnected) return;
+            // Measure the unreserved columns and band together. Both may
+            // have changed since the last pass as images or fonts loaded.
+            signHolderElmt.classList.remove("hasStandardGuideArrowWidthReserve");
+            const columns = Array.from(signHolderElmt.children).filter(child =>
+              child.matches(".subPanelDisplay, .subDivider") && getComputedStyle(child).display !== "none");
+            const holderStyle = getComputedStyle(signHolderElmt);
+            const gapWidth = (parseFloat(holderStyle.columnGap) || 0) * Math.max(0, columns.length - 1);
+            const intrinsicWidth = columns.reduce((width, child) => width + child.offsetWidth, gapWidth);
+            const arrowWidth = Math.max(
+              arrowContElmt.scrollWidth, arrowContElmt.offsetWidth,
+              guideArrowsElmt.scrollWidth, guideArrowsElmt.clientWidth
             );
-
-            if (!arrowContainerWidth) {
-              return;
-            }
-
-            const currentSubpanelGroupWidth = Math.ceil(
-              Math.max(
-                signHolderElmt.scrollWidth || 0,
-                signHolderElmt.offsetWidth || 0
-              )
-            );
-
-            const desiredSubpanelGroupWidth = Math.max(
-              arrowContainerWidth,
-              currentSubpanelGroupWidth
-            );
-
-            if (arrowContainerWidth > intrinsicSubpanelGroupWidth + 1) {
-              signHolderElmt.classList.add("hasStandardGuideArrowWidthReserve");
+            if (columns.length && arrowWidth > intrinsicWidth + 1) {
               signHolderElmt.style.setProperty(
                 "--standardGuideArrowMinWidth",
-                `${desiredSubpanelGroupWidth}px`
+                `${Math.max(arrowWidth, signHolderElmt.clientWidth)}px`
               );
-              signHolderElmt.style.width = `${desiredSubpanelGroupWidth}px`;
-              signHolderElmt.style.minWidth = `${desiredSubpanelGroupWidth}px`;
+              signHolderElmt.classList.add("hasStandardGuideArrowWidthReserve");
             } else {
-              signHolderElmt.classList.remove("hasStandardGuideArrowWidthReserve");
               signHolderElmt.style.removeProperty("--standardGuideArrowMinWidth");
-              signHolderElmt.style.removeProperty("width");
-              signHolderElmt.style.removeProperty("min-width");
             }
 
             const standardDividers = Array.from(
@@ -16125,16 +16213,16 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           };
 
           apply();
+          if (watchingStandardGuideArrowWidth) return;
+          watchingStandardGuideArrowWidth = true;
           requestAnimationFrame(() => {
             apply();
             requestAnimationFrame(apply);
+            signCont.querySelectorAll("img").forEach(img => {
+              if (!img.complete) img.addEventListener("load", apply, { once: true });
+            });
           });
-
-          arrowContElmt.querySelectorAll("img").forEach((img) => {
-            if (!img.complete) {
-              img.addEventListener("load", apply, { once: true });
-            }
-          });
+          document.fonts?.ready.then(apply).catch(() => {});
         };
           
           // Guide arrows
@@ -16181,10 +16269,10 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           };
 
         const canAlignStandardGuideArrow =
-          panel.sign.guideArrow != "Exit Only" &&
-          panel.sign.guideArrow != "Side Left" &&
-          panel.sign.guideArrow != "Side Right" &&
-          panel.sign.guideArrow != "Half Exit Only";
+          guideArrow != "Exit Only" &&
+          guideArrow != "Side Left" &&
+          guideArrow != "Side Right" &&
+          guideArrow != "Half Exit Only";
 
         if (canAlignStandardGuideArrow) {
           arrowContElmt.style.cssFloat = "none";
@@ -16213,7 +16301,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         }
           
           
-          if (panel.sign.guideArrow.includes("Exit Only") && Number(panel.sign.exitOnlyEditorVersion) < 1) {
+          if (guideArrow.includes("Exit Only") && Number(panel.sign.exitOnlyEditorVersion) < 1) {
               const createExitOnlyArrowElmt = (direction) => {
                 const arrowImg = ArrowElmt(direction, "", true);
                   arrowImg.classList.remove("arrow");
@@ -16249,7 +16337,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
               };
               
               const getExitOnlyBonusClass = () => {
-                  return panel.sign.guideArrow == "Split Exit Only" ? " split" : "";
+                  return guideArrow == "Split Exit Only" ? " split" : "";
               };
               const borderWidthValue = "0.2rem";
               const exitOnlyBorderModes = Sign.prototype.exitOnlyBorderModes;
@@ -16262,8 +16350,8 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
               arrowContElmt.classList.toggle("hideExitOnlyArrows", hideExitOnlyArrows);
               if (
                   !panel.sign.secondExitOnly &&
-                  panel.sign.guideArrow != "Split Exit Only" &&
-                  panel.sign.guideArrow != "Half Exit Only"
+                  guideArrow != "Split Exit Only" &&
+                  guideArrow != "Half Exit Only"
                   ) {
                       guideArrowsElmt.style.padding = panel.sign.exitOnlyPadding + "rem";
                   }
@@ -16271,14 +16359,14 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
               
               
               if (
-                  panel.sign.guideArrow == "Exit Only" &&
+                  guideArrow == "Exit Only" &&
                   !panel.sign.secondExitOnly
                   ) {
                       guideArrowsElmt.style.borderTopWidth =
                       resolvedExitOnlyBorderMode === "edge" ? borderWidthValue : "0";
                   }
               
-              const isHalfExitOnly = panel.sign.guideArrow == "Half Exit Only";
+              const isHalfExitOnly = guideArrow == "Half Exit Only";
 
               const rawHalfExitArrowPosition =
                 typeof panel.sign.arrowPosition === "string"
@@ -16292,7 +16380,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
               
               if (isHalfExitOnly) {
                   const secondaryContainer = document.createElement("div");
-                  secondaryContainer.className = `arrowContainer ${panel.sign.guideArrow
+                  secondaryContainer.className = `arrowContainer ${guideArrow
                     .replace("/", "-")
                     .replace(" ", "_")
                     .toLowerCase()} ${halfExitRenderPositionLower}`;
@@ -16425,8 +16513,8 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
               }
           }
           
-        if (panel.sign.guideArrow === "Standard Arrow" && panel.sign.arrowMode !== "apl") {
-            const arrowCount = Math.max(0, Math.min(6, Math.round(Number(panel.sign.guideArrowLanes) || 0)));
+        if (guideArrow === "Standard Arrow" && arrowMode !== "apl") {
+            const arrowCount = Math.max(0, Math.min(Panel.standardArrowLimit(panel), Math.round(Number(panel.sign.guideArrowLanes) || 0)));
             if (arrowCount > 0) {
                 let key = ArrowElement.prototype.arrows[panel.sign.standardArrowType]
                     ? panel.sign.standardArrowType : "DOWN";
@@ -16487,8 +16575,8 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                     frame.appendChild(image);
                     image.draggable = false;
                     const resizeFrame = () => {
-                        const measuredRatio = image.offsetWidth / image.offsetHeight ||
-                            image.naturalWidth / image.naturalHeight || 1;
+                        const measuredRatio = image.naturalWidth / image.naturalHeight ||
+                            image.offsetWidth / image.offsetHeight || 1;
                         const ratio = Number.isFinite(measuredRatio) && measuredRatio > 0 ? measuredRatio : 1;
                         const originalDiagonalArea = 1.85 * 1.85;
                         const baseHeight = arrowKey.startsWith("DOWN") ? 1.5 :
@@ -16501,7 +16589,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                         const boundsHeight = Math.abs(width * Math.sin(radians)) + Math.abs(arrowHeight * Math.cos(radians));
                         frame.style.width = `${boundsWidth}rem`;
                         frame.style.height = `${Math.max(0.1, boundsHeight + arrowVerticalPadding * 2 - arrowDiagonalHeightReduction)}rem`;
-                        if (position !== "Down") {
+                        if (!warningDiamond && position !== "Down") {
                             // The rotated rectangle is tallest at diagonal angles, but much
                             // of its top and bottom corners are empty. Reduce that empty
                             // vertical space while leaving horizontal placement unchanged.
@@ -16519,7 +16607,21 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                     requestAnimationFrame(resizeFrame);
                     return frame;
                 };
-                if (position === "Down") {
+                if (warningDiamond) {
+                    configureStandardArrow(sign.standardArrowIndividuals?.[0] || {});
+                    const frame = createStandardArrow();
+                    const arrow = document.createElement("div");
+                    arrow.className = "warningStandardArrow";
+                    arrow.style.justifyContent = alignment === "Left" ? "flex-start"
+                      : alignment === "Right" ? "flex-end" : "center";
+                    arrow.addEventListener("click", event => {
+                        event.stopPropagation();
+                        openStandardGuideArrowMenu();
+                    });
+                    arrow.append(frame);
+                    signElmt.append(arrow);
+                    if (position !== "Down") signElmt.classList.add(`warningArrow${position}`);
+                } else if (position === "Down") {
                     signElmt.style.borderBottomLeftRadius = "0";
                     signElmt.style.borderBottomRightRadius = "0";
                     signElmt.style.borderBottomWidth = "0";
@@ -16660,10 +16762,10 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                     signElmt.appendChild(sideFrame);
                 }
             }
-        } else if (["Exit Only", "Half Exit Only", "Split Exit Only"].includes(panel.sign.guideArrow) &&
-                   Number(panel.sign.exitOnlyEditorVersion) >= 1 && panel.sign.arrowMode !== "apl") {
-            const variant = sign.guideArrow === "Half Exit Only" ? "laneSplit" :
-                sign.guideArrow === "Split Exit Only" ? "boxed" : "standard";
+        } else if (["Exit Only", "Half Exit Only", "Split Exit Only"].includes(guideArrow) &&
+                   Number(panel.sign.exitOnlyEditorVersion) >= 1 && arrowMode !== "apl") {
+            const variant = guideArrow === "Half Exit Only" ? "laneSplit" :
+                guideArrow === "Split Exit Only" ? "boxed" : "standard";
             const count = Math.max(0, Math.min(6, Math.round(Number(sign.guideArrowLanes) || 0)));
             const key = ArrowElement.prototype.arrows[sign.exitArrowType] ? sign.exitArrowType : "DOWN";
             const src = ArrowElement.prototype.arrows[key].src;
@@ -16736,11 +16838,12 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
 
             let splitPlainArrowDragging = false;
             const syncSplitExitLanePlacement = () => {
-                if (variant !== "laneSplit" || splitPlainArrowDragging) return;
+                if (variant !== "laneSplit" || splitPlainArrowDragging || !signElmt.isConnected) return;
                 const colored = arrowContElmt.querySelector(":scope > .modernExitColoredLane");
                 const plain = arrowContElmt.querySelector(":scope > .modernExitPlainLane");
                 const plainArrow = plain?.querySelector(":scope > .modernExitArrowFrame");
                 if (!colored || !plain) return;
+                const layoutScale = signCont.getBoundingClientRect().width / (signCont.offsetWidth || 1) || 1;
 
                 // Measure the intrinsic colored area before assigning it a
                 // subpanel's width. This also clears a previous balanced layout
@@ -16760,13 +16863,12 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                 const coloredLeft = colored.classList.contains("onLeft");
                 const correspondingSubpanel = subpanels[coloredLeft ? 0 : 1];
                 if (sign.exitForceSubpanelWidth && subpanels.length === 2 && correspondingSubpanel) {
-                    const subpanelWidth = correspondingSubpanel.getBoundingClientRect().width;
-                    const intrinsicWidth = colored.getBoundingClientRect().width;
+                    correspondingSubpanel.style.removeProperty("--linkedSubpanelWidth");
+                    const subpanelWidth = correspondingSubpanel.offsetWidth;
+                    const intrinsicWidth = colored.offsetWidth;
                     if (intrinsicWidth > subpanelWidth + 1) {
-                        const scale = correspondingSubpanel.getBoundingClientRect().width /
-                            (correspondingSubpanel.offsetWidth || subpanelWidth);
                         correspondingSubpanel.style.setProperty("--linkedSubpanelWidth",
-                            `${intrinsicWidth / (scale || 1)}px`);
+                            `${intrinsicWidth}px`);
                     }
                 }
                 const rowRect = arrowContElmt.getBoundingClientRect();
@@ -16789,17 +16891,18 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                 const balanced = count === 1 && subpanels.length === 2 && dividers.length === 1 &&
                     leftWidth > 0 && rightWidth > 0 &&
                     Math.min(leftWidth, rightWidth) / Math.max(leftWidth, rightWidth) >= 0.8 &&
-                    coloredWidth >= coloredRect.width - 1 &&
+                    coloredWidth >= coloredRect.width - layoutScale &&
                     plainWidth >= (plainArrow?.getBoundingClientRect().width || 0) + 2 *
-                        (parseFloat(getComputedStyle(plain).paddingLeft) || 0);
+                        (parseFloat(getComputedStyle(plain).paddingLeft) || 0) * layoutScale;
                 const forceWidth = sign.exitForceSubpanelWidth && subpanels.length === 2 &&
-                    coloredWidth > coloredRect.width + 1;
+                    coloredWidth > coloredRect.width + layoutScale;
 
                 if (balanced || forceWidth) {
                     // The divider is the boundary between the two arrow areas.
                     // Keep each area aligned with the subpanel directly above it.
-                    colored.style.width = `${coloredWidth}px`;
-                    colored.style.flex = `0 0 ${coloredWidth}px`;
+                    const width = `${coloredWidth / layoutScale}px`;
+                    colored.style.width = width;
+                    colored.style.flex = `0 0 ${width}`;
                     if (balanced && plainArrow) {
                         plainArrow.style.left = "50%";
                         plainArrow.style.transform = "translate(-50%, -50%)";
@@ -16816,18 +16919,19 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                     const exitArrowRect = exitArrow.getBoundingClientRect();
                     const plainStyle = getComputedStyle(plain);
                     const outerPadding = parseFloat(coloredLeft
-                        ? plainStyle.paddingRight : plainStyle.paddingLeft) || 0;
+                        ? plainStyle.paddingRight : plainStyle.paddingLeft) * layoutScale || 0;
                     const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
                     const minCenter = plainRect.left + plainArrowRect.width / 2;
                     const maxCenter = plainRect.right - plainArrowRect.width / 2;
                     const farCenter = coloredLeft
                         ? maxCenter - outerPadding : minCenter + outerPadding;
+                    const gap = spacing * rootSize * layoutScale;
                     const gapCenter = coloredLeft
-                        ? exitArrowRect.right + spacing * rootSize + plainArrowRect.width / 2
-                        : exitArrowRect.left - spacing * rootSize - plainArrowRect.width / 2;
+                        ? exitArrowRect.right + gap + plainArrowRect.width / 2
+                        : exitArrowRect.left - gap - plainArrowRect.width / 2;
                     const center = Math.max(minCenter, Math.min(maxCenter,
                         coloredLeft ? Math.min(farCenter, gapCenter) : Math.max(farCenter, gapCenter)));
-                    plainArrow.style.left = `${center - plainRect.left}px`;
+                    plainArrow.style.left = `${(center - plainRect.left) / layoutScale}px`;
                     plainArrow.style.transform = "translate(-50%, -50%)";
                 }
                 if (plainArrow && sign.exitSplitPlainArrowPosition != null) {
@@ -16836,14 +16940,14 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                     const fraction = Math.max(0, Math.min(1, Number(sign.exitSplitPlainArrowPosition) || 0));
                     const center = Math.max(arrowWidth / 2, Math.min(plainRect.width - arrowWidth / 2,
                         fraction * plainRect.width));
-                    plainArrow.style.left = `${center / (plainRect.width / (plain.offsetWidth || plainRect.width) || 1)}px`;
+                    plainArrow.style.left = `${center / layoutScale}px`;
                     plainArrow.style.transform = "translate(-50%, -50%)";
                 }
             };
 
             const syncExitOnlyPanelWidth = () => {
               const apply = () => {
-                if (splitPlainArrowDragging) return;
+                if (splitPlainArrowDragging || !signElmt.isConnected) return;
                 signHolderElmt.classList.remove("hasStandardGuideArrowWidthReserve");
                 signHolderElmt.style.removeProperty("--standardGuideArrowMinWidth");
                 signHolderElmt.style.removeProperty("width");
@@ -16853,11 +16957,15 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                 const colored = arrowContElmt.querySelector(".modernExitColoredLane");
                 const sequence = colored?.querySelector(".modernExitSequence");
                 if (!sequence) return;
+                if (variant === "laneSplit") {
+                  colored.style.removeProperty("width");
+                  colored.style.removeProperty("flex");
+                }
                 const pixels = (value) => parseFloat(value) || 0;
                 const styles = getComputedStyle(sequence);
                 const items = [...sequence.children];
                 const sequenceWidth = items.reduce((width, item) =>
-                    width + item.getBoundingClientRect().width, 0) +
+                    width + item.offsetWidth, 0) +
                     Math.max(0, items.length - 1) * pixels(styles.columnGap);
                 const coloredStyle = getComputedStyle(colored);
                 const coloredWidth = sequenceWidth +
@@ -16870,22 +16978,22 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                 const rootSize = pixels(getComputedStyle(document.documentElement).fontSize) || 16;
                 const standardArrowWidth = arrowFrames.length && variant !== "laneSplit"
                     ? arrowFrames.reduce((width, frame) =>
-                        width + (Number(frame.dataset.standardBoundsWidth) || frame.getBoundingClientRect().width / rootSize) * rootSize, 0) +
+                        width + (Number(frame.dataset.standardBoundsWidth) * rootSize || frame.offsetWidth), 0) +
                       Math.max(0, arrowFrames.length - 1) * spacing * rootSize +
                       2 * standardHorizontalPadding * rootSize + 0.4 * rootSize
                     : 0;
                 const areaWidth = Math.ceil(Math.max(
-                    coloredWidth + (plain ? plain.getBoundingClientRect().width : 0) +
+                    coloredWidth + (plain?.offsetWidth || 0) +
                         pixels(guideStyle.borderLeftWidth) + pixels(guideStyle.borderRightWidth) +
                         pixels(guideStyle.paddingLeft) + pixels(guideStyle.paddingRight),
                     standardArrowWidth,
                     guideArrowsElmt.scrollWidth,
-                    guideArrowsElmt.getBoundingClientRect().width,
+                    guideArrowsElmt.offsetWidth,
                     arrowContElmt.scrollWidth,
-                    arrowContElmt.getBoundingClientRect().width
+                    arrowContElmt.offsetWidth
                 ));
-                const signWidth = Math.ceil(signElmt.getBoundingClientRect().width || 0);
-                const holderWidth = Math.ceil(signHolderElmt.getBoundingClientRect().width || 0);
+                const signWidth = signElmt.offsetWidth;
+                const holderWidth = signHolderElmt.offsetWidth;
                 if (areaWidth > holderWidth + 1) {
                     signHolderElmt.classList.add("hasStandardGuideArrowWidthReserve");
                     signHolderElmt.style.setProperty("--standardGuideArrowMinWidth", `${areaWidth}px`);
@@ -16894,7 +17002,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                 }
                 if (areaWidth > signWidth + 1) {
                     signElmt.style.minWidth = `${areaWidth}px`;
-                    signCont.style.minWidth = `${areaWidth}px`;
+                    signCont.style.setProperty("--guideArrowPanelMinWidth", `${areaWidth}px`);
                 }
                 // The text slots of a single-arrow exit area may grow after the
                 // sequence's intrinsic width was measured. Fill the subpanel row
@@ -16906,9 +17014,9 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                     syncWidenedSubpanelFill();
                     syncSplitExitLanePlacement();
                     const forcedHolderWidth = Math.ceil(signHolderElmt.scrollWidth || 0);
-                    if (sign.exitForceSubpanelWidth && forcedHolderWidth > signElmt.getBoundingClientRect().width + 1) {
+                    if (sign.exitForceSubpanelWidth && forcedHolderWidth > signElmt.offsetWidth + 1) {
                         signElmt.style.minWidth = `${forcedHolderWidth}px`;
-                        signCont.style.minWidth = `${forcedHolderWidth}px`;
+                        signCont.style.setProperty("--guideArrowPanelMinWidth", `${forcedHolderWidth}px`);
                         syncSplitExitLanePlacement();
                     }
                     requestAnimationFrame(() => {
@@ -17200,15 +17308,15 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                 arrowContElmt.appendChild(makeColoredLane(count));
             }
             syncExitOnlyPanelWidth();
-        } else if ("Side Left" == panel.sign.guideArrow) {
+        } else if ("Side Left" == guideArrow) {
             signElmt.classList.add("hasSideGuideArrow", "hasSideLeftGuideArrow");
             signHolderElmt.classList.add("hasSideGuideArrow", "hasSideLeftGuideArrow");
             sideLeftArrowElmt.style.display = "block";
-        } else if ("Side Right" == panel.sign.guideArrow) {
+        } else if ("Side Right" == guideArrow) {
             signElmt.classList.add("hasSideGuideArrow", "hasSideRightGuideArrow");
             signHolderElmt.classList.add("hasSideGuideArrow", "hasSideRightGuideArrow");
             sideRightArrowElmt.style.display = "block";
-        } else if ("None" != panel.sign.guideArrow) {
+        } else if ("None" != guideArrow) {
               signElmt.style.borderBottomLeftRadius = "0";
               signElmt.style.borderBottomRightRadius = "0";
               signElmt.style.borderBottomWidth = "0";
@@ -17216,19 +17324,19 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
               guideArrowsElmt.style.display = "block";
               guideArrowsElmt.style.visibility = "visible";
               if (
-                  "Exit Only" == panel.sign.guideArrow ||
-                  "Split Exit Only" == panel.sign.guideArrow ||
-                  "Half Exit Only" == panel.sign.guideArrow
+                  "Exit Only" == guideArrow ||
+                  "Split Exit Only" == guideArrow ||
+                  "Half Exit Only" == guideArrow
                   ) {
                       if (
                           panel.sign.secondExitOnly == true ||
-                          panel.sign.guideArrow == "Half Exit Only"
+                          guideArrow == "Half Exit Only"
                           ) {
-                              if (panel.sign.guideArrow == "Exit Only") {
+                              if (guideArrow == "Exit Only") {
                                   guideArrowsElmt.className += " new";
                                   arrowContElmt.className += " new";
                               }
-                              if (panel.sign.guideArrow == "Half Exit Only") {
+                              if (guideArrow == "Half Exit Only") {
                                   path.classList.add("new2");
                                   arrowContElmt.classList.add("new2", "halfExitWrapper");
 
@@ -17245,7 +17353,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                               guideArrowsElmt.style.display = "flex";
                           }
                       
-                      if (panel.sign.secondExitOnly && panel.sign.guideArrow == "Exit Only") {
+                      if (panel.sign.secondExitOnly && guideArrow == "Exit Only") {
                           applyGuideArrowVerticalSpacing(path);
                       }
                       
@@ -17279,7 +17387,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                               .filter((text) => text && text.length > 0)
                               .join(" ")
                               .trim();
-                              const isSplitExitOnly = panel.sign.guideArrow == "Split Exit Only";
+                              const isSplitExitOnly = guideArrow == "Split Exit Only";
                               const shouldRenderLabel = (text) =>
                               !(panel.sign.showExitOnly == false &&
                                 isSplitExitOnly &&
@@ -17292,7 +17400,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                        // Evens
                                        if (length % 2 == 0) {
                                            if (arrowIndex == Math.floor(length / 2)) {
-                                               if (length == 2 && panel.sign.guideArrow == "Exit Only") {
+                                               if (length == 2 && guideArrow == "Exit Only") {
                                                } else {
                                                    if (shouldRenderLabel(exitOnlyLabelFull)) {
                                                        const textExitOnlySpanElmt = document.createElement("span");
@@ -17303,7 +17411,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                                            
                                                            var bonus = "";
                                                            
-                                                           if (panel.sign.guideArrow == "Split Exit Only") {
+                                                           if (guideArrow == "Split Exit Only") {
                                                                bonus = " yellowElmt";
                                                            }
                                                            
@@ -17319,7 +17427,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                                        path.appendChild(textExitOnlySpanElmt);
                                                    }
                                                    
-                                                   if (panel.sign.guideArrow == "Split Exit Only") {
+                                                   if (guideArrow == "Split Exit Only") {
                                                        path.appendChild(
                                                                         createArrowElmt(
                                                                                         panel.sign.exitguideArrows.split(":")[1],
@@ -17340,7 +17448,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                                }
                                            } else if (
                                                       length == 2 &&
-                                                      panel.sign.guideArrow == "Exit Only"
+                                                      guideArrow == "Exit Only"
                                                       ) {
                                                           let arrowEl1 = createArrowElmt(
                                                                                          panel.sign.exitguideArrows.split(":")[1]
@@ -17370,7 +17478,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                                           if (arrowEl2) path.appendChild(arrowEl2);
                                                           
                                                       } else {
-                                                          if (panel.sign.guideArrow == "Split Exit Only") {
+                                                          if (guideArrow == "Split Exit Only") {
                                                               path.appendChild(
                                                                                createArrowElmt(
                                                                                                panel.sign.exitguideArrows.split(":")[1],
@@ -17406,7 +17514,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                                        
                                                        var bonus = "";
                                                        
-                                                       if (panel.sign.guideArrow == "Split Exit Only") {
+                                                       if (guideArrow == "Split Exit Only") {
                                                            bonus = " yellowElmt";
                                                        }
                                                        
@@ -17422,7 +17530,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                                }
                                                
                                                let arrowEl = null;
-                                               if (panel.sign.guideArrow == "Split Exit Only") {
+                                               if (guideArrow == "Split Exit Only") {
                                                    arrowEl = createArrowElmt(
                                                                              panel.sign.exitguideArrows.split(":")[1],
                                                                              "MainArrows!ExitOnly"
@@ -17443,7 +17551,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                                        
                                                        var bonus = "";
                                                        
-                                                       if (panel.sign.guideArrow == "Split Exit Only") {
+                                                       if (guideArrow == "Split Exit Only") {
                                                            bonus = " yellowElmt";
                                                        }
                                                        
@@ -17459,7 +17567,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                                }
                                                
                                                const isExitOnlySingle =
-                                                   panel.sign.guideArrow == "Exit Only" && length == 1;
+                                                   guideArrow == "Exit Only" && length == 1;
 
                                                const arrowPos = isExitOnlySingle
                                                    ? (sign.arrowPosition || "Middle").toLowerCase()
@@ -17479,7 +17587,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                                    if (rightTextEl) path.appendChild(rightTextEl);
                                                }
                                            } else if (arrowIndex == Math.ceil(length / 2)) {
-                                               if (panel.sign.guideArrow == "Split Exit Only") {
+                                               if (guideArrow == "Split Exit Only") {
                                                    path.appendChild(
                                                                     createArrowElmt(
                                                                                     panel.sign.exitguideArrows.split(":")[1],
@@ -17502,7 +17610,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                                        path.appendChild(space);
                                                    }
                                            } else {
-                                               if (panel.sign.guideArrow == "Split Exit Only") {
+                                               if (guideArrow == "Split Exit Only") {
                                                    path.appendChild(
                                                                     createArrowElmt(
                                                                                     panel.sign.exitguideArrows.split(":")[1],
@@ -17537,7 +17645,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                            arrowIndex < length;
                            arrowIndex++
                            ) {
-                               const guideArrowType = panel.sign.guideArrow
+                               const guideArrowType = guideArrow
                                .split(":")[0]
                                .toLowerCase()
                                .replace(/ /g, "");
@@ -17545,7 +17653,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                if (arrowIndex % 2 == 0) {
                                    arrowContElmt.insertBefore(
                                                               createArrowElmt(
-                                                                              panel.sign.guideArrow.split(":")[1],
+                                                                              guideArrow.split(":")[1],
                                                                               "MainArrows",
                                                                               "arrow",
                                                                               guideArrowType
@@ -17555,7 +17663,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                } else {
                                    arrowContElmt.appendChild(
                                                              createArrowElmt(
-                                                                             panel.sign.guideArrow.split(":")[1],
+                                                                             guideArrow.split(":")[1],
                                                                              "MainArrows",
                                                                              "arrow",
                                                                              guideArrowType
@@ -17567,11 +17675,11 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           }
 
           syncStandardGuideArrowSubpanelWidth();
-          syncWidenedSubpanelFill();
+          if (!warningDiamond) syncWidenedSubpanelFill();
 
           // Bottom Symbols
           
-          if (panel.sign.oSNum != "" && panel.sign.otherSymbol != "None") {
+          if (!warningDiamond && panel.sign.oSNum != "" && panel.sign.otherSymbol != "None") {
               signElmt.style.borderBottomLeftRadius = "0";
               signElmt.style.borderBottomRightRadius = "0";
               signElmt.style.borderBottomWidth = "0";
@@ -17601,7 +17709,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
               otherSymbolsElmt.style.display = "none";
           }
           
-          switch (panel.sign.otherSymbol) {
+          switch (warningDiamond ? "None" : panel.sign.otherSymbol) {
               case "Quebec-Style Exit Marker": //Fallthrough
               case "Quebec-Left":
                   const markerElmt = document.createElement("object");
@@ -17617,7 +17725,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           if (qcMarkerEnabled) {
             if (path && sign.arrowMode !== "apl") {
               const fallback = sign.arrowPosition === "Left" ? "Left" : "Right";
-              const side = sign.guideArrow === "Half Exit Only" ? fallback :
+              const side = guideArrow === "Half Exit Only" ? fallback :
                 QuebecExitMarker.side(qcMarker.tab, fallback);
               path.style.setProperty("--qc-lane-marker-width", QuebecExitMarker.width(qcMarker.tab) + "rem");
               QuebecExitMarker.replaceExitText(path, ".exitOnlyText", makeQuebecMarker(side), side);
@@ -17626,7 +17734,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                 ? [...arrowContElmt.querySelectorAll(".standardGuideArrowFrame, img.arrow")]
                 : [];
               const fallback = [sign.standardArrowPosition, sign.standardArrowAlignment, sign.arrowPosition,
-                sign.guideArrow].some(value => value === "Left" || value === "Side Left")
+                guideArrow].some(value => value === "Left" || value === "Side Left")
                 ? "Left" : "Right";
               if (arrows.length > 1) {
                 const marker = makeQuebecMarker(QuebecExitMarker.side(qcMarker.tab, fallback));
@@ -17658,7 +17766,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
 
           // APL Arrows Rendering
           // aplArrows is already defined above
-            if (panel.sign.arrowMode === "apl" && aplArrows.length > 0) {
+            if (arrowMode === "apl" && aplArrows.length > 0) {
                 signElmt.style.removeProperty("border-bottom-width");
                 signElmt.style.removeProperty("width");
             }
@@ -17676,20 +17784,8 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           }
           
           window.CaliforniaExit?.mount(panelElmt, panel, caStyleExitTabs);
-          const fullLeftTab = firstExitTab?.querySelector(".exitTab.fullLeft:is(.edge, .full)");
-          const fullLeftWidth = fullLeftTab && parseFloat(window.getComputedStyle(fullLeftTab).width);
-          const width = fullLeftWidth ? parseFloat(window.getComputedStyle(signCont).width) : signCont.clientWidth;
-          const exitWidth = fullLeftWidth && !firstExitTab.classList.contains("hasNestedExitTabs")
-            ? fullLeftWidth
-            : Math.max(firstExitTab?.clientWidth || 0, fullLeftWidth || 0);
-          
-          if (exitWidth > width) {
-              signCont.style.width = exitWidth + "px";
-          }
-          if (fullLeftTab?.classList.contains("fullLeftJoinsPanel") &&
-              Math.abs(fullLeftTab.offsetWidth - signElmt.offsetWidth) <= 1) {
-              signCont.classList.add("exitTabCutsTopRight");
-          }
+          if (firstExitTab) firstExitTab.dataset.panelWidthSource = "";
+          syncExitTabFaceWidth(panelElmt);
 
           adoptNearbyExitTabAnchors(panelElmt, panel);
           exitTabAnchorsReady = true;
@@ -17704,7 +17800,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           applyRenderedExitTabAnchors(panelElmt, panel);
           watchRenderedExitTabAnchors(panelElmt, panel);
           schedulePanelBorderGradientUpdate(panelElmt);
-          window.CaliforniaExit?.mount(panelElmt, panel);
+          if (!panel.warningDiamond) window.CaliforniaExit?.mount(panelElmt, panel);
           VmsPanel.mount(panelElmt);
           window.VmsElement?.mount(panelElmt);
         }
@@ -17753,19 +17849,25 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         exitGroupElement,
         groupSelectedBlockElements: (...args) => runWithUndo(() => groupSelectedBlockElements(...args)),
         ungroupSelectedBlockElement: (...args) => runWithUndo(() => ungroupSelectedBlockElement(...args)),
-        addHeaderFooter: (placement, color) => runWithUndo(() => addHeaderFooterRows(getActiveBlockElements(), placement, color)),
+        addHeaderFooter: (placement, color) => {
+          if (formHandler.blockHighwayOnlyFeature("Adding a header or footer")) return;
+          return runWithUndo(() => addHeaderFooterRows(getActiveBlockElements(), placement, color));
+        },
 
         getCurrentPanel,
+        normalizeSelectionForCurrentPost,
         getCurrentSubPanel,
         getPanelContrastColor: () => getExitOnlyContrastColor(getResolvedCssColorValue(getCurrentPanel()?.color) || "var(--green)"),
         getCurrentBlockRows,
         getCurrentBlockElem,
         getPost: () => post,
         getCurrentStackedPanelInfo,
+        moveStackedPanel,
         setStackedPanelSpacing,
         setStackedPanelMatchWidth,
         checkSpecialShield,
         redraw,
+        schedulePostViewportLayoutUpdate,
         setSelectedRow,
         setSelectedControlElem,
         setSelectedRowAndBlock,
@@ -17831,10 +17933,13 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         removeAPLArrowAt,
         initializeAPLArrowsForCurrentPanel,
         setCurrentPanelArrowMode,
-        addDiagrammaticSubpanel: bounds => runWithUndo(() => window.SignMakerSpecialPanelLayout.addSubpanel({
-          sign: getCurrentPanel()?.sign, bounds, panelIndex: currentlySelectedPanelIndex,
-          selectRenderedPanelArea, updateForm: formHandler.updateForm, redraw, clamp
-        })),
+        addDiagrammaticSubpanel: bounds => {
+          if (formHandler.blockHighwayOnlyFeature("Placing a subpanel")) return;
+          return runWithUndo(() => window.SignMakerSpecialPanelLayout.addSubpanel({
+            sign: getCurrentPanel()?.sign, bounds, panelIndex: currentlySelectedPanelIndex,
+            selectRenderedPanelArea, updateForm: formHandler.updateForm, redraw, clamp
+          }));
+        },
         editRoundabout: change => runWithUndo(() => window.SignMakerSpecialPanelLayout.editModel(
           getCurrentPanel()?.sign, "roundabout", change, formHandler.updateForm, redraw
         )),
@@ -17877,6 +17982,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
   };
 
   const setPost = function (newPost, selection, {skipUi=false}={}) {
+    if (newPost !== post) clearedWorkspaceSignature = null;
     post = newPost;
     if (!post) {
       return;
@@ -19366,7 +19472,10 @@ const serializePostWithElementTypes = (space) => {
         exitGroupElement,
         groupSelectedBlockElements: (...args) => runWithUndo(() => groupSelectedBlockElements(...args)),
         ungroupSelectedBlockElement: (...args) => runWithUndo(() => ungroupSelectedBlockElement(...args)),
-        addHeaderFooter: (placement, color) => runWithUndo(() => addHeaderFooterRows(getActiveBlockElements(), placement, color)),
+        addHeaderFooter: (placement, color) => {
+          if (formHandler.blockHighwayOnlyFeature("Adding a header or footer")) return;
+          return runWithUndo(() => addHeaderFooterRows(getActiveBlockElements(), placement, color));
+        },
 
         init: init,
         newPanel: (...args) => runWithUndo(() => newPanel(...args)),

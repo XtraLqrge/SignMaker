@@ -235,6 +235,8 @@
       menuRows = menu.querySelectorAll('[role="option"]');
     }
     function show() {
+      if (headerFooter && typeof formHandler !== 'undefined' &&
+          formHandler.blockHighwayOnlyFeature?.('Adding a header or footer')) return;
       if (trigger.disabled) return;
       ensureMenu();
       if (!open) {

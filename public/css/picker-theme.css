@@ -65,7 +65,7 @@
     overflow-wrap:anywhere;
     text-align:left;
   }
-  :is(.nativeSelectTrigger,.fontPickerTrigger,.colorPickerTrigger,.shieldPickerTrigger,.profilePickerTrigger,.blockTypeInlinePickerTrigger):focus-visible { outline:2px solid Highlight!important; outline-offset:1px!important; }
+  :is(.nativeSelectTrigger,.fontPickerTrigger,.colorPickerTrigger,.shieldPickerTrigger,.profilePickerTrigger,.blockTypeInlinePickerTrigger):focus-visible { outline:2px solid var(--ui-focus)!important; outline-offset:1px!important; }
   :is(.symbolPickerMenu,.fontPickerMenu,.colorPickerMenu,.shieldPickerPopover,.blockTypePickerPopover,.profilePickerMenu) {
     background:var(--sm-dropdown-background)!important; color:var(--sm-dropdown-color)!important;
     border:1px solid var(--sm-dropdown-border)!important; border-radius:0!important;
@@ -91,7 +91,7 @@
   .blockTypePickerList { width:100%!important; min-width:0!important; max-width:100%!important; box-sizing:border-box!important; }
   .fontPickerFamilyHeader { font-size:0.8rem!important; line-height:1.25!important; padding:0.25rem 0.4rem!important; font-weight:600!important; }
   :is(.symbolPickerItem,.fontPickerItem,.colorPickerItem,.shieldPickerItem,.profilePickerItem).selected { background:rgba(127,127,127,0.12)!important; }
-  :is(.symbolPickerItem,.fontPickerItem,.colorPickerItem,.shieldPickerItem,.profilePickerItem):is(:hover,.active,:focus-visible) { background:Highlight!important; color:HighlightText!important; outline:none!important; }
+  :is(.symbolPickerItem,.fontPickerItem,.colorPickerItem,.shieldPickerItem,.profilePickerItem):is(:hover,.active,:focus-visible) { background:var(--ui-accent)!important; color:var(--ui-accent-text)!important; outline:none!important; }
   :is(.symbolPickerItem,.fontPickerItem,.colorPickerItem,.shieldPickerItem,.profilePickerItem).selected:not(:has(.symbolPickerCheck,.shieldPickerItemCaret))::after { content:"✓"!important; margin-left:auto!important; padding-left:0.5rem!important; font-family:Inter,sans-serif!important; }
   :is(.symbolPickerItem,.fontPickerItem,.colorPickerItem,.shieldPickerItem,.profilePickerItem) :is(.colorPickerItemLabel,.shieldPickerItemLabel,.symbolPickerLabel) { flex:1!important; min-width:0!important; overflow:hidden!important; text-overflow:ellipsis!important; }
   :is(.colorPickerSwatch,.shieldPickerTriggerIcon,.shieldPickerItemIcon,.arrowPickerIconHolder,.colorPickerAddIcon) { width:0.95rem!important; height:0.95rem!important; min-width:0.95rem!important; max-width:0.95rem!important; flex:0 0 0.95rem!important; object-fit:contain!important; margin:0!important; }

@@ -83,6 +83,22 @@ class Panel {
     panel.outerBorder = enabled === true;
   }
 
+  static setWarningDiamond(panel, enabled) {
+    if ((panel.warningDiamond === true) === enabled) return;
+    if (enabled && !panel.warningDiamondInitialized) {
+      panel.color = "Yellow";
+      panel.borderColor = "Black";
+      panel.corner = "Round";
+      Panel.setOuterBorderEnabled(panel, true);
+    }
+    panel.warningDiamondInitialized = true;
+    panel.warningDiamond = enabled;
+  }
+
+  static standardArrowLimit(panel) {
+    return panel?.warningDiamond ? 1 : 6;
+  }
+
   static getExitTabOuterClearance(panel, { bottomBorder = 0, embedded = false } = {}) {
     // A separately bordered tab needs room for its lower material and the
     // panel's upper material. Existing normal-border spacing is retained.

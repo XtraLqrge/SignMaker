@@ -87,6 +87,36 @@ test('font registration can arrive before core scripts and installs after the mo
  ready();assert.equal(c.TextElement.prototype.fontFamily.length,28);assert.equal(c.ExitTab.prototype.fontFamilies.length,28);
  assert.equal(c.TextElement.prototype.fontFamily[0],'Series EM');
 });
+test('the VMS picker starts with its two display fonts, with the regular fonts available on demand', () => {
+  for (const mobile of [false, true]) {
+    const h = fixture({ mobile });
+    h.select.id = 'sdElectronicSign_fontFamily';
+    h.select.value = 'VCR OSD Mono';
+    h.c.ElectronicSignElement = { displayFonts: ['VCR OSD Mono', 'Electronic Highway Sign'] };
+    const { wrapper, menu } = h.c.makeFont({ selectEl: h.select, mode: 'allFontsGrouped' });
+    const trigger = wrapper.querySelector('button');
+    const choices = () => menu.querySelectorAll('.fontPickerFontItem')
+      .filter(item => !item.hidden).map(item => item.dataset.fontValue);
+    trigger.click();
+    assert.deepEqual(choices(), h.c.ElectronicSignElement.displayFonts);
+    assert.equal(menu.querySelector('.fontPickerFamilyHeader'), null);
+    const more = () => menu.querySelector('.fontPickerMoreFonts');
+    assert.equal(more().getAttribute('aria-expanded'), 'false');
+    more().click();
+    assert.ok(choices().includes('Series E'));
+    assert.equal(more().getAttribute('aria-expanded'), 'true');
+    more().click();
+    assert.deepEqual(choices(), h.c.ElectronicSignElement.displayFonts);
+    const input = menu.querySelector('.pickerSearchInput');
+    input.value = 'Arial';
+    h.fire(input, 'input');
+    assert.deepEqual(choices(), ['Arial', 'Arial Bold']);
+    menu.querySelector('.fontPickerFontItem[data-font-value="Arial"]').click();
+    assert.equal(h.select.value, 'Arial');
+    trigger.click();
+    assert.deepEqual(choices(), h.c.ElectronicSignElement.displayFonts);
+  }
+});
 test('saved Highway VAR choices are prepared on demand and the files are available for image and SVG exports',async()=>{
  const links=[],loads=[],samples=[],c=vm.createContext({window:{},URL,setTimeout,clearTimeout,localStorage:{getItem:()=>null},document:{baseURI:'https://signmaker.test/',createElement:()=>({}),head:{appendChild:node=>links.push(node.href)},fonts:{load:(font,sample)=>{loads.push(font);samples.push(sample);return Promise.resolve([]);}}}});
  vm.runInContext(read('public/js/FontLoader.js'),c);assert.ok(!links.some(link=>link.includes('oc-highway')));

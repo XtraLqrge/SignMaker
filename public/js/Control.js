@@ -65,6 +65,7 @@ const LEGACY_FONT_TO_DISPLAY_ALIAS = {
   "Helvetica Neue Bold": "Helvetica Bold",
   "Transport": "Transport Regular",
   "DIN 1451": "DIN 1451 Regular",
+  "Modern VMS": "VCR OSD Mono",
 };
 
 const normalizeTextFontFamilyName = (fontFamily) => {
@@ -1311,8 +1312,9 @@ class AdvisoryMessageElement extends TextElement {
 class ElectronicSignElement extends TextElement {
   constructor({
     textContent = "VARIABLE",
-    fontFamily = "Modern VMS",
+    fontFamily = "VCR OSD Mono",
     textColor = "Orange",
+    backgroundColor = "Black",
     padding = 0.5,
     paddingVertical = 0,
     glow = true,
@@ -1320,10 +1322,8 @@ class ElectronicSignElement extends TextElement {
     ledResolution = "medium",
     setWidth = 0,
   } = {}) {
-    super({ textContent, fontFamily });
-    this.fontFamily = fontFamily;
+    super({ textContent, fontFamily, backgroundColor });
     this.textColor = textColor;
-    this.backgroundColor = "Black";
     this.useNumeralFormatting = false;
     this.useBannerFormatting = false;
     this.padding = padding;
@@ -1338,7 +1338,9 @@ class ElectronicSignElement extends TextElement {
     const newText = super.createElement(panel);
     newText.classList.add("bE-electronicSign");
     const displayedText = String(this.textContent ?? "").replace(/\\n/g, "\n");
-    newText.classList.toggle("bE-messageCapOnly", /\p{Lu}/u.test(displayedText) && !/\p{Ll}/u.test(displayedText));
+    const hasCapHeightText = /\p{Lu}/u.test(displayedText) ||
+      (this.fontFamily === "VCR OSD Mono" && /\p{Nd}/u.test(displayedText));
+    newText.classList.toggle("bE-messageCapOnly", hasCapHeightText && !/\p{Ll}/u.test(displayedText));
     newText.style.setProperty(
       "--textColor",
       (lib.colors[this.textColor] || this.textColor).toLowerCase()
@@ -1365,17 +1367,17 @@ class ElectronicSignElement extends TextElement {
     return newText;
   }
 }
+ElectronicSignElement.displayFonts = ["VCR OSD Mono", "Electronic Highway Sign"];
 ElectronicSignElement.prototype.fontFamily =
-  TextElement.prototype.fontFamily.concat([
-    "Modern VMS",
-    "Electronic Highway Sign",
-  ]);
+  ElectronicSignElement.displayFonts.concat(TextElement.prototype.fontFamily);
 ElectronicSignElement.prototype.textColors = [
   "Orange",
   "White",
   "Yellow",
   "Red",
 ];
+ElectronicSignElement.prototype.backgroundColors = ["Black", "Transparent",
+  ...Object.keys(lib.colors).filter(color => color !== "Black")];
 
 const getCustomShieldMakerDisplayNumber = (value, fallback = 0) => {
   const parsed = parseFloat(String(value ?? "").trim());
@@ -1868,6 +1870,7 @@ class ShieldElement extends Shield {
     }
     if (config?.customShieldMaker) {
       shieldContainer.classList.add("customShieldMakerRenderedContainer");
+      if (config.customRouteLayout === "artwork") shieldContainer.classList.add("customShieldArtworkLayout");
     }
     const containerSizeClass = ShieldElement.prototype.getContainerSizeClass(
       routeText, variant
@@ -2503,7 +2506,7 @@ ShieldElement.prototype.applyBannerBackgroundColor = function (bannerEl, value, 
 };
 
 ShieldElement.prototype.defaultCountyText = "";
-ShieldElement.prototype.defaultShieldSize = 3;
+ShieldElement.prototype.defaultShieldSize = 2.7;
 ShieldElement.prototype.defaultScaleBannersWithShield = true;
 
 const OFFICIAL_ROADGEEK_METRICS = {
@@ -4258,12 +4261,8 @@ ShieldElement.prototype.normalizeShieldSize = function (value) {
 };
 
 ShieldElement.prototype.getShieldScale = function (size) {
-  const base =
-    ShieldElement.prototype.defaultShieldSize && ShieldElement.prototype.defaultShieldSize > 0
-      ? ShieldElement.prototype.defaultShieldSize
-      : 3;
-  const normalizedSize = ShieldElement.prototype.normalizeShieldSize(size);
-  return normalizedSize / base;
+  // Artwork and lettering are calibrated to a 3 rem reference size.
+  return ShieldElement.prototype.normalizeShieldSize(size) / 3;
 };
 
 ShieldElement.prototype.normalizeScaleBannersWithShield = function (value) {
@@ -7225,7 +7224,7 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
     return newBlock;
   }
 
-  addRow(row, element, { sourceRowIndex } = {}) {
+  addRow(row, element, { sourceRowIndex, elementOptions = {} } = {}) {
     const newBlockProperties = this.createBlockWithNeighborBackground(
       row,
       sourceRowIndex
@@ -7240,7 +7239,7 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
     } else if (!this.blockProperties[row]) {
       this.blockProperties[row] = newBlockProperties;
     }
-    this.addElement(Control.prototype.blockToClassElems[element], {}, row, 0);
+    this.addElement(Control.prototype.blockToClassElems[element], elementOptions, row, 0);
   }
 
   duplicateRow(row) {
@@ -7284,8 +7283,10 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
     flexBox.className = "blockElementMaster";
     const edgePlacements = this.getRowEdgePlacements();
     const rowOrder = index => edgePlacements[index] === "header" ? 0 : edgePlacements[index] === "footer" ? 4 : 2;
-    const visualIndices = this.rows.map((row, index) => index).sort((a, b) => rowOrder(a) - rowOrder(b));
-    if (edgePlacements.some(value => value === "header" || value === "footer")) flexBox.classList.add("hasEdgeRows");
+    const warningDiamond = panel?.warningDiamond === true;
+    const showRow = index => !warningDiamond || rowOrder(index) === 2;
+    const visualIndices = this.rows.map((row, index) => index).filter(showRow).sort((a, b) => rowOrder(a) - rowOrder(b));
+    if (!warningDiamond && edgePlacements.some(value => value === "header" || value === "footer")) flexBox.classList.add("hasEdgeRows");
     const resolveColorValue = (colorValue) => {
       if (typeof colorValue !== "string") {
         return "";
@@ -7354,10 +7355,11 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
       };
     };
 
-    const signPadding = parsePadding(panel?.sign?.padding);
+    const signPadding = parsePadding(warningDiamond ? "" : panel?.sign?.padding);
 
     const totalRows = this.rows.length;
     for (let i = 0; i < totalRows; i++) {
+      if (!showRow(i)) continue;
       const row = this.rows[i];
       const properties = this.blockProperties[i];
       const fullBleedDividerRow = row.length > 0 && row.every(element =>
@@ -7376,6 +7378,7 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
 
       const flexRow = document.createElement("div");
       flexRow.className = "blockElementRow";
+      if (warningDiamond) flexRow.dataset.signRow = String(i);
       flexRow.dataset.edgePlacement = edgePlacements[i];
       flexRow.style.order = String(rowOrder(i));
       flexRow.style.setProperty("--marginTop", topSpacing);
@@ -7847,6 +7850,7 @@ Control.fromData = function (data = {}) {
     const options = type === "GroupedBlockElement" ? { ...value, blockElements: new Control() } : value;
     const element = Object.assign(new Constructor(options), value);
     if (element instanceof ElectronicSignElement) element.realisticLED = value.realisticLED === true;
+    if (typeof element.fontFamily === "string") element.fontFamily = normalizeTextFontFamilyName(element.fontFamily);
     if (type === "GroupedBlockElement") element.blockElements = Control.fromData(value.blockElements);
     delete element._elementType; delete element.__undoType;
     return element;

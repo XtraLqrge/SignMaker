@@ -77,7 +77,7 @@
 .symbolPickerItem.selected { background: rgba(255, 255, 255, 0.1); }
 :root[data-theme="light"] .symbolPickerMenu { background: #fff; color: #000; border-color: #aaa; }
 :root[data-theme="light"] .symbolPickerItem.selected { background: rgba(0, 0, 0, 0.06); }
-.symbolPickerMenu .symbolPickerItem.active { background: Highlight; color: HighlightText; outline: 0; }
+.symbolPickerMenu .symbolPickerItem.active { background: var(--ui-accent); color: var(--ui-accent-text); outline: 0; }
 :root[data-theme="dark"] .symbolPickerItem.active,
 :root[data-theme="dark"] .symbolPickerItem.selected { color: #fff; }
 .symbolPickerCheck { flex: 0 0 0.75rem; margin-left: auto; }

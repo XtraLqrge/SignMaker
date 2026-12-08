@@ -177,6 +177,51 @@ test('the assembly receives the first click and only the second click opens its 
   assert.deepEqual(selections,['guideArrows','subpanel']);
 });
 
+test('an assembly refits after a late asset load without changing its saved bounds', () => {
+  const { context, sign, host, make, service } = require('./fixtures/diagrammatic-editor.cjs')();
+  const { Event: FixtureEvent } = require('./fixtures/mobile-dom.cjs');
+  const saved = { x: .65, y: .2, width: .3, height: .25 };
+  sign.subPanels.push({ diagrammaticBounds: { ...saved } });
+  const frame = make('div');
+  const contents = make('div');
+  const artwork = make('img');
+  contents.append(artwork);
+  frame.append(contents);
+  host.append(frame);
+  let width = 200;
+  contents.getBoundingClientRect = () => ({ width });
+  const callbacks = [];
+  context.requestAnimationFrame = callback => callbacks.push(callback);
+  let resize;
+  const observed = new Set();
+  context.ResizeObserver = class {
+    constructor(callback) { resize = callback; }
+    observe(target) { observed.add(target); }
+    unobserve(target) { observed.delete(target); }
+  };
+  service.attachSubpanel(frame, sign, 0, contents);
+  callbacks.shift()();
+  assert.equal(frame.style.width, '30%');
+
+  width = 400;
+  contents.dispatchEvent(new FixtureEvent('load'));
+  contents.dispatchEvent(new FixtureEvent('load'));
+  assert.equal(callbacks.length, 1, 'coalesce loads in the same frame');
+  callbacks.shift()();
+  assert.equal(frame.style.width, '50%');
+  assert.equal(frame.style.left, '50%');
+  assert.deepEqual(sign.subPanels[0].diagrammaticBounds, saved);
+
+  width = 480;
+  assert.ok(observed.has(artwork));
+  resize([{ target: artwork }]);
+  callbacks.shift()();
+  assert.equal(frame.style.width, '60%');
+  frame.remove();
+  resize([{ target: artwork }]);
+  assert.equal(observed.size, 0);
+});
+
 test('new diagrams start smaller while a saved drawing keeps its legacy viewport',()=>{
   const normalize=c.window.SignMakerDiagrammatics.normalize;
   assert.equal(normalize({}).width,24);
@@ -371,13 +416,48 @@ test('leaving the diagrammatic editor fits the preview and reopening restores th
   engine.app.sheets.zoomBy(2);
   const editingTransform=world.style.transform;
   assert.match(editingTransform,/scale\(2\)/);
+  assert.ok(world.hasAttribute('data-diagrammatic-camera'));
   const initialIconScale=Number(engine.live.style['--handle-scale']);
   assert.ok(initialIconScale<1);
   tab.classList.add('tabHidden');engine.sync();
   assert.equal(world.style.transform,'translate(0px,0px) scale(1)');
+  assert.equal(world.hasAttribute('data-diagrammatic-camera'),false);
   assert.equal(host.classList.contains('diagrammaticEditing'),false);
   tab.classList.remove('tabHidden');engine.sync();
   assert.equal(world.style.transform,editingTransform);
+  assert.ok(world.hasAttribute('data-diagrammatic-camera'));
+  engine.app.sheets.recenter();
+  assert.equal(world.hasAttribute('data-diagrammatic-camera'),false);
+});
+
+test('lane-count drafts and native undo cannot change the graph before commit',()=>{
+  const editor=require('./fixtures/diagrammatic-editor.cjs')({withStarter:true});
+  const {engine,roadEditor,controls,pointer,previous}=editor;
+  const road=engine.app.sheets.selected.roads[0];
+  const original=road.lanes;
+  roadEditor.focusRoad(road);
+  const input=controls.getElementById('roadLanes');
+  for(const [value,inputType] of [['9','insertText'],['99','insertText'],['9','historyUndo'],['99','historyRedo']]){
+    input.value=value;
+    pointer(input,'input',{inputType});
+    assert.equal(road.lanes,original);
+    assert.equal(previous.length,0);
+  }
+  for(const value of ['','0','1000']){
+    input.value=value;
+    pointer(input,'change');
+    assert.equal(Number(input.value),original);
+    assert.equal(road.lanes,original);
+    assert.equal(previous.length,0);
+  }
+  input.value=String(original+1);
+  pointer(input,'change');
+  assert.equal(road.lanes,original+1);
+  assert.equal(previous.length,1);
+  editor.undo();
+  assert.equal(engine.app.sheets.selected.roads[0].lanes,original);
+  editor.redo();
+  assert.equal(engine.app.sheets.selected.roads[0].lanes,original+1);
 });
 
 test('join bridges are white and lane markings sit above the stem fills with crossing masks',()=>{

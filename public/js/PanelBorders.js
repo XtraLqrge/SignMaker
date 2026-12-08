@@ -107,7 +107,8 @@ const PanelBorders = (() => {
     const existing = panel.querySelector(':scope > .panelOuterFace');
     const thickness = (parseFloat(panel.style.getPropertyValue('--panelOuterBorderWidth')) || 0) *
       (parseFloat(getComputedStyle(document.documentElement).fontSize) || 20);
-    if (!panel.classList.contains('hasPanelOuterBorder') || !thickness || !panel.isConnected) {
+    if (panel.classList.contains('warningDiamond') ||
+        !panel.classList.contains('hasPanelOuterBorder') || !thickness || !panel.isConnected) {
       existing?.remove();
       return;
     }

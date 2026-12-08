@@ -273,6 +273,7 @@ window.SignMakerFDOTSupports = (() => {
     const right = w-2.4;
     const bottom = h-0.9;
     const signBottom = py+ph;
+    const multiColumnTop = py+0.2;
 
     if (["round", "offset", "multi", "barrierSide", "barrierTop"].includes(support.kind)) {
       const signLeft = px;
@@ -288,9 +289,9 @@ window.SignMakerFDOTSupports = (() => {
       for (const x of xs) {
         if (support.kind === "multi") {
           const width = t*0.8;
-          rect(x-width/2, py+0.2, width, bottom-py-0.2, dark);
-          rect(x-width*0.16, py+0.2, width*0.32, bottom-py-0.2, light);
-          rect(x-width/2, py+0.2, width*0.16, bottom-py-0.2, mid);
+          rect(x-width/2, multiColumnTop, width, bottom-multiColumnTop, dark);
+          rect(x-width*0.16, multiColumnTop, width*0.32, bottom-multiColumnTop, light);
+          rect(x-width/2, multiColumnTop, width*0.16, bottom-multiColumnTop, mid);
           for (const y of [signBottom+0.25, bottom-0.35]) {
             rect(x-width*0.75, y, width*1.5, 0.24, mid);
             bolt(x-width*0.52, y+0.12); bolt(x+width*0.52, y+0.12);
@@ -538,6 +539,13 @@ window.SignMakerFDOTSupports = (() => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" data-view="${frontView ? "front" : "shaded-elevation"}" width="${width}" height="${h*rem}" viewBox="0 0 ${w} ${h}"><defs>${toneDefs}<linearGradient id="metal"><stop stop-color="${mid}"/><stop offset="0.35" stop-color="${light}"/><stop offset="0.6" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></linearGradient><linearGradient id="metalHorizontal" x2="0" y2="1"><stop stop-color="${light}"/><stop offset="0.5" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></linearGradient><linearGradient id="concrete"><stop stop-color="#d8d8d2"/><stop offset="0.6" stop-color="#c9c9c2"/><stop offset="1" stop-color="#a8a8a1"/></linearGradient></defs>${parts.join("")}</svg>`;
     layer.setAttribute("src", `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
     layer.dataset.fdotIndex = support.index;
+    // The rural SVG has a full-height viewBox, but the column begins at the
+    // mounting line. Give the exporter its earliest painted y coordinate.
+    if (support.kind === "multi") {
+      layer.dataset.fdotArtworkTopRatio = String(Math.max(0, Math.floor(multiColumnTop * rem)) / (h * rem));
+    } else {
+      delete layer.dataset.fdotArtworkTopRatio;
+    }
     layer.style.width = `${width}px`;
     layer.style.height = `${h}rem`;
     renderedGeometry.set(layer, geometry);

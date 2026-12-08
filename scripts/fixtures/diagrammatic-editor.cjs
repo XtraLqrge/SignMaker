@@ -28,7 +28,7 @@ const proto=Node.prototype;
 Object.defineProperties(proto,{
   options:{get(){return this.children.filter(node=>node.tagName==='OPTION');}},
   parentNode:{get(){return this.parentElement;}},
-  valueAsNumber:{get(){return Number(this.value);}},
+  valueAsNumber:{get(){return this.value === '' ? NaN : Number(this.value);}},
   firstElementChild:{get(){return this.children[0];}},
   innerHTML:{get(){return this.textContent;},set(text){
     const tree=parse(text);this.replaceChildren(...tree.childNodes.slice());

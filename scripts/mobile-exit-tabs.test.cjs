@@ -95,7 +95,7 @@ function ui(source) {
   const formHandler = { readForm(options) { calls.push({ options, values: Object.fromEntries(inputs.map(input => [input.id, input.value])) }); } };
   let historyEnds = 0;
   const context = vm.createContext({ window: {}, document, Event, formHandler, console,
-    app: { exposeToFormHandler: { endUndoableChange() { historyEnds++; } } }, MutationObserver: class { observe() {} disconnect() {} } });
+    app: { exposeToFormHandler: { endUndoableChange() { historyEnds++; } } }, MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} disconnect() {} } });
   for (const node of tree.querySelectorAll('input')) for (const type of ['input', 'change']) {
     const code = node.getAttribute('on' + type); if (code) node['on' + type] = vm.runInContext(`(function(event) { ${code} })`, context);
   }

@@ -17,7 +17,8 @@
       throw new Error('Unsupported sign file version. Please use a newer version of SignMaker.');
     }
     // Pre-versioned template/post snapshots are the legacy (version 0) format.
-    const post = data.post || (data.panel ? {panels: [data.panel]} : data.sign ? {panels: [data]} : data);
+    const post = data.post || (data.panel ? {showPost: true, panels: [data.panel]} :
+      data.sign ? {showPost: true, panels: [data]} : data);
     if (!object(post) || !Array.isArray(post.panels) || !post.panels.length) throw new Error('The file contains no signs.');
     for (const panel of post.panels) {
       if (!object(panel) || !object(panel.sign)) throw new Error('Invalid sign panel.');
@@ -32,10 +33,14 @@
     validate(post);
     const customShields = data.assets?.customShields || [];
     if (!Array.isArray(customShields) || customShields.some(item => !object(item) || typeof item.id !== 'string' || typeof item.imageData !== 'string')) throw new Error('Invalid custom shields.');
-    return {post, customShields};
+    // Older single-panel exports did not say whether they included the post.
+    // Import those as panels so they cannot replace an existing workspace.
+    const panelsOnly = post.showPost === true || data.scope === 'panels' ||
+      (data.scope !== 'post' && post.panels.length === 1);
+    return {post, customShields, panelsOnly};
   }
-  function encode(post, customShields = []) {
-    const text = JSON.stringify({format: FORMAT, schemaVersion: VERSION, post, assets: {customShields}}, null, 2);
+  function encode(post, customShields = [], scope = 'post') {
+    const text = JSON.stringify({format: FORMAT, schemaVersion: VERSION, scope, post, assets: {customShields}}, null, 2);
     decode(text);
     return text;
   }

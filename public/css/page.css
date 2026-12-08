@@ -209,8 +209,8 @@
 }
 
 @font-face {
-  font-family: "Modern VMS";
-  src: url("../fonts/ModernVMS.woff2") format("woff2"),
+  font-family: "VCR OSD Mono";
+  src: url("../fonts/VCR_OSD_MONO.woff2") format("woff2"),
     url("../fonts/VCR_OSD_MONO.ttf") format("truetype");
   font-weight: normal;
   font-style: normal;
@@ -377,6 +377,13 @@
 }
 
 :root {
+  --ui-accent-rgb: 58 75 181;
+  --ui-accent: rgb(var(--ui-accent-rgb));
+  --ui-accent-dark: #333b9e;
+  --ui-accent-text: #fff;
+  --ui-focus: var(--ui-accent);
+  --ui-link: var(--ui-accent);
+  accent-color: #0075ff;
   --green: rgb(0, 95, 77);
   --blue: rgb(0, 67, 123);
   --brown: rgb(98, 51, 30);
@@ -384,7 +391,7 @@
   --countyYellow: rgb(247, 209, 23);
   --white: rgb(255, 255, 255);
   --black: rgb(0, 0, 0);
-  --purple: rgb(102, 0, 153);
+  --purple: #4b0082;
   --orange: rgb(255, 89, 4);
   --red: rgb(255, 0, 0);
   --fluorescent-pink: rgb(255, 51, 204);
@@ -402,6 +409,8 @@
 }
 
 :root[data-theme="dark"] {
+  --ui-focus: #a7b9e0;
+  --ui-link: #b1c2e3;
   --backgroundColor: rgb(4 20 64);
   --hotbarColor: rgb(43 63 118);
   --textColor: rgb(247 249 251);
@@ -409,6 +418,20 @@
   --hoverColor: rgb(24 39 78);
   --baseColor: 0, 0, 0;
   --inputColor: 15, 15, 15;
+}
+
+@media (forced-colors: active) {
+  :root[data-theme] {
+    --ui-accent: Highlight;
+    --ui-accent-text: HighlightText;
+    --ui-focus: Highlight;
+    --ui-link: LinkText;
+    accent-color: auto;
+  }
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: var(--ui-focus);
 }
 
 * {
@@ -466,6 +489,10 @@ body {
   text-decoration: none;
 }
 
+.site-navigation h1 {
+  font: inherit;
+}
+
 .site-navigation a:hover {
   background-color: var(--hoverColor);
 }
@@ -514,7 +541,7 @@ body>footer {
   align-items: center;
 }
 
-body>footer div:nth-child(1) {
+body > footer > .site-credits {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -534,6 +561,19 @@ body>footer p {
   line-height: 1.15;
 }
 
+body > footer > .site-introduction {
+  width: min(100%, 42rem);
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+body > footer > .site-introduction p {
+  margin-bottom: 0.4rem;
+  font: inherit;
+}
+
 body>footer a,
 body>footer a:visited {
   display: inline;
@@ -544,7 +584,7 @@ body>footer a:visited {
   background: none;
   border: none;
   box-shadow: none;
-  color: #4ea3ff;
+  color: var(--ui-link);
   text-decoration: underline;
   font: inherit;
   transition: color 0.2s;
@@ -553,8 +593,9 @@ body>footer a:visited {
 body>footer a:hover,
 body>footer a:focus {
   background: none;
-  color: #7bbcff;
+  color: var(--ui-link);
   text-decoration: underline;
+  text-decoration-thickness: 0.14em;
   scale: none;
 }
 

@@ -16,6 +16,9 @@ const {webkit} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.evaluate(() => document.getElementById('closeWelcome')?.click());
   const result = await page.evaluate(async () => {
    const check = (ok, message) => { if (!ok) throw Error(message); };
+   const start = JSON.parse(app.serializeSignJSON(null));
+   start.post.showPost = false;
+   app.importSignJSON(JSON.stringify(start));
    const types = Object.keys(Control.prototype.blockToClassElems).filter(k => k !== 'getElem');
    for (const type of types) {
     app.exposeToFormHandler.replaceControlElemTypeAt(0, 0, type);
@@ -47,7 +50,7 @@ const {webkit} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     try {app.importSignJSON(bad); throw Error('accepted invalid');} catch(e) {check(e.message !== 'accepted invalid', e.message);}
     check(app.serializeSignJSON() === before, 'invalid import changed canvas');
    }
-   const legacy = {panelSpacing:0, panels:[{sign:{subPanels:[]}, corner:'sharp'}]};
+   const legacy = {panelSpacing:0, panels:[{sign:{subPanels:[]}, corner:'sharp'}, start.post.panels[0]]};
    app.importSignSVG(svgFor(JSON.stringify(legacy)));
    check(app.getPost().panelSpacing === 0, 'zero spacing lost');
    app.undo();
@@ -122,13 +125,15 @@ const {webkit} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const svgText = fs.readFileSync(await svgFile.path(), 'utf8');
   assert.match(svgText, /<image /);
   const imported = await page.evaluate(async text => {
+   app.clearAll();
    const input = document.getElementById('importJSONFile');
    const transfer = new DataTransfer(); transfer.items.add(new File([text], 'sign.svg', {type:'image/svg+xml'})); input.files = transfer.files;
    await app.importJSONFile(input);
    if (!document.getElementById('signJSONStatus').textContent.includes('Sign imported')) throw Error(document.getElementById('signJSONStatus').textContent);
-   return JSON.parse(app.serializeSignJSON());
+   return JSON.parse(app.serializeSignJSON(null));
   }, svgText);
-  assert.deepEqual(imported, expected);
+  assert.deepEqual(imported.post, expected.post);
+  assert.deepEqual(imported.assets, expected.assets);
   const copied = await page.evaluate(async () => {
    let copiedText;
    Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{

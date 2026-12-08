@@ -1,12 +1,12 @@
 :root { --sm-dropdown-background:#22252b; --sm-dropdown-color:#fff; --sm-dropdown-border:#62656b; }
 :root[data-theme="light"] { --sm-dropdown-background:#fff; --sm-dropdown-color:#000; --sm-dropdown-border:#aaa; }
 body .smDropdownTrigger { color:var(--textColor); background:rgb(var(--inputColor)); border:1px solid transparent; }
-body .smDropdownTrigger:focus-visible { outline:2px solid Highlight; outline-offset:1px; }
+body .smDropdownTrigger:focus-visible { outline:2px solid var(--ui-focus); outline-offset:1px; }
 body .smDropdownCaret svg { display:block; width:100%; height:100%; color:inherit; }
 body .smDropdownCaret::before,body .smDropdownCaret::after { display:none!important; }
 body .smDropdownMenu { overscroll-behavior:contain; }
 body .smDropdownMenu .smDropdownOption { width:100%; text-align:left; white-space:nowrap; border:0; box-sizing:border-box; color:inherit; }
-body .smDropdownOption:hover,body .smDropdownOption.active,body .smDropdownOption:focus-visible { background:Highlight!important; color:HighlightText!important; outline:none; }
+body .smDropdownOption:hover,body .smDropdownOption.active,body .smDropdownOption:focus-visible { background:var(--ui-accent)!important; color:var(--ui-accent-text)!important; outline:none; }
 body .smDropdownOption.selected { background:rgba(127,127,127,0.12); }
 body .smDropdownOption.selected:not(.smDropdownHasCheck):not(.smDropdownBranch)::after { content:"✓"; margin-left:auto; padding-left:0.5rem; font-family:Inter,sans-serif; }
 body .smDropdownOption .colorPickerItemLabel,body .smDropdownOption .shieldPickerItemLabel,body .smDropdownOption .symbolPickerLabel { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
@@ -59,11 +59,11 @@ nav#sMConfigBar.invisible #hideConfig .material-symbols-outlined { font-size:1.3
 .templateItemName { flex:1; min-width:5rem; }
 #presetTemplatesList { display:flex; flex-direction:column; gap:0.45rem; }
 #presetTemplateSearch { width:100%; box-sizing:border-box; }
-.templatePanelDropTarget { outline:3px solid Highlight!important; outline-offset:3px; }
+.templatePanelDropTarget { outline:3px solid var(--ui-focus)!important; outline-offset:3px; }
 .copyPanelContextMenu { position:fixed; display:flex; flex-direction:column; z-index:5001; min-width:min(12rem, calc(100vw - 16px)); max-width:calc(100vw - 16px); max-height:min(16rem, calc(100dvh - 16px)); box-sizing:border-box; overflow:auto; overscroll-behavior:contain; margin:0; padding:0.2rem; border:1px solid var(--sm-dropdown-border); border-radius:0.2rem; background:var(--sm-dropdown-background); color:var(--sm-dropdown-color); }
 .copyPanelContextMenu.hidden { display:none; }
 .copyPanelContextMenu button { flex-shrink:0; width:100%; font:inherit; font-size:0.9rem; text-align:left; margin:0; padding:0.35rem 0.5rem; background:transparent; color:inherit; }
-.copyPanelContextMenu button:not(:disabled):is(:hover, :focus-visible) { background:Highlight; color:HighlightText; }
+.copyPanelContextMenu button:not(:disabled):is(:hover, :focus-visible) { background:var(--ui-accent); color:var(--ui-accent-text); }
 @media(max-width:700px) {
   :root .sMModal.panelStyleConfig { width:calc((100vw - 1rem) / var(--sm-app-zoom,1))!important; max-width:none!important; }
   .templateEditorFields { grid-template-columns:1fr; }

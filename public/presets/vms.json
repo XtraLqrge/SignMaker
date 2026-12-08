@@ -39,7 +39,7 @@
                   [
                     {
                       "textContent": "VARIABLE\\nVARIABLE\\nVARIABLE",
-                      "fontFamily": "Modern VMS",
+                      "fontFamily": "VCR OSD Mono",
                       "backgroundColor": "Black",
                       "fontSize": "120",
                       "useBannerFormatting": false,

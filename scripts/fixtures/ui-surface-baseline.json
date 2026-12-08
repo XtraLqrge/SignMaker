@@ -255,7 +255,7 @@
       },
       "#iconPickerUploadedTab": {
         "display": "flex",
-        "background": "#2262b5",
+        "background": "var(--ui-accent)",
         "background-color": "rgb(var(--inputColor))",
         "color": "white",
         "font": "500 0.95rem\"Inter\",sans-serif",
@@ -699,7 +699,7 @@
       ".subPanelConfig .sMModalBar": {
         "display": "flex",
         "background": null,
-        "background-color": "rgb(50,75,255,1)",
+        "background-color": "var(--ui-accent)",
         "color": null,
         "font": null,
         "font-size": null,
@@ -803,7 +803,7 @@
       },
       "#iconPickerUploadedTab": {
         "display": "flex",
-        "background": "#2262b5",
+        "background": "var(--ui-accent)",
         "background-color": "rgb(var(--inputColor))",
         "color": "white",
         "font": "500 0.95rem\"Inter\",sans-serif",
@@ -1797,7 +1797,7 @@
       ".subPanelConfig .sMModalBar": {
         "display": "flex",
         "background": "transparent",
-        "background-color": "rgb(50,75,255,1)",
+        "background-color": "var(--ui-accent)",
         "color": null,
         "font": null,
         "font-size": null,
@@ -2196,13 +2196,13 @@
     }
   },
   "mobileLogic": {
-    "MobileForms.js": "33db47bde226b49055f0a2a0a40f07fab6c12c5545ff44314435aef4f8493f49",
-    "MobileExitTabs.js": "ad4177576abfc3cf8fcc93d20f43ebf41ed749f81827799b35568e2171b4fa9c",
+    "MobileForms.js": "ca679e27d5336ae619fb290e4befdb85cc34c1045db49bec57b63341cdf5a7d2",
+    "MobileExitTabs.js": "00a483b1206f195ea1e36005f6b0e4cbc35e660f9108d0f3f01aa9cdf2059956",
     "MobileGestures.js": "5b43dea84892f32255c8fd4e6a72e4521821787c261bb0145831de481ac3aeeb",
-    "MobileSubpanels.js": "a435655ac1f0bbd663561357184372d86a454a57db97cf76619851287810de68",
+    "MobileSubpanels.js": "04519a80f3974942372d10fd715ac31b86ed19d5ba105271cbccf391fa16a58b",
     "MobileDropdowns.js": "52c7aa6943eea4dadaee4495ce542541fc78a11c6b810d861bee1705fb82623d",
-    "Control.js": "0dbc08041aeac1ae6ca55aec50b3957ef2f2f1142ab8bdfb0f1f3fe0c7bb7d54",
-    "main.js": "67add3b5ae13cb8400c7ed8a9db82bb806da7733800aae5301a85bb9d1726756",
-    "form.js": "9ef92948b4cffcdf2e01d49d5cc8bedd31556bd2054ce5d982e0b18163095e86"
+    "Control.js": "7eb136318f6df3ee3b4b41f13d4f6054b214d2d3dd3019bca6d5b055142afcd2",
+    "main.js": "43c636b61e8f73bb60735d4ff2f6f383913cef43ad9b77878f0b4e2887983bd7",
+    "form.js": "900050b2e3eec4c45431454a6bf5f1fccb7e5b8b40d37d6122aa937b263c1e24"
   }
 }

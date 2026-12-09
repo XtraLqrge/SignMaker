@@ -282,6 +282,46 @@ test('rural post bounds exclude the empty SVG area and retain whichever artwork 
   assert.equal(c.bounds(post, {includeSelf: false}).top, 187);
 });
 
+test('rural posts keep their placement while the phone hides them and align when the full post is laid out', () => {
+  let singlePanel = true;
+  const rect = (left, top, width, height) => ({
+    left, top, width, height, right: left + width, bottom: top + height,
+  });
+  const face = {getBoundingClientRect: () => rect(60, singlePanel ? 30 : 180, 100, 50)};
+  const group = {
+    classList: {contains: () => false},
+    querySelector: () => face,
+    querySelectorAll: () => [face],
+  };
+  const supports = Array.from({length: 2}, () => ({
+    get offsetWidth() { return singlePanel ? 0 : 20; },
+    style: {top: '200px'},
+  }));
+  const container = {
+    classList: {contains: name => name === 'polePositionRural'},
+    querySelector: () => ({firstElementChild: group}),
+    querySelectorAll: () => supports,
+    offsetWidth: 200, offsetHeight: 600,
+    getBoundingClientRect: () => rect(50, 50, 100, 300),
+  };
+  const c = context({
+    post: {showPost: false},
+    Post: {defaultHeight: 30, normalizeHeight: () => 30},
+    document: {documentElement: {}},
+    getComputedStyle: () => ({fontSize: '20px'}),
+  });
+  vm.runInContext(declaration('public/js/main.js', 'updateRuralPostLayout') +
+    'this.update = updateRuralPostLayout;', c);
+  c.update(container);
+  assert.deepEqual(supports.map(support => support.style), [{top:'200px'}, {top:'200px'}]);
+  singlePanel = false;
+  c.update(container);
+  assert.deepEqual(supports.map(support => support.style), [
+    {left:'30px', top:'260px', height:'220px', visibility:'visible'},
+    {left:'190px', top:'260px', height:'220px', visibility:'visible'},
+  ]);
+});
+
 test('undoing a preview scale does not add an export pixel to an integer dimension',()=>{
   const c=context({});
   vm.runInContext(declaration('public/js/main.js','roundExportExtent')+'this.round=roundExportExtent;',c);
@@ -712,10 +752,13 @@ test('SEO output allows crawling and uses the same production URL in the canonic
     `Sitemap: ${production}sitemap.xml`,
   ]);
   assert.deepEqual([...read('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]), [
-    production, `${production}help`,
+    production, `${production}help`, `${production}about`,
   ]);
   assert.match(html, /<h1>SignMaker<\/h1>/);
   assert.ok(read('public/help.html').includes(`<link rel="canonical" href="${production}help">`));
+  assert.ok(read('public/about.html').includes(`<link rel="canonical" href="${production}about">`));
+  assert.match(html, /<a class="settingsAboutLink" href="about\.html">About SignMaker<\/a>/);
+  assert.match(read('public/help.html'), /<a href="about\.html">About<\/a>/);
   assert.doesNotMatch(read('public/_headers'), /x-robots-tag/i);
   assert.ok(!read('wrangler.dev.jsonc').includes('"previews"'));
 });

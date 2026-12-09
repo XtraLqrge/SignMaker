@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learn about SignMaker v2.19, its highway sign editor, project history, contributors, fonts, and open-source license.">
+  <title>About SignMaker</title>
+  <link rel="canonical" href="https://hwysignmaker.com/about">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/other-symbols/favicon-32.png">
+  <script src="js/InfoTheme.js"></script>
+  <link rel="stylesheet" href="css/ui-fonts.css">
+  <link rel="stylesheet" href="css/info-navigation.css">
+  <link rel="stylesheet" href="css/about.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<nav class="info-nav" aria-label="Site navigation">
+  <a href="./"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5.5 9v11h13V9M10 20v-6h4v6"/></svg>SignMaker Home</a>
+  <a href="help.html">Help and examples</a>
+  <a href="about.html" aria-current="page">About</a>
+  <button type="button" class="info-theme-button" id="theme-button" aria-label="Switch theme"><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4M16.2 12a4.2 4.2 0 1 1-8.4 0 4.2 4.2 0 0 1 8.4 0z"/></svg><svg class="icon moon" hidden aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 14.2a8.5 8.5 0 1 1-10.7-10.7 7 7 0 0 0 10.7 10.7z"/></svg></button>
+</nav>
+<div class="about-layout">
+  <aside class="about-sidebar info-sidebar">
+    <details id="about-sections" open>
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <a href="#overview" aria-current="location">Overview</a>
+        <a href="#features">Features</a>
+        <a href="#comparison">Compare sign makers</a>
+        <a href="#affiliate-projects">Affiliate projects</a>
+        <a href="#run-and-deploy">Run and deploy</a>
+        <a href="#credits">Contributors and credits</a>
+        <a href="#ai-use">AI use in development</a>
+        <a href="#license">License</a>
+      </nav>
+    </details>
+  </aside>
+<main class="about-page" id="main-content" tabindex="-1">
+  <header class="hero" id="overview">
+    <h1>About SignMaker</h1>
+    <div class="hero-media">
+      <img src="img/other-symbols/Banner.png" width="4722" height="2613" alt="SignMaker Preview Thumbnail" decoding="async">
+      <div class="hero-widget">
+        <iframe class="discord-widget"
+          src="https://discord.com/widget?id=1562968088666701928&amp;theme=dark"
+          title="SignMaker Discord community"
+          width="350" height="280" loading="lazy"
+          sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"></iframe>
+      </div>
+    </div>
+    <div class="hero-copy">
+      <p class="lead">SignMaker is a JavaScript-based app for creating highway guide signs.
+      Based off of <a href="https://kurumi.com/roads/signmaker/index.html">Kurumi's
+      Sign Maker</a>. Allows for the creation of highway guide signs in the
+      style defined by the United States FHWA in their <a
+      href="https://mutcd.fhwa.dot.gov/kno_2009r1r2.htm">MUTCD</a>.</p>
+      <p>The latest build prioritizes the sign before loading editor controls.
+      See <a
+      href="https://github.com/XtraLqrge/SignMaker-v2.19/blob/main/docs/mobile-performance-round2.md">Mobile
+      performance and SEO</a> for measurements, validation limits, and the
+      standalone dev deployment command needed to avoid Cloudflare Preview's
+      forced <code>noindex</code> header.</p>
+      <p>See <a
+      href="https://github.com/XtraLqrge/SignMaker-v2.19/blob/main/docs/editor-layout-and-panel-dragging.md">the
+      block editor and panel-placement update</a> for vertical dragging,
+      snapping and default-setting changes.</p>
+    </div>
+  </header>
+<section class="about-section" id="features" aria-labelledby="features-title">
+<h2 id="features-title">Features</h2>
+<p>While the other versions of SignMaker exist, this one attempts to
+recreate almost all of the existing signs inside the US, Canada, and
+eventually worldwide. Features include:</p>
+<ul class="feature-list">
+  <li>
+    <strong>Highway Gothic and Clearview fonts</strong>
+    <p>Search font lists, adjust spacing, and format fractions.</p>
+  </li>
+  <li>
+    <strong>Realistic arrows</strong>
+    <p>Adjust the size, rotation, and alignment of SVG arrow designs.</p>
+  </li>
+  <li>
+    <strong>Exit Only bands and Arrow-Per-Lane layouts</strong>
+    <p>Use split bands and CFX arrows.</p>
+  </li>
+  <li>
+    <strong>Diagrammatic arrows and roundabouts</strong>
+    <p>Draw lane splits and curves, or start with a roundabout layout.</p>
+  </li>
+  <li>
+    <strong>Subpanels</strong>
+    <p>Divide a sign face into sections with optional dividers, headers, and footers.</p>
+  </li>
+  <li>
+    <strong>Multiple and stacked panels</strong>
+    <p>Drag and snap panels into place, or add separate sign faces above and below.</p>
+  </li>
+  <li>
+    <strong>Panel styles and padding</strong>
+    <p>Set the face size, colors, borders, corners, and padding on each side, or make a diamond warning sign.</p>
+  </li>
+  <li>
+    <strong>Adjustable posts and supports</strong>
+    <p>Use FDOT ground posts, cantilevers, or overhead trusses.</p>
+  </li>
+  <li>
+    <strong>Advanced exit tabs</strong>
+    <p>Add multiple or nested tabs, use California inset tabs or Quebec exit markers, and save formatting profiles.</p>
+  </li>
+  <li>
+    <strong>Route shields with two banners</strong>
+    <p>Choose shield variants, add route numbers, or create reusable artwork with the Custom Shield Maker.</p>
+  </li>
+  <li>
+    <strong>Text, icons, toll logos, dividers, and flashing beacons</strong>
+    <p>Arrange them in rows and group, copy, or paste blocks.</p>
+  </li>
+  <li>
+    <strong>Variable message signs</strong>
+    <p>Make an entire VMS panel or add an individual message block with a realistic LED display.</p>
+  </li>
+  <li>
+    <strong>Presets and saved templates</strong>
+    <p>Save and reuse panels or whole posts, with support for template variants.</p>
+  </li>
+  <li>
+    <strong>Undo, redo, and automatic saving</strong>
+    <p>Save work in the browser and customize defaults and keyboard shortcuts.</p>
+  </li>
+  <li>
+    <strong>Touch-friendly mobile editor</strong>
+    <p>Tap a sign to edit it, use simplified pickers, or show the whole post to reorder panels.</p>
+  </li>
+  <li>
+    <strong>PNG, SVG, and JSON export</strong>
+    <p>Download or copy selected panels or the entire post, and reopen editable JSON or SignMaker SVG files.</p>
+  </li>
+</ul>
+</section>
+<section class="about-section" id="comparison" aria-labelledby="comparison-title">
+<h2 id="comparison-title">How the sign makers compare</h2>
+<p>SignMaker v2.19 started as a fork of an early build of
+JKPotato-Computer's SignMaker v2.2. The goal was to keep the project
+going by fixing bugs and expanding the kinds of signs it could recreate.
+That early build traces back to dki-os' SignMaker and Brendon Strowe's
+browser version. <a
+href="https://github.com/XtraLqrge/SignMaker-v2.19/commit/07eaa25bc17c36a055f60e0f37364738c8ee8854">First
+v2.19 commit</a></p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Sign maker comparison"><table>
+<thead>
+<tr>
+<th scope="col">Version or site</th>
+<th scope="col">What it offers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">SignMaker v2.19 (2026)</th>
+<td>A sign editor for recreating specific highway signs and their
+supports. It has a block editor, lane-by-lane arrows, roundabout
+layouts, and dedicated controls for full sign assemblies. <a
+href="https://hwysignmaker.com/">SignMaker v2.19</a></td>
+</tr>
+<tr>
+<th scope="row">JKPotato-Computer's SignMaker v2.2 (2026)</th>
+<td>The branch v2.19 originally forked from has continued separately. It
+has its own block editor, shield groups that can use more than two
+banners, arrow-per-lane layouts, and a diagrammatic editor with
+roundabout presets. It exports PNG, SVG, or an editable
+<code>.signmaker</code> file. <a
+href="https://github.com/JKPotato-Computer/SignMaker">SignMaker
+v2.2</a></td>
+</tr>
+<tr>
+<th scope="row">dki-os' SignMaker v1.0.2 (2021)</th>
+<td>An early version in the SignMaker family. Its panel editor has
+fields for control cities, route shields, guide arrows, exit labels, and
+action messages. <a href="https://dki-os.github.io/SignMaker/">SignMaker
+v1.0.2</a></td>
+</tr>
+<tr>
+<th scope="row">HighwaySignMaker.com</th>
+<td>A template-based editor for quick mockups. It offers 12 sign blanks,
+up to three panels per assembly, Overpass lettering, browser saves,
+share links, and PNG and SVG downloads. <a
+href="https://highwaysignmaker.com/">HighwaySignMaker.com</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="features-specific-to-v219">Features specific to v2.19</h3>
+<ul class="feature-list">
+  <li>
+    <strong>FDOT support presets</strong>
+    <p>Set truss height and panel length, or adjust the bend radius on Tampa monotubes.</p>
+  </li>
+  <li>
+    <strong>Panel placement with snap guides</strong>
+    <p>Drag panels horizontally or vertically and snap their edges or centers into alignment.</p>
+  </li>
+  <li>
+    <strong>Realistic variable message panels and blocks</strong>
+    <p>Render the entire face as an LED display with adjustable resolution, antialiasing, and a frame.</p>
+  </li>
+  <li>
+    <strong>On-sign diagrammatic arrow editing</strong>
+    <p>Place editable destination subpanels alongside the arrow drawing and open each roundabout exit’s destination from the roundabout editor.</p>
+  </li>
+  <li>
+    <strong>Linked exit tab profiles</strong>
+    <p>Reuse formatting across tabs and adjust the spacing between nested tabs.</p>
+  </li>
+  <li>
+    <strong>Tap-to-edit on phones</strong>
+    <p>Tap the sign to edit it below the preview, or touch and hold in the whole-post view before dragging a panel into place.</p>
+  </li>
+  <li>
+    <strong>Reopen exported SVGs in SignMaker</strong>
+    <p>The file includes the editable sign data along with the artwork.</p>
+  </li>
+</ul>
+<h3 id="how-the-other-editors-hold-up">How the other editors hold
+up</h3>
+<p>After its highly anticipated release was repeatedly delayed,
+SignMaker v2.2 still feels unfinished. Bugs can interrupt ordinary
+edits. In the 2026 build we compared, reordering panel groups could
+leave the editor pointing to a missing subpanel. The export preview also
+stalled when its external export script failed to load. <a
+href="https://github.com/JKPotato-Computer/SignMaker/tree/main/js">v2.2
+source</a></p>
+<p>HighwaySignMaker.com looks completely AI-generated to us. For
+realistic recreations of highway signs, skip it. Its own disclaimer
+describes its colors and proportions as approximations and its route
+markers as generic shapes. Its Overpass lettering only approximates the
+look of highway lettering. <a
+href="https://highwaysignmaker.com/legal/disclaimer/">HighwaySignMaker.com's
+disclaimer</a></p>
+<h3 id="updates-and-feedback">Updates and feedback</h3>
+<p>SignMaker v2.19 receives regular feature updates and bug fixes. In
+November 2026, changes landed on 17 days through November 28 across the
+main and beta branches. Those changes included fixes for Safari icons,
+preview and export rendering, and panel positioning. See the <a
+href="https://github.com/XtraLqrge/SignMaker-v2.19/commits/main/">main
+commit history</a> and <a
+href="https://github.com/XtraLqrge/SignMaker-v2.19/commits/v2.19-beta/">beta
+commit history</a>.</p>
+<p>Bug reports, feedback, and feature suggestions are welcome in the <a
+href="https://discord.gg/dgqGZAeZvF">SignMaker v2.19 Discord</a>.</p>
+</section>
+<section class="about-section" id="affiliate-projects" aria-labelledby="affiliate-projects-title">
+<h2 id="affiliate-projects-title">Affiliate projects</h2>
+<ul class="affiliate-list" role="list">
+  <li>
+    <h3><a href="https://github.com/DuskDarf1/SignalMaker/">SignalMaker</a></h3>
+    <p>A traffic signal and mast editor by DuskDarf1. Design signal heads and arrange them on mast arms.</p>
+    <a href="https://signal.hwysignmaker.com">Open SignalMaker</a>
+  </li>
+  <li>
+    <h3><a href="https://github.com/DuskDarf1/StripeMaker/">StripeMaker</a></h3>
+    <p>A road design and markings editor by DuskDarf1. Lay out roads, lanes, and pavement markings.</p>
+    <a href="https://stripe.hwysignmaker.com">Open StripeMaker</a>
+  </li>
+  <li>
+    <h3><a href="https://github.com/cjc30/signmaker-tauri/">SignMaker Tauri</a></h3>
+    <p>An iOS app for SignMaker by cjc30. The app is a work in progress.</p>
+  </li>
+</ul>
+</section>
+<section class="about-section" id="run-and-deploy" aria-labelledby="run-and-deploy-title">
+<h2 id="run-and-deploy-title">Run and deploy</h2>
+<p>This project includes editable sources and a prebuilt
+<code>public/</code> directory. Serve <code>public/</code> through a web
+server. For example, from the project root:</p>
+<pre class="sh"><code>python3 -m http.server 8765 --directory public</code></pre>
+<p>Open <code>http://localhost:8765</code>. Use HTTP rather than opening
+<code>index.html</code> as a file, so local assets, saved templates and
+downloads work normally.</p>
+<p>After editing JavaScript or CSS in <code>public/</code>, or the
+canonical HTML in <code>scripts/index.source.html</code>, regenerate the
+production files:</p>
+<pre class="sh"><code>npm run build
+npm test</code></pre>
+<p>These commands require Node 20 or newer and no npm dependencies. The
+build keeps the source files, validates generated JavaScript, and
+produces hashed assets, <code>public/index.html</code>, cache headers
+and <code>build-manifest.json</code>. Edit
+<code>scripts/index.source.html</code> instead of the generated
+<code>public/index.html</code>.</p>
+<p>For the existing Cloudflare Workers static-assets deployment, use
+<code>npm run build</code> as the build command and
+<code>npx wrangler deploy</code> as the deploy command. The included
+<code>wrangler.jsonc</code> serves <code>public/</code>. Keep the
+existing production and preview branch settings in Cloudflare.</p>
+<p>The UI fonts are included locally, with licenses in
+<code>docs/licenses/</code>. Normal builds do not download fonts. See <a
+href="https://github.com/XtraLqrge/SignMaker-v2.19/blob/main/docs/performance.md">performance
+notes</a> for the measured bottlenecks, changes and optional browser
+checks.</p>
+<p>The latest <a
+href="https://github.com/XtraLqrge/SignMaker-v2.19/blob/main/docs/mobile-performance-round2.md">mobile
+performance pass</a> reduces startup downloads and work, with 39 passing
+regression checks. The optional browser check supports a phone viewport
+with
+<code>npm run test:browser -- http://localhost:8765 --mobile</code>.</p>
+</section>
+<section class="about-section" id="credits" aria-labelledby="credits-title">
+<h2 id="credits-title">Acknowledgements</h2>
+<p>Forked from an early version of <a
+href="https://github.com/JKPotato-Computer/SignMaker">JKPotato-Computer/SignMaker's
+v2.2</a>, which was forked from <a
+href="https://github.com/dki-os/SignMaker">dki-os/SignMaker</a>.
+Originally created by <a href="https://github.com/BrenStro">Brendon
+Strowe</a>. Inspired by <a
+href="https://kurumi.com/roads/signmaker/index.html">Kurumi's Sign
+Maker</a>.</p>
+<h3>Contributor timeline</h3>
+<ol class="timeline" role="list">
+  <li>
+    <time datetime="1998">1998</time>
+    <div>
+      <h3>Kurumi</h3>
+      <p>Created the original SignMaker as a Java applet for making highway guide signs. The applet inspired the browser-based editors that followed.</p>
+      <p class="sources"><a href="https://kurumi.com/roads/signmaker/index.html">Original SignMaker and its history</a></p>
+    </div>
+  </li>
+  <li>
+    <time datetime="2019">2019</time>
+    <div>
+      <h3>Brendon Strowe</h3>
+      <p>Created the first JavaScript version of SignMaker, bringing the sign editor to the browser without requiring Java. His version is no longer maintained.</p>
+      <p class="sources"><a href="https://github.com/BrenStro/SignMaker">BrenStro/SignMaker</a></p>
+    </div>
+  </li>
+  <li>
+    <time datetime="2021">2021</time>
+    <div>
+      <h3>dki-os</h3>
+      <p>Forked Brendon Strowe’s project and continued its development. The resulting editor became one of the best-known versions of SignMaker. Its last update was in 2021.</p>
+      <p class="sources"><a href="https://github.com/dki-os/SignMaker/">dki-os/SignMaker</a> · <a href="https://dki-os.github.io/SignMaker/">Open v1.0.2</a></p>
+    </div>
+  </li>
+  <li>
+    <time datetime="2022-06">June 2022</time>
+    <div>
+      <h3>JKPotato-Computer</h3>
+      <p>Forked dki-os/SignMaker as v2.0. Updates continued intermittently through 2025, including the January 2024 release of v2.1, followed by a period of inactivity.</p>
+      <p class="sources"><a href="https://github.com/JKPotato-Computer/SignMaker/">JKPotato-Computer/SignMaker</a> · <a href="https://github.com/JKPotato-Computer/SignMaker/releases/tag/update">v2.1 release notes</a></p>
+    </div>
+  </li>
+  <li>
+    <time datetime="2025-10">October 2025</time>
+    <div>
+      <h3>DuskDarf1</h3>
+      <p>Forked JKPotato-Computer’s project to contribute to v2.2. That work has since been merged into SignMaker v2.19.</p>
+      <p class="sources"><a href="https://github.com/DuskDarf1/SignMaker/">DuskDarf1/SignMaker</a></p>
+    </div>
+  </li>
+  <li>
+    <time datetime="2026-03">March 2026</time>
+    <div>
+      <h3>XtraLqrge</h3>
+      <p>Forked an early v2.2 build to help finish it. That fork became SignMaker v2.19 and is actively maintained.</p>
+      <p class="sources"><a href="https://github.com/XtraLqrge/SignMaker/">XtraLqrge/SignMaker</a> · <a href="https://github.com/XtraLqrge/SignMaker-v2.19/commits/main/">v2.19 commit history</a></p>
+    </div>
+  </li>
+  <li>
+    <time datetime="2026-11">November 2026</time>
+    <div>
+      <h3>JKPotato-Computer reveals v2.2</h3>
+      <p>After repeated delays, JKPotato-Computer returned to unveil v2.2. The build still had unfinished features and performance issues. The comparison above documents problems with panel reordering and the export preview.</p>
+      <p class="sources"><a href="https://github.com/JKPotato-Computer/SignMaker/">v2.2 source</a> · <a href="#how-the-other-editors-hold-up">Read the comparison</a></p>
+    </div>
+  </li>
+</ol>
+<h3>Additional v2.19 contributors</h3>
+<ul>
+  <li><a href="https://github.com/cjc30/">cjc30</a></li>
+  <li><a href="https://github.com/erf51/">erf51</a></li>
+</ul>
+<h3>Third-party assets</h3>
+<p>Typefaces and UI icons</p>
+<ul>
+<li><p><a href="https://n1en.org/roadgeek-fonts/">Roadgeek 2005 Font
+Family by Michael Adams</a></p></li>
+<li><p><a href="https://cofonts.com/clearview-font/">ClearviewHwy by Don
+Meeker and James Montalbano</a></p></li>
+<li><p><a href="https://otherwherecollective.com/fonts/highway-var/">OC
+Highway VAR from Otherwhere Collective</a></p></li>
+<li><p><a href="https://www.dafont.com/vcr-osd-mono.font">VCR OSD Mono
+by Riciery Leal</a></p></li>
+<li><p><a
+href="https://www.dafont.com/electronic-highway-sign.font">Electronic
+Highway Sign by Ash Pikachu Font</a></p></li>
+<li><p><a href="https://github.com/rsms/inter">Inter by the Inter
+Project Authors</a></p></li>
+<li><p><a href="https://github.com/RedHatOfficial/Overpass">Overpass by
+the Overpass Project Authors</a></p></li>
+<li><p><a href="https://fonts.google.com/icons">Material Symbols by
+Google</a></p></li>
+</ul>
+<p>Route shields are sourced from <a
+href="https://commons.wikimedia.org/wiki/Blank_highway_shields">Wikimedia
+Commons</a>.</p>
+<p>See the <a href="https://github.com/XtraLqrge/SignMaker-v2.19/tree/main/docs/licenses">included font and icon licenses</a>.</p>
+</section>
+<section class="about-section" id="ai-use" aria-labelledby="ai-use-title">
+<h2 id="ai-use-title">AI use in development</h2>
+<p>SignMaker v2.19, along with other versions like v2.2, is coded primarily by humans, with the assistance of AI. This is not "AI slop" by any definition. AI helps us push out updates and fix bugs much faster.</p>
+</section>
+<section class="about-section" id="license" aria-labelledby="license-title">
+<h2 id="license-title">License</h2>
+<p><a href="https://www.gnu.org/licenses/gpl-3.0.txt">GNU General Public
+License v3.0</a></p>
+</section>
+</main>
+</div>
+<script>
+(() => {
+  const sections = document.getElementById('about-sections');
+  const links = sections.querySelectorAll('nav a');
+  const narrowLayout = window.matchMedia('(max-width: 680px)');
+
+  const syncDisclosure = () => { sections.open = !narrowLayout.matches; };
+  function markCurrentSection() {
+    const anchor = location.hash || '#overview';
+    for (const link of links) {
+      if (link.hash === anchor) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+  }
+
+  sections.addEventListener('click', event => {
+    if (narrowLayout.matches && event.target.closest('nav a') &&
+        !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) sections.open = false;
+  });
+  window.addEventListener('hashchange', markCurrentSection);
+  narrowLayout.addEventListener('change', syncDisclosure);
+  syncDisclosure();
+  markCurrentSection();
+})();
+</script>
+</body>
+</html>

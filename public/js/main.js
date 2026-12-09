@@ -4322,17 +4322,17 @@ const ungroupSelectedBlockElement = () => {
     let ruralPostResizeObserver = null;
     let ruralPostResizeBound = false;
 
-    const updateRuralPostLayout = () => {
-      const container = document.getElementById("postContainer");
+    const updateRuralPostLayout = (container = document.getElementById("postContainer")) => {
       if (!container?.classList.contains("polePositionRural") || post.showPost === true) return;
 
-      const firstGroup = document.getElementById("panelContainer")?.firstElementChild;
+      const firstGroup = container.querySelector("#panelContainer")?.firstElementChild;
       const mainPanel = firstGroup?.classList.contains("panelStack")
         ? firstGroup.querySelector(":scope > .panel.stackedPanelMain")
         : firstGroup;
       const mainSign = mainPanel?.querySelector(":scope > .signContainer");
       const posts = Array.from(container.querySelectorAll(":scope > .post"));
-      if (!mainSign || posts.length !== 2) return;
+      // The phone's single-panel view removes the supports from layout.
+      if (!mainSign || posts.length !== 2 || posts.some(support => !support.offsetWidth)) return;
 
       const mainRect = mainSign.getBoundingClientRect();
       if (mainRect.width <= 0 || mainRect.height <= 0) return;
@@ -4363,6 +4363,15 @@ const ungroupSelectedBlockElement = () => {
         support.style.height = `${height}px`;
         support.style.visibility = "visible";
       });
+    };
+
+    const refreshPostSupportLayout = (container) => {
+      if (container.classList.contains("fdotSupportContainer")) {
+        const panels = container.querySelector("#panelContainer");
+        if (panels) window.SignMakerFDOTSupports?.render(post, container, panels);
+      } else {
+        updateRuralPostLayout(container);
+      }
     };
 
     const scheduleRuralPostLayoutUpdate = () => {
@@ -4465,6 +4474,7 @@ const ungroupSelectedBlockElement = () => {
     };
 
     const getPostPreviewBounds = (container, panel) => {
+      if (!panel && window.SignMakerMobile?.active) refreshPostSupportLayout(container);
       const root = panel || container;
       const parts = root.querySelectorAll(".signContainer, .sign, .vmsPanelDisplay, .panelOuterFace, .warningDiamondFace, .exitTab, .exitTabHolder, .guideArrows, .aplArrows, .post, .fdotSupport");
       const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
@@ -11553,6 +11563,9 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       return null;
     }
 
+    // Mobile export temporarily restores the full layout before it gets here.
+    // Place the supports in that layout before measuring the crop and cloning.
+    refreshPostSupportLayout(element);
     const layoutScale = getExportLayoutScale(element);
     const normalizeMeasurement = (value) => value / layoutScale;
     const sourceRect = element.getBoundingClientRect();
@@ -11909,9 +11922,6 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       ? window.SignMakerMobile.withFullLayout(prepareElementDisplays)
       : prepareElementDisplays());
     await VmsPanel.refresh(element);
-    if (element?.id === "postContainer") {
-      updateRuralPostLayout();
-    }
     const cloneFullLayout = () => {
       refreshDynamicPanelBorders(element);
       return createStaticExportClone(element, selectedPanelIndexSet);

@@ -15,7 +15,7 @@
     "js/HighwayVarFonts.a64ac12e2b96146a.js",
     "js/PickerSearch.c28526c28f803968.js",
     "js/ShieldPickerSettings.ba5aff1fb8408a92.js",
-    "js/form.58f06184746f8575.js",
+    "js/form.110893b266643326.js",
     "js/IndexDB.ed3f5570a8a35ea9.js",
     "js/CustomShields.85049f03f2f32351.js",
     "js/SignDocument.80d6283176c6b87c.js",
@@ -39,11 +39,11 @@
     "js/Settings22.48c17b23414cdb7b.js",
     "js/DropdownTheme.483f02b41085e153.js"
   ],
-  "deferredStyles": "css/app.3c785403b051f738.css",
+  "deferredStyles": "css/app.5964568979b042d1.css",
   "startupJS": {
-    "bytes": 636889,
-    "gzipBytes": 176266,
-    "brotliBytes": 146235
+    "bytes": 637364,
+    "gzipBytes": 176439,
+    "brotliBytes": 146280
   },
   "criticalCSS": {
     "bytes": 293288,
@@ -575,16 +575,16 @@
     },
     {
       "source": "js/main.js",
-      "output": "js/main.5cb07880dccadae8.js",
+      "output": "js/main.619d52f72316ec05.js",
       "original": {
-        "bytes": 777865,
-        "gzipBytes": 139862,
-        "brotliBytes": 110072
+        "bytes": 778522,
+        "gzipBytes": 140026,
+        "brotliBytes": 110274
       },
       "optimized": {
-        "bytes": 340752,
-        "gzipBytes": 92351,
-        "brotliBytes": 75577
+        "bytes": 341227,
+        "gzipBytes": 92524,
+        "brotliBytes": 75622
       }
     },
     {
@@ -757,16 +757,16 @@
     },
     {
       "source": "js/form.js",
-      "output": "js/form.58f06184746f8575.js",
+      "output": "js/form.110893b266643326.js",
       "original": {
-        "bytes": 968534,
-        "gzipBytes": 168432,
-        "brotliBytes": 128525
+        "bytes": 969190,
+        "gzipBytes": 168524,
+        "brotliBytes": 128634
       },
       "optimized": {
-        "bytes": 498821,
-        "gzipBytes": 116314,
-        "brotliBytes": 91520
+        "bytes": 499239,
+        "gzipBytes": 116398,
+        "brotliBytes": 91579
       }
     },
     {
@@ -1100,16 +1100,16 @@
         "css/custom-shield-maker.css",
         "css/block-properties.css"
       ],
-      "output": "css/app.3c785403b051f738.css",
+      "output": "css/app.5964568979b042d1.css",
       "original": {
-        "bytes": 912387,
-        "gzipBytes": 147867,
-        "brotliBytes": 116011
+        "bytes": 912469,
+        "gzipBytes": 147895,
+        "brotliBytes": 115957
       },
       "optimized": {
-        "bytes": 771270,
-        "gzipBytes": 123829,
-        "brotliBytes": 97654
+        "bytes": 771339,
+        "gzipBytes": 123852,
+        "brotliBytes": 97631
       }
     },
     {

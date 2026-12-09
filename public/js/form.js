@@ -15383,6 +15383,21 @@ const formHandler = (function () {
     };
       applyInterfaceThemeMode(getStoredInterfaceThemeMode());
       bindInterfaceThemeModeControl();
+      const syncStoredInterfaceTheme = () => {
+        const themeMode = getStoredInterfaceThemeMode();
+        if (htmlElement.dataset.themeMode === themeMode &&
+            htmlElement.dataset.theme === getResolvedThemeForMode(themeMode)) return;
+        applyInterfaceThemeMode(themeMode);
+        updateUtilityButtonLabels();
+      };
+      window.addEventListener("storage", (event) => {
+        if (event.key === STORAGE_KEYS.interfaceThemeMode || event.key === null) {
+          syncStoredInterfaceTheme();
+        }
+      });
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) syncStoredInterfaceTheme();
+      });
 
       if (prefersDarkScheme) {
         if (typeof prefersDarkScheme.addEventListener === "function") {

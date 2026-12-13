@@ -1,12 +1,87 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://hwysignmaker.com/</loc>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/img/other-symbols/Banner.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/img/other-symbols/logo-96.webp</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://hwysignmaker.com/help</loc>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/interstate-84.webp</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://hwysignmaker.com/about</loc>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/img/other-symbols/Banner.png</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hwysignmaker.com/guide-images</loc>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/diagrammatic-fork.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/guide-arrows/arrow-per-lane.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/guide-arrows/diagrammatic-fork.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/guide-arrows/diagrammatic-interchange.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/guide-arrows/diagrammatic-template-left-fork.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/guide-arrows/diagrammatic-template-right-fork.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/guide-arrows/diagrammatic-template-straight.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/guide-arrows/diagrammatic-template-y-split.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/guide-arrows/exit-only-boxed.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/guide-arrows/exit-only-lane-split.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/guide-arrows/exit-only-standard.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/guide-arrows/standard-diagonal.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/guide-arrows/standard-down.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/guide-arrows/standard-right.png</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/interstate-84.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/examples/rough-road-diamond.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/img/arrows/APL_DUAL_TURN.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/img/arrows/APL_TURN.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/img/arrows/APL_UP.svg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hwysignmaker.com/img/arrows/APL_UP_TURN.svg</image:loc>
+    </image:image>
   </url>
 </urlset>

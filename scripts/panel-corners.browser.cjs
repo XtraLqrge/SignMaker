@@ -23,7 +23,30 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
     assert.deepEqual(result,{corner,radius:1.35,count:1,undoCount:0,redoCorner:corner},action);
    }
   }
+  for (const stack of ['createStackedPanelAboveSelected','createStackedPanelBelowSelected']) {
+   for (const action of ['newPanel','createPanelRightOfSelected','createPanelLeftOfSelected']) {
+    const result=await page.evaluate(({stack,action})=>{
+     const form=app.exposeToFormHandler;
+     form.changeEditingSubPanel(-2);
+     form.changeEditingSubPanel(-1);
+     app[stack]();
+     const stacked=form.getCurrentPanel();
+     stacked.borderRadius=.12;
+     app[action]();
+     const separate=form.getCurrentPanel();
+     return {
+      stackedContent:!!(stacked.sign.globalTopBlockElements || stacked.sign.globalBottomBlockElements),
+      separateContent:!!(separate.sign.globalTopBlockElements || separate.sign.globalBottomBlockElements),
+      stackedRadius:stacked.borderRadius,
+      separateRadius:separate.borderRadius,
+      defaultRadius:Panel.prototype.defaultBorderRadius,
+     };
+    },{stack,action});
+    assert.deepEqual(result,{stackedContent:false,separateContent:false,stackedRadius:.12,
+     separateRadius:result.defaultRadius,defaultRadius:result.defaultRadius},stack+' then '+action);
+   }
+  }
   assert.deepEqual(errors,[]);
-  console.log('New panels inherit sharp/round corners and custom radius; undo/redo preserves them.');
+  console.log('Verified corner inheritance, standalone radius after stacking, fresh subpanels, and undo/redo.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

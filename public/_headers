@@ -41,7 +41,7 @@
 /js/PanelDrag.ab4bab4047ff9b6f.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/VmsPanel.34b691f1ac336be0.js
+/js/VmsPanel.f3ed5e6f0748d59f.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/Post.2153e4638da18499.js
@@ -53,7 +53,7 @@
 /js/IconFallbacks.d438a3a04387fedd.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/Control.a042cf43195bc2f3.js
+/js/Control.fc2d56a581006ef6.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/SubPanels.d4d392b29959e7d4.js
@@ -65,10 +65,16 @@
 /js/ExportAssets.1921651b5104b9cf.js
   Cache-Control: public, max-age=31536000, immutable
 
+/js/VectorFontIndex.2fecce7f5aa07150.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/js/VectorExport.9ecfa42c8889b6fe.js
+  Cache-Control: public, max-age=31536000, immutable
+
 /js/PresetTemplates.15d2fea454f67c3f.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/main.619d52f72316ec05.js
+/js/main.b5ca2bf0ac735dd2.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/AlignmentButtons.f1278edc85d1f9aa.js
@@ -77,10 +83,10 @@
 /js/NativeSelect.0c2231dabf58425b.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/DiagrammaticRoadEngine.4ce5c460c1cc5f2a.js
+/js/DiagrammaticRoadEngine.ed376fca86256846.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/Diagrammatics.864188f801429329.js
+/js/Diagrammatics.54d7f24ea8e0ad8f.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/Roundabout.08d36150961b04b3.js
@@ -107,7 +113,7 @@
 /js/ShieldPickerSettings.ba5aff1fb8408a92.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/form.110893b266643326.js
+/js/form.7f593412f9e16450.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/IndexDB.ed3f5570a8a35ea9.js
@@ -122,10 +128,10 @@
 /js/SignMigrations.b2fa30175c714ab4.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/BannerExport.1efadebb995832a2.js
+/js/BannerExport.756f25b1d01bf526.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/VmsElement.4db6a7c48fc89a8d.js
+/js/VmsElement.1863b5aa41125839.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/CaliforniaExit.0c392f8cf54132fb.js
@@ -158,7 +164,7 @@
 /js/MobileForms.a305d801a38e642f.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/MobileShieldMaker.3aef7ec77a808b44.js
+/js/MobileShieldMaker.d31ee9360c8ed540.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/MobileUI.c7b872efb443d970.js
@@ -176,10 +182,10 @@
 /js/DropdownTheme.483f02b41085e153.js
   Cache-Control: public, max-age=31536000, immutable
 
-/css/app.5964568979b042d1.css
+/css/app.532ac423a66ba932.css
   Cache-Control: public, max-age=31536000, immutable
 
-/css/sign.55c2311c116e4118.css
+/css/sign.7bf4ac21b09bd138.css
   Cache-Control: public, max-age=31536000, immutable
 
 /js/Startup.212e125217efeff6.js

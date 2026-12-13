@@ -247,6 +247,7 @@ const VmsPanel = (() => {
     state.bitmap = bitmap; state.previewKey = "";
     positionDisplay(state);
     const image = bitmap.image.cloneNode(false); image.className = "vmsPanelImage"; image.alt = ""; image.draggable = false;
+    image._signMakerLedSamples = bitmap.samples;
     image.style.width = `${bitmap.width}px`; image.style.height = `${bitmap.width * bitmap.rows / bitmap.columns}px`;
     state.preview = null; state.previewBitmap = null;
     const retained = !state.exporting && previewFrames.get(bitmap);

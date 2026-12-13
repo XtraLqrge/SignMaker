@@ -52,7 +52,7 @@ Object.assign(proto,{
 });
 Object.assign(proto,{clientWidth:800,clientHeight:500,offsetWidth:800,offsetHeight:500});
 const make=tag=>{const node=new Node(tag);node.style.setProperty=(key,value)=>node.style[key]=value;return node;};
-module.exports=function createDiagrammaticEditor({withStarter=false}={}){
+module.exports=function createDiagrammaticEditor({withStarter=false,diagrammatic={width:40,height:25,unitsPerRem:40}}={}){
   const html=parse('<body><main><div id="postContainer"><div id="panelContainer"></div></div></main><div id="diagrammaticRoadControls"></div><div id="sMDiagrammatics"></div><div id="sMConfigBar"></div></body>');
   if(withStarter){
     const markup=read('scripts/index.source.html');
@@ -64,7 +64,7 @@ module.exports=function createDiagrammaticEditor({withStarter=false}={}){
   }
   const body=html.querySelector('body');
   const doc={body,documentElement:html,querySelector:s=>html.querySelector(s),getElementById:id=>html.querySelector('#'+id),addEventListener(){},createTextNode:value=>new Node("#text",value),createElement:make,createElementNS:(_,tag)=>make(tag)};
-  const sign0={arrowMode:'diagrammatic',subPanels:[],diagrammatic:{width:40,height:25,unitsPerRem:40}};
+  const sign0={arrowMode:'diagrammatic',subPanels:[],diagrammatic};
   let sign=structuredClone(sign0),previous=[],next=[];
   const win={addEventListener(){}};
   const placements=[];

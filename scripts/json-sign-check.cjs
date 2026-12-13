@@ -103,7 +103,7 @@ const {webkit} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const download = page.waitForEvent('download');
   await page.evaluate(() => app.downloadJSONSign());
   const file = await download;
-  assert.equal(file.suggestedFilename(), 'downloadedSign.json');
+  assert.match(file.suggestedFilename(), /^downloadedSign - \d{4}-\d{2}-\d{2}T\d{6}\.\d{3}\.json$/);
   await page.evaluate(() => {
    const doc = JSON.parse(app.serializeSignJSON());
    doc.post.panels.push(JSON.parse(JSON.stringify(doc.post.panels[0])), JSON.parse(JSON.stringify(doc.post.panels[0])));
@@ -121,9 +121,13 @@ const {webkit} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const svgDownload = page.waitForEvent('download', {timeout:90000});
   await page.evaluate(() => app.downloadSVGSign());
   const svgFile = await svgDownload;
-  assert.equal(svgFile.suggestedFilename(), 'downloadedSign.svg');
+  assert.match(svgFile.suggestedFilename(), /^downloadedSign - \d{4}-\d{2}-\d{2}T\d{6}\.\d{3}\.svg$/);
   const svgText = fs.readFileSync(await svgFile.path(), 'utf8');
-  assert.match(svgText, /<image /);
+  // This fixture contains a raster custom shield. Its neighboring lettering
+  // and the sign faces must still export as editable vector artwork.
+  assert.match(svgText, /<image [^>]+data:image\/png/);
+  assert.match(svgText, /<(?:path|rect) /);
+  assert.doesNotMatch(svgText, /<foreignObject\b/);
   const imported = await page.evaluate(async text => {
    app.clearAll();
    const input = document.getElementById('importJSONFile');
@@ -146,6 +150,53 @@ const {webkit} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   });
   assert.deepEqual(copied.post, expected.post);
   assert.deepEqual(copied.assets, expected.assets);
+  const originalAssets = await page.evaluate(async () => {
+    document.getElementById('entirePost').checked = true;
+    let exported;
+    const originalClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { exported = this.href; };
+    try {
+      await app.clearAll();
+      await app.downloadSVGSign();
+      const text = await (await fetch(exported)).text();
+      return {
+        resolution: new DOMParser().parseFromString(text, 'image/svg+xml').documentElement.getAttribute('viewBox'),
+        vector: /<path /.test(text),
+        embeddedRaster: /<image /.test(text),
+      };
+    } finally {
+      HTMLAnchorElement.prototype.click = originalClick;
+    }
+  });
+  assert.ok(originalAssets.resolution && originalAssets.vector);
+  assert.equal(originalAssets.embeddedRaster, false);
+
+  const example = JSON.parse(fs.readFileSync('public/examples/interstate-84.json', 'utf8'));
+  Object.assign(example.post.panels[0].sign, {
+   guideArrow: 'Exit Only', guideArrowLanes: 2, exitOnlyEditorVersion: 1, exitArrowType: 'TYPE_A', exitArrowAngle: 45,
+  });
+  await page.evaluate(doc => {
+   app.importSignJSON(JSON.stringify(doc));
+   document.getElementById('entirePost').checked = true;
+  }, example);
+  const artworkDownload = page.waitForEvent('download', {timeout:90000});
+  await page.evaluate(() => app.downloadSVGSign());
+  const artworkText = fs.readFileSync(await (await artworkDownload).path(), 'utf8');
+  const arrowPath = fs.readFileSync('public/img/arrows/TYPE_A.svg', 'utf8').match(/<path d="([^"]+)"/)[1];
+  const artwork = await page.evaluate(({text, arrowPath}) => {
+   const svg = new DOMParser().parseFromString(text, 'image/svg+xml');
+   const outlines = label => [...svg.querySelectorAll(`[aria-label="${label}"] > path`)];
+   const baseline = path => path.getAttribute('transform').match(/translate\([^ ]+ ([^)]+)\)/)?.[1];
+   const initial = outlines('E');
+   const rest = outlines('AST');
+   return {
+    arrowCount: [...svg.querySelectorAll('path')].filter(path => path.getAttribute('d') === arrowPath).length,
+    aligned: initial.some(path => rest.some(letter => baseline(path) === baseline(letter))),
+   };
+  }, {text: artworkText, arrowPath});
+  assert.ok(artwork.arrowCount >= 2, 'Exit Only arrow silhouettes missing from SVG');
+  assert.ok(artwork.aligned, 'Shield banner outlines must share a baseline');
+
   await page.evaluate(() => document.getElementById('export').click());
   await page.locator('#downloadContent').screenshot({path:'/tmp/signmaker-svg-menu.png'});
   assert.deepEqual(errors, []);

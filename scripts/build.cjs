@@ -95,6 +95,8 @@ function build() {
     let source = relative === 'js/DiagrammaticRoadEngine.js' ? roadEngine : fs.readFileSync(path.join(publicRoot,relative),'utf8');
     if (relative === 'js/main.js') source = source.replace('js/HtmlToImage.js', emitJS('js/HtmlToImage.js'));
     if (relative === 'js/main.js') source = source.replace('js/ExportAssets.js', emitJS('js/ExportAssets.js'));
+    if (relative === 'js/main.js') source = source.replace('js/VectorExport.js', emitJS('js/VectorExport.js'));
+    if (relative === 'js/VectorExport.js') source = source.replace('js/VectorFontIndex.js', emitJS('js/VectorFontIndex.js'));
     if (relative === 'js/main.js') source = source.replace('js/PresetTemplates.js', emitJS('js/PresetTemplates.js'));
     if (relative === 'js/ExportAssets.js') source = source.replace('/* EXPORT_ASSET_INDEX */ {}', JSON.stringify(exportAssets.index));
     if (relative === 'js/ExportAssets.js') source = source.replace('/* EXPORT_FONT_FACES */ []', JSON.stringify(exportAssets.fontFaces));

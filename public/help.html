@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Learn to design and export highway signs in SignMaker. Try editable examples of an Interstate guide sign, a diagrammatic fork, and a diamond warning sign.">
+<meta name="description" content="Learn the parts of a highway guide sign with a labeled I-84 example. Download the editable sign and learn to design and export your own in SignMaker.">
 <title>SignMaker User Guide</title>
 <link rel="canonical" href="https://hwysignmaker.com/help">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:image" content="https://hwysignmaker.com/examples/interstate-84.webp">
+<meta property="og:image:alt" content="Interstate 84 East guide sign for Riverton and Exit 219">
 <link rel="icon" type="image/png" sizes="32x32" href="img/other-symbols/favicon-32.png">
 <script src="js/InfoTheme.js"></script>
 <link rel="stylesheet" href="css/info-navigation.css">
@@ -22,7 +25,8 @@
   --input: var(--control);
   --placeholder: #c0c6d6;
   --ink: rgb(247 249 251);
-  --link: #b1c2e3;
+  /* The editor accent lightened for the dark reading surface. */
+  --link: #9eb4ff;
   --rule: #a8b9ef52;
   --selected: rgb(255 255 255 / 25%);
   --hover: var(--control-hover);
@@ -105,7 +109,7 @@ button { cursor: pointer; }
   top: var(--info-nav-height);
   z-index: 3;
 }
-.history { display: flex; align-items: center; gap: .17rem; flex: none; }
+.guide-controls { display: flex; align-items: center; gap: .17rem; flex: none; }
 .icon-btn {
   width: 2rem;
   height: 2rem;
@@ -188,6 +192,10 @@ button { cursor: pointer; }
   scrollbar-color: var(--scroll-thumb) transparent;
   overscroll-behavior: contain;
 }
+#topic-list {
+  -webkit-user-select: none;
+  user-select: none;
+}
 .sidebar summary { list-style: none; }
 .sidebar summary::-webkit-details-marker { display: none; }
 .sidebar summary .chevron {
@@ -218,7 +226,92 @@ article h1 {
 article h2 { margin: 1.48rem 0 .46rem; font-size: 1.19rem; line-height: 1.35; font-weight: 680; }
 article p { margin: .48rem 0 1.02rem; }
 article .lead { margin: 0 0 1.18rem; font-size: 1.04rem; }
-#welcome .lead { font-size: 1.17rem; font-weight: 550; }
+.sign-anatomy {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  max-width: 70rem;
+  margin: 0 0 .9rem;
+  border: 1px solid var(--rule);
+}
+.anatomy-stage {
+  display: grid;
+  align-items: center;
+  padding: clamp(.65rem, 1.8vw, 1.35rem);
+  background: color-mix(in srgb, var(--sidebar) 69%, var(--paper));
+}
+.anatomy-image { position: relative; }
+.anatomy-image img { display: block; width: 100%; height: auto; }
+.anatomy-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+.anatomy-scope, .anatomy-row-line, .anatomy-block {
+  fill: none;
+  stroke: #b5e0ff;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.anatomy-scope { filter: drop-shadow(0 2px 2px #071834); }
+.anatomy-subpanel { stroke-dasharray: 19 12; }
+.anatomy-row-line { stroke-dasharray: 9 14; opacity: .55; }
+.anatomy-block { stroke: #ffd468; }
+.anatomy-pin, .anatomy-key {
+  --pin-fill: #102746;
+  --pin-ink: #fff;
+  --pin-border: #b5e0ff;
+}
+.anatomy-row-pin {
+  --pin-fill: #ffd468;
+  --pin-ink: #132039;
+  --pin-border: #132039;
+}
+.anatomy-pin circle { fill: var(--pin-fill); stroke: var(--pin-border); stroke-width: 5; }
+.anatomy-pin text { fill: var(--pin-ink); font-size: 58px; font-weight: 700; text-anchor: middle; }
+.anatomy-labels { min-width: 0; padding: .85rem clamp(.9rem, 2vw, 1.35rem) 1rem; }
+.anatomy-labels h2 { margin: 0 0 .55rem; font-size: 1.05rem; }
+.anatomy-labels dl { display: grid; gap: .5rem; margin: 0; }
+.anatomy-labels dl + h2 { margin-top: .8rem; padding-top: .75rem; border-top: 1px solid var(--rule); }
+.anatomy-labels dl > div { position: relative; padding-left: 2.07rem; }
+.anatomy-labels dt, .anatomy-labels dd { margin: 0; overflow-wrap: anywhere; }
+.anatomy-labels dt { font-size: .94rem; font-weight: 680; line-height: 1.36; }
+.anatomy-labels dd { font-size: .87rem; line-height: 1.4; }
+:root[data-theme="light"] .anatomy-labels dt a { color: inherit; }
+.anatomy-labels dd a { font-weight: 650; text-decoration: underline; }
+.anatomy-key {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border: 1px solid var(--pin-border);
+  border-radius: 50%;
+  background: var(--pin-fill);
+  color: var(--pin-ink);
+  font-size: .82rem;
+  font-weight: 700;
+  line-height: 1;
+}
+article .anatomy-download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .85rem;
+  margin-bottom: 1.45rem;
+}
+.anatomy-download a[download] {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .4rem .68rem;
+  border: 1px solid var(--rule);
+  background: var(--control);
+  color: var(--ink);
+  font-size: .91rem;
+  font-weight: 650;
+}
+.anatomy-download a[download]:hover { background: var(--control-hover); }
+.anatomy-download .icon { width: 1rem; height: 1rem; }
+.anatomy-download span { font-size: .89rem; }
 article :is(ol,ul) { margin: .56rem 0 1.15rem; padding-left: 1.5rem; }
 article li { padding-left: .1rem; margin: .38rem 0 .62rem; }
 article strong, article b { font-weight: 680; }
@@ -247,11 +340,47 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
 .sign-example a { display: inline-block; margin-top: .35rem; text-decoration: underline; }
 .diagram-previews img { display: block; width: 100%; height: auto; }
 .diagram-previews figcaption { text-align: center; font-size: .85rem; margin-top: .18rem; }
+.guide-arrow-gallery, .apl-guide-shapes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin: .95rem 0 1.2rem;
+}
+.guide-arrow-gallery.three-examples { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.guide-arrow-gallery.one-example { grid-template-columns: minmax(0, 38rem); }
+.guide-arrow-gallery figure, .apl-guide-shapes figure { min-width: 0; margin: 0; }
+.guide-arrow-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  padding: .5rem;
+  background: color-mix(in srgb, var(--sidebar) 65%, var(--paper));
+}
+.guide-arrow-gallery.one-example img { aspect-ratio: auto; }
+.guide-arrow-gallery figcaption, .apl-guide-shapes figcaption { margin-top: .4rem; font-size: .9rem; line-height: 1.45; }
+.guide-arrow-gallery figcaption strong, .apl-guide-shapes figcaption strong { display: block; }
+.apl-guide-shapes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.apl-guide-shapes img {
+  display: block;
+  width: 100%;
+  height: 5.25rem;
+  padding: .75rem;
+  object-fit: contain;
+  background: #005e4b;
+}
+.post-positions { max-width: 58rem; }
 .pager { margin: 1.65rem 0 0; padding-top: .9rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .pager a { font-size: .9rem; color: var(--link); }
 .pager small { display: inline; margin-right: .32rem; color: var(--ink); font-size: .84rem; }
 .pager #next { margin-left: auto; }
 .backdrop { display: none; }
+@media (max-width: 940px) {
+  .sign-anatomy { grid-template-columns: minmax(0, 1fr); }
+  .anatomy-image { width: min(100%, 30rem); margin-inline: auto; }
+  .apl-guide-shapes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 680px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
@@ -290,6 +419,9 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
   .main { padding: 1.2rem 1.05rem 1.6rem; }
   .diagram-previews { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+@media (max-width: 480px) {
+  .guide-arrow-gallery, .guide-arrow-gallery.three-examples { grid-template-columns: minmax(0, 1fr); }
+}
 @media print {
   :root { background: white; color: #111; }
   .topbar, .pager, .backdrop, .skip-link { display: none !important; }
@@ -310,10 +442,10 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
   <a href="about.html">About</a>
 </nav>
 <header class="topbar">
-  <div class="history" aria-label="Guide controls">
+  <div class="guide-controls" aria-label="Guide controls">
    <button type="button" class="icon-btn" id="topics-toggle" title="Topics" aria-label="Topics" aria-expanded="false" aria-controls="sidebar"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-   <button type="button" class="icon-btn" id="back-button" title="Back" aria-label="Back" disabled><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button>
-   <button type="button" class="icon-btn" id="forward-button" title="Forward" aria-label="Forward" disabled><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button>
+   <button type="button" class="icon-btn" id="back-button" title="Previous topic" aria-label="Previous topic" aria-keyshortcuts="ArrowLeft" disabled><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button>
+   <button type="button" class="icon-btn" id="forward-button" title="Next topic" aria-label="Next topic" aria-keyshortcuts="ArrowRight" disabled><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button>
    <button type="button" class="info-theme-button" id="theme-button" aria-label="Switch theme"><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4M16.2 12a4.2 4.2 0 1 1-8.4 0 4.2 4.2 0 0 1 8.4 0z"/></svg><svg class="icon moon" hidden aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 14.2a8.5 8.5 0 1 1-10.7-10.7 7 7 0 0 0 10.7 10.7z"/></svg></button>
   </div>
   <p class="guide-title">SignMaker User Guide</p>
@@ -345,7 +477,7 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
    <a href="#stacks">Stack panels</a>
    <a href="#panel-style">Style a panel</a>
    <a href="#post-style">Choose a post or support</a></div></details>
-   <details><summary><svg class="icon chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg>Sign content</summary><div class="category-topics">
+   <details><summary><svg class="icon chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg>Sign Content (Subpanels)</summary><div class="category-topics">
      <a href="#subpanels">Work with subpanels</a>
    <a href="#blocks">Build rows and blocks</a>
    <a href="#text">Edit sign text</a>
@@ -386,17 +518,57 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
    </nav>
  </aside>
  <main id="main-content" class="main" tabindex="-1">
-<article id="welcome" data-title="Welcome" data-keywords="introduction overview guide browse start">
-<h1>Welcome</h1>
-<p class="lead">Make your own highway guide signs with SignMaker.</p>
-<p>Build a single sign or arrange several panels on a post. Add destinations, route shields, exit numbers, and arrows, then download your design as an image or an editable sign file.</p>
-<h2>Editable sign examples</h2>
-<p>Download an example’s JSON file, then choose <strong>Import</strong> in the <a href="index.html">SignMaker editor</a>. On a phone, look under <strong>More</strong>.</p>
+<article id="welcome" data-title="Welcome" data-keywords="introduction overview guide browse start parts anatomy block panel rows I-84 Interstate 84 Riverton">
+<h1 id="guide-sign-heading">Parts of a guide sign</h1>
+<figure class="sign-anatomy" aria-labelledby="guide-sign-heading">
+  <div class="anatomy-stage">
+    <div class="anatomy-image">
+      <img src="examples/interstate-84.webp" width="1830" height="1536" fetchpriority="high" alt="Interstate 84 East toward Riverton, one-half mile from Exit 219, with a yellow Exit Only band and two downward arrows.">
+      <svg class="anatomy-overlay" viewBox="0 0 1830 1536" aria-hidden="true">
+        <path class="anatomy-scope" d="M120 290 H50 V1516 H120 M50 820 H81 M668 139 H759 M187 343 V320 M273 1463 V1486 H1555 V1463"/>
+        <rect class="anatomy-scope anatomy-subpanel" x="148" y="320" width="1534" height="898" rx="20"/>
+        <path class="anatomy-row-line" d="M150 704 H1680 M150 945 H1680"/>
+        <path class="anatomy-block" d="M364 533 H500 M364 820 H414 M364 1077 H549"/>
+        <rect class="anatomy-block" x="500" y="335" width="835" height="352" rx="19"/>
+        <rect class="anatomy-block" x="414" y="728" width="992" height="189" rx="19"/>
+        <rect class="anatomy-block" x="549" y="977" width="730" height="198" rx="19"/>
+        <g class="anatomy-pin" transform="translate(98 820)"><circle r="49"/><text y="20">A</text></g>
+        <g class="anatomy-pin" transform="translate(633 139)"><circle r="49"/><text y="20">B</text></g>
+        <g class="anatomy-pin" transform="translate(187 382)"><circle r="49"/><text y="20">C</text></g>
+        <g class="anatomy-pin" transform="translate(914 1480)"><circle r="49"/><text y="20">D</text></g>
+        <g class="anatomy-pin anatomy-row-pin" transform="translate(320 533)"><circle r="49"/><text y="20">1</text></g>
+        <g class="anatomy-pin anatomy-row-pin" transform="translate(320 820)"><circle r="49"/><text y="20">2</text></g>
+        <g class="anatomy-pin anatomy-row-pin" transform="translate(320 1077)"><circle r="49"/><text y="20">3</text></g>
+      </svg>
+    </div>
+  </div>
+  <figcaption class="anatomy-labels">
+    <h2>Sign structure</h2>
+    <dl>
+      <div><dt><span class="anatomy-key" aria-hidden="true">A</span><a href="#panels">Panel</a></dt><dd>The main sign face, including the yellow band.</dd></div>
+      <div><dt><span class="anatomy-key" aria-hidden="true">B</span><a href="#exit-tabs">Exit tab</a></dt><dd>The separate EXIT 219 plaque above the panel.</dd></div>
+      <div><dt><span class="anatomy-key" aria-hidden="true">C</span><a href="#subpanels">Subpanel</a></dt><dd>The green area inside the dashed outline holds all three rows.</dd></div>
+      <div><dt><span class="anatomy-key" aria-hidden="true">D</span><a href="#arrow-types">Guide arrows</a></dt><dd>Two downward arrows in the Exit Only band.</dd></div>
+    </dl>
+    <h2>Rows and blocks</h2>
+    <dl>
+      <div><dt><span class="anatomy-key anatomy-row-pin" aria-hidden="true">1</span>Row 1</dt><dd><a href="#shields">Shield block</a> with the Interstate 84 shield and its EAST banner.</dd></div>
+      <div><dt><span class="anatomy-key anatomy-row-pin" aria-hidden="true">2</span>Row 2</dt><dd><strong>Control Text block</strong> with the destination Riverton.</dd></div>
+      <div><dt><span class="anatomy-key anatomy-row-pin" aria-hidden="true">3</span>Row 3</dt><dd><strong>Action Message block</strong> with the distance ½ MILE.</dd></div>
+    </dl>
+  </figcaption>
+</figure>
+<p>You can add multiple <a href="#subpanels">subpanels</a> to the same panel. Each <a href="#blocks">row</a> can hold multiple blocks, such as a shield and a separate text block side by side.</p>
+<p class="anatomy-download">
+  <a href="examples/interstate-84.json" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download I-84 sign JSON</a>
+  <span>Open it with <a href="#import">Import</a> in the editor. On a phone, look under <strong>More</strong>.</span>
+</p>
+<h2>More editable sign examples</h2>
 <ul>
-  <li><a href="#shields">Interstate 84 guide sign</a></li>
   <li><a href="#diagrammatics">Diagrammatic fork</a></li>
   <li><a href="#panel-style">Rough Road warning sign</a></li>
 </ul>
+<p><a href="guide-images.html">Browse the sign and arrow image gallery</a>.</p>
 <h2>Start with a preset</h2>
 <p>Open the Simple Exit preset and change the destination, exit number, and arrow. <a href="#first-sign">Make your first sign</a></p>
 <h2>Build a sign face</h2>
@@ -522,8 +694,28 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
   <li>Use <strong>Post Color</strong>, <strong>Post Thickness</strong>, and <strong>Post Height</strong> to adjust the support. Use <strong>Hide Post</strong> to see the faces by themselves.</li>
   <li>Set <strong>Panel Spacing</strong> for the current assembly. <strong>Default Panel Spacing</strong> sets the starting value for new work.</li>
  </ol>
- <h2>Use an FDOT preset</h2>
- <p>Look in the FDOT group in <strong>Post Type</strong>. Options depend on the position. Presets include ground posts, cantilevers and spans, overhead trusses, walk-in message sign supports, mast arms, and span wires. The support drawing follows the size of the sign assembly.</p>
+ <h2>Post positions</h2>
+ <ul class="post-positions">
+  <li><strong>Overhead</strong> spans the panels between two uprights.</li>
+  <li><strong>Rural</strong> uses posts behind a single roadside panel.</li>
+  <li><strong>Left</strong> puts the support to the left of the panels.</li>
+  <li><strong>Right</strong> puts the support to the right of the panels.</li>
+  <li><strong>Center</strong> puts the support directly behind the center of a single panel.</li>
+ </ul>
+ <h2>Post types by position</h2>
+ <p>Each position has a <strong>Standard</strong> option. Open the <strong>FDOT</strong> or <strong>Tampa</strong> group in <strong>Post Type</strong> for these additional styles.</p>
+ <div class="table-wrap">
+  <table>
+   <thead><tr><th scope="col">Position</th><th scope="col">FDOT</th><th scope="col">Tampa</th></tr></thead>
+   <tbody>
+    <tr><th scope="row">Overhead</th><td>Span truss, Lighted span truss, DMS span truss, Span wire with arm, Direct span wire, Span wire with wind beams, Span wire with hangers</td><td>Monotube span with curved or mitered corners</td></tr>
+    <tr><th scope="row">Rural</th><td>Two steel columns, Three steel columns</td><td>None</td></tr>
+    <tr><th scope="row">Left or Right</th><td>Ground cantilever, Cantilever truss, Lighted cantilever, DMS cantilever, Mast arm, Separate mast arm</td><td>Monotube cantilever with a curved or mitered corner</td></tr>
+    <tr><th scope="row">Center</th><td>Frangible aluminum, Welded slip base, Bolted slip base, Side-mounted barrier, Top-mounted barrier</td><td>None</td></tr>
+   </tbody>
+  </table>
+ </div>
+ <p>See the original FDOT drawings for <a href="https://fdotwww.blob.core.windows.net/sitefinity/docs/default-source/design/standardplans/2027/idx/700-041.pdf#page=4">span trusses</a>, <a href="https://fdotwww.blob.core.windows.net/sitefinity/docs/default-source/design/standardplans/2027/idx/700-040.pdf#page=4">cantilever trusses</a>, and <a href="https://fdotwww.blob.core.windows.net/sitefinity/docs/default-source/design/standardplans/2027/idx/659-010.pdf">span-wire mounts</a>.</p>
  <p>Use <strong>Entire Post</strong> in the export preview when you want the support in the image. The support drawings illustrate the appearance of the assembly.</p>
  <p>Post Style shows Truss Height and Truss Panel Length for trusses, and Corner Radius for curved Tampa monotubes. Use the reset button at the right of a row to restore that setting’s default.</p>
 </article>
@@ -593,8 +785,8 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
   <li>Set the shield size and alignment. Use <strong>Show TO</strong> for a connecting route, and the county or road-name fields when the chosen shield or layout calls for them.</li>
  </ol>
  <figure class="sign-example">
-  <img src="examples/interstate-84.webp" width="820" height="520" loading="lazy" decoding="async" alt="Green guide sign for I-84 East toward Riverton">
-  <figcaption>The I-84 shield and its East banner share a row above the destination. Select the shield to change the route number or move the banner.<br>
+  <img src="examples/interstate-84.webp" width="1830" height="1536" loading="lazy" decoding="async" alt="Interstate 84 East guide sign for Riverton and Exit 219">
+  <figcaption>The I-84 shield and its EAST banner form a single Shield block in the first row. Select the shield to change the route number or move the banner.<br>
    <a href="examples/interstate-84.json" download>Download I-84 sign JSON</a>
   </figcaption>
  </figure>
@@ -613,7 +805,7 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
   <li>Use the sample <strong>Route Number</strong> to check the artwork. Set the font, color, and text alignment. Adjust the font size, letter spacing, and horizontal or vertical offsets.</li>
   <li>Review the image in the preview and repeat for any other variants you need. Save the shield, then choose it in the shield picker.</li>
  </ol>
- <p>To place existing artwork as an image, use the shield selector’s <strong>Custom</strong> area to upload it or enter an image URL. The shield maker’s JSON buttons save or open an editable shield as a reusable asset. Use the main SignMaker <strong>Export</strong> menu to save the sign that uses it.</p>
+ <p>To place existing artwork as an image, use the shield selector’s <strong>Custom</strong> area to upload it or enter an image URL. In the shield maker, <strong>Export PNG</strong> downloads the variant in the preview with its current route number on a transparent background. Use <strong>Export JSON</strong> to save all variants as an editable shield.</p>
  <p class="related">See also <a href="#shields">Add route shields and banners</a> · <a href="#import">Open an editable sign file</a></p>
 </article>
 <article id="symbols" data-title="Add arrows, icons, and dividers" data-keywords="icon picker uploaded svg png toll logo arrow block rotate flip divider full bleed horizontal vertical background flashing beacon flash opposite backplate">
@@ -722,17 +914,58 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
 <article id="arrow-types" data-title="Choose a guide arrow type" data-keywords="guide arrows standard exit only APL Arrow Per Lane diagrammatics roundabout types choose">
  <h1>Choose a guide arrow type</h1>
  <p class="lead">Open <strong>Guide Arrows</strong> for arrows and lane layouts attached to the panel. Use an Arrow block in Subpanels when an arrow belongs in a particular row.</p>
- <div class="table-wrap"><table><thead><tr><th scope="col">Editor</th><th scope="col">Choose it when</th></tr></thead><tbody>
-  <tr><th scope="row"><a href="#standard-arrows">Standard Arrows</a></th><td>You need one or more arrows pointing in known directions.</td></tr>
-  <tr><th scope="row"><a href="#exit-only">Exit Only</a></th><td>The sign needs an exit-only band, wording, arrows, or a partial or split treatment.</td></tr>
-  <tr><th scope="row"><a href="#apl">Arrow-Per-Lane (APL)</a></th><td>Each arrow should line up with a lane or a lane group, and the layout may have a split or turn.</td></tr>
-  <tr><th scope="row"><a href="#diagrammatics">Diagrammatics</a></th><td>The arrows should show a junction with drawn stems, branches, and lane markings.</td></tr>
-  <tr><th scope="row"><a href="#roundabouts">Roundabout</a></th><td>The destinations should be placed around a roundabout or right-turn bypass graphic.</td></tr>
- </tbody></table></div>
- <p>Diagrammatics and Roundabout are on the second row of Guide Arrows tabs. Use the preview as you switch types, since they organize the content in different ways.</p>
+ <p>Jump to the examples and setup steps for <a href="#standard-arrows">Standard Arrows</a>, <a href="#exit-only">Exit Only</a>, <a href="#apl">Arrow-Per-Lane</a>, or <a href="#diagrammatics">Diagrammatic arrows</a>.</p>
+
+ <h2><a href="#standard-arrows">Standard arrows</a></h2>
+ <p>Add a directional arrow or a row of arrows. Use these controls to choose the shape and place it on the sign.</p>
+ <div class="guide-arrow-gallery three-examples">
+  <figure><img src="examples/guide-arrows/standard-down.png" width="1290" height="984" loading="lazy" decoding="async" alt="US 421 South to Madison with a white downward arrow centered below the text"><figcaption><strong>Down arrow</strong> One arrow in the bottom position, centered.</figcaption></figure>
+  <figure><img src="examples/guide-arrows/standard-diagonal.png" width="1290" height="1002" loading="lazy" decoding="async" alt="US 421 South to Madison with a diagonal arrow below the text"><figcaption><strong>Diagonal arrow</strong> The arrow sits below the text and points up and right.</figcaption></figure>
+  <figure><img src="examples/guide-arrows/standard-right.png" width="1632" height="744" loading="lazy" decoding="async" alt="US 421 South to Madison with a diagonal arrow beside the text on the right"><figcaption><strong>Right position</strong> One arrow beside the sign content.</figcaption></figure>
+ </div>
+ <dl class="definitions">
+  <dt>Arrow type</dt><dd>Choose the artwork under <strong>Arrow</strong>. Use <strong>Angle</strong> to rotate it. Types with a fixed direction use the available <strong>Flip</strong> control.</dd>
+  <dt>Alignment</dt><dd>In the bottom position, choose Left, Center, or Right to line up the arrow or group within the panel.</dd>
+  <dt>Position</dt><dd>Choose <strong>Down</strong> to place the arrow area below the content, or <strong>Left</strong> or <strong>Right</strong> to place one arrow beside it. The position controls where the arrow sits. The angle controls where it points.</dd>
+  <dt>Count</dt><dd>Set the number beside the arrow picker. Use 0 to hide the arrows, or up to 6 in the bottom position. When there are two or more bottom arrows, use <strong>Spacing</strong> to set the gaps and <strong>Individual arrows</strong> to vary their types or angles.</dd>
+ </dl>
+
+ <h2><a href="#exit-only">Exit Only</a></h2>
+ <p>Choose the layout that shows which lanes exit. You can set the arrow, wording, and colors in the Exit Only editor.</p>
+ <div class="guide-arrow-gallery three-examples">
+  <figure><img src="examples/guide-arrows/exit-only-standard.png" width="1416" height="990" loading="lazy" decoding="async" alt="A full-width yellow Exit Only band with a black down arrow between EXIT and ONLY"><figcaption><strong>Standard</strong> One continuous band spans the bottom of the panel. Use it when all lanes shown on the panel are exit-only.</figcaption></figure>
+  <figure><img src="examples/guide-arrows/exit-only-lane-split.png" width="2250" height="990" loading="lazy" decoding="async" alt="A white down arrow on the left and a yellow Exit Only band with a black down arrow on the right"><figcaption><strong>Lane Split</strong> The band marks the exit-only side. A plain arrow on the sign background can indicate a lane outside the band.</figcaption></figure>
+  <figure><img src="examples/guide-arrows/exit-only-boxed.png" width="1482" height="984" loading="lazy" decoding="async" alt="Separate yellow EXIT and ONLY boxes with a white arrow between them on the sign background"><figcaption><strong>Boxed</strong> EXIT and ONLY appear in separate boxes. The arrow sits between them on the sign background.</figcaption></figure>
+ </div>
+
+ <h2><a href="#apl">Arrow-Per-Lane (APL)</a></h2>
+ <p>Add an arrow for each lane. Use <a href="#subpanels">subpanels</a> to group the shields and destinations above their lanes. Place an arrow under the subpanel it serves, or use a visible divider’s arrow slot for a lane that can reach the destinations on both sides. For an exit-only lane, enable <strong>Exit Only</strong> on its arrow.</p>
+ <div class="apl-guide-shapes">
+  <figure><img src="img/arrows/APL_UP.svg" width="537" height="1675" loading="lazy" decoding="async" alt="Straight up arrow for a through lane"><figcaption><strong>Up</strong> The lane continues straight.</figcaption></figure>
+  <figure><img src="img/arrows/APL_TURN.svg" width="1081" height="1347" loading="lazy" decoding="async" alt="Single right-turn arrow for a lane that turns or exits"><figcaption><strong>Turn</strong> The lane turns or exits in one direction. Choose left or right.</figcaption></figure>
+  <figure><img src="img/arrows/APL_DUAL_TURN.svg" width="2267" height="1794" loading="lazy" decoding="async" alt="Two-headed split arrow for a lane that branches left and right"><figcaption><strong>Split (Dual Turn)</strong> The lane branches left and right.</figcaption></figure>
+  <figure><img src="img/arrows/APL_UP_TURN.svg" width="1418" height="1678" loading="lazy" decoding="async" alt="Combined straight and right-turn arrow for a lane with both movements"><figcaption><strong>Up Turn</strong> The lane can continue straight or turn. Choose the side of the turn.</figcaption></figure>
+ </div>
+ <div class="guide-arrow-gallery one-example">
+  <figure><img src="examples/guide-arrows/arrow-per-lane.png" width="3720" height="1392" loading="lazy" decoding="async" alt="A panel with Madison on the left and Hanover on the right, divided above three lane arrows"><figcaption><strong>APL with two subpanels</strong> The left lane continues toward Madison. The middle arrow sits below the divider and serves both destinations. The right lane is exit-only toward Hanover.</figcaption></figure>
+ </div>
+
+ <h2><a href="#diagrammatics">Diagrammatic arrows</a></h2>
+ <p>Draw the path of a junction with stems, branches, curves, and lane lines. SignMaker’s diagram editor is based on StripeMaker’s road drawing tools. See <a href="https://stripe.hwysignmaker.com/help">StripeMaker Help</a> for more on drawing and connecting segments.</p>
+ <div class="guide-arrow-gallery">
+  <figure><img src="examples/guide-arrows/diagrammatic-fork.png" width="3588" height="1638" loading="lazy" decoding="async" alt="A through branch toward Madison and a right branch toward Hanover, with dashed lane markings"><figcaption><strong>Fork</strong> Draw where lanes diverge toward different destinations.</figcaption></figure>
+  <figure><img src="examples/guide-arrows/diagrammatic-interchange.png" width="4248" height="3288" loading="lazy" decoding="async" alt="An interchange diagram with a loop ramp to Madison and branches to Hanover and Versailles"><figcaption><strong>Interchange</strong> Use connected curves and branches to show a loop ramp and several destination paths.</figcaption></figure>
+ </div>
+ <p>Use the separate <a href="#roundabouts">Roundabout</a> editor for circular junctions and their bypass lanes.</p>
 </article>
 <article id="standard-arrows" data-title="Set standard arrows" data-keywords="down type A B C D E direction angle rotate flip size padding individual placement alignment">
  <h1>Set standard arrows</h1>
+ <h2>Standard arrow examples</h2>
+ <div class="guide-arrow-gallery three-examples">
+  <figure><img src="examples/guide-arrows/standard-down.png" width="1290" height="984" loading="lazy" decoding="async" alt="US 421 South to Madison with a white downward arrow centered below the text"><figcaption><strong>Down arrow</strong> One arrow in the bottom position, centered.</figcaption></figure>
+  <figure><img src="examples/guide-arrows/standard-diagonal.png" width="1290" height="1002" loading="lazy" decoding="async" alt="US 421 South to Madison with a diagonal arrow below the text"><figcaption><strong>Diagonal arrow</strong> The arrow sits below the text and points up and right.</figcaption></figure>
+  <figure><img src="examples/guide-arrows/standard-right.png" width="1632" height="744" loading="lazy" decoding="async" alt="US 421 South to Madison with a diagonal arrow beside the text on the right"><figcaption><strong>Right position</strong> One arrow beside the sign content.</figcaption></figure>
+ </div>
  <ol class="procedure">
   <li>Open <strong>Guide Arrows → Standard Arrows</strong>. Choose artwork in <strong>Arrow</strong> and set the count.</li>
   <li>Set the angle, size, padding, and spacing as applicable. Choose an alignment and a position for the arrow area.</li>
@@ -745,8 +978,14 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
 <article id="exit-only" data-title="Make an Exit Only band" data-keywords="exit only full half split left right directional yellow background text arrows">
  <h1>Make an Exit Only band</h1>
  <p class="lead">Use the Exit Only editor to identify lanes that leave the highway.</p>
+ <h2>Exit Only band examples</h2>
+ <div class="guide-arrow-gallery three-examples">
+  <figure><img src="examples/guide-arrows/exit-only-standard.png" width="1416" height="990" loading="lazy" decoding="async" alt="A full-width yellow Exit Only band with a black down arrow between EXIT and ONLY"><figcaption><strong>Standard</strong> One continuous band spans the bottom of the panel. Use it when all lanes shown on the panel are exit-only.</figcaption></figure>
+  <figure><img src="examples/guide-arrows/exit-only-lane-split.png" width="2250" height="990" loading="lazy" decoding="async" alt="A white down arrow on the left and a yellow Exit Only band with a black down arrow on the right"><figcaption><strong>Lane Split</strong> The band marks the exit-only side. A plain arrow on the sign background can indicate a lane outside the band.</figcaption></figure>
+  <figure><img src="examples/guide-arrows/exit-only-boxed.png" width="1482" height="984" loading="lazy" decoding="async" alt="Separate yellow EXIT and ONLY boxes with a white arrow between them on the sign background"><figcaption><strong>Boxed</strong> EXIT and ONLY appear in separate boxes. The arrow sits between them on the sign background.</figcaption></figure>
+ </div>
  <ol class="procedure">
-  <li>Open <strong>Guide Arrows → Exit Only</strong>. Choose the band style for the lane layout, such as <strong>Exit Only</strong>, <strong>Half Exit Only</strong>, or <strong>Split Exit Only</strong>.</li>
+  <li>Open <strong>Guide Arrows → Exit Only</strong>. Choose <strong>Standard</strong>, <strong>Lane Split</strong>, or <strong>Boxed</strong>. Compare the three examples above.</li>
   <li>Set the arrow type and direction in <strong>Arrows</strong>. Use the available placement and size controls.</li>
   <li>Use <strong>Text</strong> and <strong>Background</strong> to adjust the wording and band styling. Review the layout after changing the arrow direction or the number of lanes.</li>
  </ol>
@@ -755,23 +994,40 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
 <article id="apl" data-title="Set arrow-per-lane layouts" data-keywords="APL arrow per lane CFX lane group exit only lane split dual turn divider spacing drop">
  <h1>Set arrow-per-lane layouts</h1>
  <p class="lead">Use APL for overhead layouts in which each arrow identifies a specific lane or lane group.</p>
+ <h2>Lane arrow shapes and an example</h2>
+ <div class="apl-guide-shapes">
+  <figure><img src="img/arrows/APL_UP.svg" width="537" height="1675" loading="lazy" decoding="async" alt="Straight up arrow for a through lane"><figcaption><strong>Up</strong> The lane continues straight.</figcaption></figure>
+  <figure><img src="img/arrows/APL_TURN.svg" width="1081" height="1347" loading="lazy" decoding="async" alt="Single right-turn arrow for a lane that turns or exits"><figcaption><strong>Turn</strong> The lane turns or exits in one direction. Choose left or right.</figcaption></figure>
+  <figure><img src="img/arrows/APL_DUAL_TURN.svg" width="2267" height="1794" loading="lazy" decoding="async" alt="Two-headed split arrow for a lane that branches left and right"><figcaption><strong>Split (Dual Turn)</strong> The lane branches left and right.</figcaption></figure>
+  <figure><img src="img/arrows/APL_UP_TURN.svg" width="1418" height="1678" loading="lazy" decoding="async" alt="Combined straight and right-turn arrow for a lane with both movements"><figcaption><strong>Up Turn</strong> The lane can continue straight or turn. Choose the side of the turn.</figcaption></figure>
+ </div>
+ <div class="guide-arrow-gallery one-example">
+  <figure><img src="examples/guide-arrows/arrow-per-lane.png" width="3720" height="1392" loading="lazy" decoding="async" alt="A panel with Madison on the left and Hanover on the right, divided above three lane arrows"><figcaption><strong>APL with two subpanels</strong> The left lane continues toward Madison. The middle arrow sits below the divider and serves both destinations. The right lane is exit-only toward Hanover.</figcaption></figure>
+ </div>
  <ol class="procedure">
   <li>Create at least two subpanels or use a preset such as <strong>Standard APL</strong>. Opening the APL tab on a single subpanel can offer to add a second one.</li>
   <li>Open <strong>Guide Arrows → Arrow-Per-Lane (APL)</strong>. Add or select a lane arrow. Choose the shape, such as through, turn, or a combined movement.</li>
   <li>Use the lane controls to place the arrow in its subpanel or at the supported divider position. Adjust size, spacing, and Exit Only where those controls apply.</li>
  </ol>
- <p>Use the destination text and shields in each subpanel to label the lanes. On a phone, use the lane rows and their pickers to assign arrows.</p>
+ <p>Use the destination text and shields in each subpanel to label the lanes. Use a visible divider’s arrow slot for a lane that serves destinations on both sides. On a phone, use the lane rows and their pickers to assign arrows.</p>
  <p class="related">See also <a href="#subpanels">Work with subpanels</a> · <a href="#diagrammatics">Draw arrow branches and lane lines</a></p>
 </article>
 <article id="diagrammatics" data-title="Draw diagrammatic arrows" data-keywords="StripeMaker draw stem branches straight left fork right fork Y split lanes lane node curve taper overlap arrowhead">
  <h1>Draw diagrammatic arrows</h1>
- <p class="lead">Use <strong>Guide Arrows → Diagrammatics</strong> for a drawn junction. The first switch adds a straight two-lane arrow. You can choose <strong>Straight</strong>, <strong>Left fork</strong>, <strong>Right fork</strong>, or <strong>Y split</strong> before customizing it.</p>
- <div class="diagram-previews" aria-label="Diagrammatic arrow templates">
-  <figure><img src="data:image/webp;base64,UklGRpgDAABXRUJQVlA4IIwDAADQKgCdASqkAQcBPj0eikUiIYhtOBAB4lpbuF2sRo0Eneer9qu8AaGrzqvWAegB5V37HfCF+2+EH/yDqzVwHfj/HvyI4BuMp7rP9A/IivRv5D+zfkN7U/mP2CP8MCCUh48ePHjx48ePHjx48ePHjx48ePHjx48ePHjx48ePHjx48ePHjx48ePHjx48ePHjx48ePHjx48ePHjx48ePHgXF8HNOmBbGwW6cFixYsWLFfCgcS8zDCw8d68HZB1unBYsWLFixYsV8JdUF7NobgOUNdwhubsp06dOnTp06dMaOdOSYBtNBHjx48ePHjx432IqM+FZ3TgsWLFixYsWK+iJBfvG1RgN0hsFunBYsV9ERWkuVgt04LFixYsWLFfREgySEJbgsWLFixYsWLFidfc7hweI0WLFixYsWLFixOR6zPGo23PXr169evXr169evXr169evXr169evXr169evXjAAA/v+xCv9UxCfP//0Yf/40j/40j4cwAAAAAAIcI3+fLZCYLqDEy7w2Tcw+n/jVmtRx8xStxb+kpnRLf9rMK5d3OwiZoRfm0BNzkvG3pjfWhbCmr+f2Ev0ma9/oj+6RglFmBTfbCZvoGzypUCfRXD7DKry2nDTjY+NOF8Qn+5YyrwV7O5fDki/p/uAPiByOSd9IihMPnIrHf/FwjyWsmTtydybhf8MdVwWKHEHuaf+9PwvfNN8PTuM5Teaz5zTetPUSc+/r+J6iQzjZLmOj/7EX0r6HE9DOzqU5+riA3p+Jy9PB08L6La/lLLuouh4AdVII6qTbY3EqzU/YmC75mfL2MWp+vecoDBJ3PxWNrg2cQYn9f4pOLo7990xH5d1g3tYh96PalEqEsjP1BPLj4lx0Mz89CY7NOR+hvoqt7ecYf6Ev+PH9ZrIZFxn9zR/QKKLyuobmx7uKh2ZnpXSyE++ws8SpP/oTADA6UA5o6wMgt/l38gbWZaOOe0MPMTHBUGWXArNICUDQEatme2er3iagAxjO/rEeHkgiyvMXQ1bt+QFGnUxCLTd40jWm3bw+0qRfGLnVS0zfPBqKug2ktspChYeLW/Ldbbl9iEVF26CNsUArI6ryf5G8hKALpydu4v9ugzY+X2PhHszMpS2jGLmZ4POcb7JZboH2m9qpPdLg3Z+K/iEn+5DP/8f9ZR0K5ZgRsVFxvh4TeQuXBEZA4bhZz/4y/uv/GQAgAAAAAA==" width="420" height="263" alt="Two parallel lanes pointing straight up"><figcaption>Straight</figcaption></figure>
-  <figure><img src="data:image/webp;base64,UklGRiYFAABXRUJQVlA4IBoFAAAQMwCdASqkAQcBPj0eikUiIYh8mBAB4lpbuF2sR/YGrc+c/HLcAcQEb/rm+8/cB9GfSf4iHTg8wH66frNwgH7HepB6tPoAeU5+4fwcftr6S+q5+L+vz+d8nqea/nvFD+q3YPuS75v+A74nmW/6Tji47/+H/QPVM/v/7X/gP2U9r/zx7CH6s9WvygAUZjq+4zTOSGm+WHxvuM0zkhpvlh8b7jNM5Iab5YfG+4zTOSGm+WHxvuM0zkhpvlh8b7jNM47OlgnJDTfLD433GG4+AFMC6r1id7PhM25Ug2Kd1kvvwCcA+N9xmmckNN8r6DEWW9l0h/nV5dmJ+Vyy1YfG+4zTOSGm+UD7aKDu6eUKT7eB8b7jNM5Iab5Yew10SXSYj00E5Iab5YfG+4zFaYav0CDTq/lpvlh8b7jNM5HTNig4yxrEJYfG+4zTOSGm+UKp5xgqWmckNN8sPjfcZpkAaI38Aqa7xjq+4zTOSGm+UKp5xhDw7khpvlh8b7jNM47NlboHkGreMdX3GaZyQ03yw+N9xmmckNN8sPjfcZpnJDTfKAAA/v+xCvomf+/z//6Jf8Xz8XztJAAAADYFuatviReNh0xf6x/syLylbEqZcCMCRzqGGH3p/q4z//5TP1RJqJyal6VYfTdOP1kfuumFOvT02IC3SBn7BWDyNvKYr9GnFcnvdi6qZQ/vVHLQyjcApr//JVv3fRrFDog8c7/mSh1KDO/5XUrkUupJKHyegkxWeKf1Yf0MFzvjN77q0vDLliZeqLG2GwG/3UxEBzNRIOjH2Bow41+IPhDQ+8gMx8PJ6+xNUQaL0vV720g0+ZeaAh7B8LO09wN/gx1Qqz6MFv3+NviWFZhjqPEAsyilQallnLvOTMe+tU4Dx7+tKDf7nC9QiMS+eWf7xQbwMFDcxY23IPPkXA3x8dsLb7n5+ItqLfmZZKUIr/0OptHood5c/Pzln/Fd0fBS2Fj988V1kgSvL+ONMGogOAVPlykfJA53fTi2uPF3FB/M/9VHUDbN3iFtZJKAnlpLzKK/fthpXq5jgnxYJQq6UZI4u1TDBi0R+EEpkFLpjMhF6u4SGzt5FgYulFXrbsDMeIR/k3noMHqTbxEOu5UeE07tl0CKKoM0oX84kRB/0Y2GQLajZH6ydhENDD5++RxvJTYmlThH8kVgmEGQIm4Q43ENdhRTRFLyOa9xMAlkyYKpvOND3/RCF3OSMJNARythiZTcq269wqTxzCNjhHVw64Du1er/VozdHl9LGIbbbFvRAf/Oh2UwdcBKxw7utFgU0+OxQS3Tr3H/0u0aVQj0J8b7/9ql+rodnhAO0xjz8lAxM0RUI5bKv/l143XeK3YmHwRmzSBWFJKh8uxBDeXtz4D+nowjd75SshyfHNWS7HnWzpWns0mL5udgkO2gPXoF0P7sC2vChhlPH+BkL8ujS3/hslgoH8rfSwjZECISr7Xw6UZOtnG4+le7z+q31/5UEoQSGBAFIuAupt/aGTaMMnjV5NKzZaevso86tOtP1TE/4+J2AA1G4C18MqAI1AwOkAExGd9C3k2dc19Vg/5Pw8N1gcZyk+PV9dfUD9WCEUqiLScWEvs1hVd7KR8dxZ1/ysFGvbNwX6giVFZaYx3Nr3BZtlRq6L/l7lQUeGHB5UUQWKME1e7S32TrX4PIfFXJAxMbjJb262aVf2fklK6x6oKWrFMbHf+83chMWWfE/HayuoiL5tJ97R/828YAucAAAAAA" width="420" height="263" alt="One lane forks left while the other continues straight"><figcaption>Left fork</figcaption></figure>
-  <figure><img src="data:image/webp;base64,UklGRm4FAABXRUJQVlA4IGIFAAAQMwCdASqkAQcBPj0ejkUiIaGQiSQgIAPEtLdwu7CNje1c/w++MyZHp3Ln+O+2D6ZZ83zHfrNvgH6V9bl6AH67elT+4fwlftz6U+abfzPsk/nXKVnl/3vxw/ne6e+3DJa/6Hvrf27jOP8hx80bv6o+pj/cf3z8eva589/9z3D/1U/5nXc9If9jgZ96KyLbTLeqDUBFZFtplvVBqAisi20y3qg1ARWRbaZb1QagIrIttMt6oNQEVkW2mW9UGoCJkAk/21Mt6oNQEVkW2mW5Hb8HvyF26uYyete8iFGgmJDsKfPBVpbaZb1QagIrIsnJDkYmhcrFu7gTfeEejAeKyLbTLeqDUBFV1dLTD0lH7Ey9RqdZFtplvVBqAisZ5HglqrAsfEwC4Y6wBFZFtpluWQbIqXgTxWRbaZb1QagIqurpZMHg2uMAuGOsARWRbZWwahpQmXhjrAEVkW2mW9SMg6KMnromW9UGoCKyLbTLcsg50vKoK6wBFZFtplvVBp5Y70Qw+VRlWRbaZb1QagIrIttMt6oNQEVkW2mW9UGoCKyLbKAA/v/YhXttu1Ub//9Sd/6k7/1J31lAAAAAAKRXlr/DNngwgritERg48KuqNaoUhzYOxPJIAabq0ztg/ts/W7hTPtE8b18ID1z3qWmnEZj+cIGOfTFK5/GcJpNQWF3ZM4wiaS8d+SAoPZ7KHt1DgUI/bHEqGxxVFyD8174I8ZqJWRw5dq29HlKcFw8HKoNuk2ah+cPPZk3/08v/9xhOl9do/tEe58FqrfJhO3JOYObowygYHAXspdPQjDtew4s76YmSVU//Menya4GveSB6SJ6rle54V0H37HTgMYOKdrtLtxd+hC+WtvfKDiHoDjJnKY6WB6MxaOEGkvY3e+DkVeId4/7EhOLxzNUNrLdhszu9h+/5ffj8ciIsWAyLlHsRJe32zWk07zpOBd+L/2mNSNHMHc2vi8wRK5TfkkU/zkyKOgNir8Zr1KmvYAOXsyG1yhWLC9TiXD/Vzs5exNMHDQfnTRJNYoAHM/yd3//bV/vXkEQQLBoLzKDi9ixDnaWXAatsF/Q56HA/vhAEuHoBCK0zuCc0rrsFQB/AB8n1hX6L/ywVqEvPgZT7unq8HKcxo9DHeAosXlE4PKpL0im+YBjOC1pELhnNpMfg17wq9zSCcGUCj2PwMJ/zheI3m2qZG31+01rqh92mWPjk5trdy41we9pda6Vav449ggBTAH+Mdltna8AEQmqB604nXqSLEvDufdf2Rlo+zysFigIRz+4JaegCNzltS5nQ+jWFLrrWKXrLGP+SdjEmN0P/IJVIc91U6MM5MNAOTGyMn+Pppccmu32jcL0MJgkWBxs9+svJNMuXgag2z3rYKsS4sP5EKPxcLIh1qv7cKFCBHLkRHXrwPSY8ulhruWdHLHrDGNcpOBjAWZh79CqFe79LbbEF0vgmddV/LUczv8isjLx/zgF5lt/plUbMHDdS938BD9W9t+k5id5kKntGjk+U4grVblHOS9AxvOg+01AUqycbGX1X936eeL4j/o/xE4gwnX8tg4oK07mcFtGodbrqiUfPH4QRLgZCoDz7fGvhPUUIWNkDzEqQkCc5lSgEx5P7MFqpXOuaOYcl3KOaBwfDv8aqqgEQqVsctv6gfi8Lar0rdEsCJKLe1tro1DwkiD/OCmQAozvzGO2b6qKXN0KGatmZEVabJz75dCEN9sF7+5WjRJ8K1QwnfaVtZ9uREKuRAM/xU/weOg2yk1ymcUU8WEHWjCbD1/eQtEjA9SQsnIlivHDj0Y3HWc/Xb85Zujap7XldN4DZq1nWPDDf824wKVgAAAAA" width="420" height="263" alt="One lane continues straight while the other forks right"><figcaption>Right fork</figcaption></figure>
-  <figure><img src="data:image/webp;base64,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" width="420" height="263" alt="Two lanes split into mirrored left and right arrows"><figcaption>Y split</figcaption></figure>
+ <p class="lead">Use <strong>Guide Arrows → Diagrammatics</strong> for a drawn junction. The first switch adds a straight three-lane arrow. You can choose <strong>Straight</strong>, <strong>Left fork</strong>, <strong>Right fork</strong>, or <strong>Y split</strong> before customizing it.</p>
+ <p>The drawing tools are based on StripeMaker. For more about stems, connecting segments, and editing curves, see <a href="https://stripe.hwysignmaker.com/help">StripeMaker Help</a>.</p>
+ <h2>Diagrammatic sign examples</h2>
+ <div class="guide-arrow-gallery">
+  <figure><img src="examples/guide-arrows/diagrammatic-fork.png" width="3588" height="1638" loading="lazy" decoding="async" alt="A through branch toward Madison and a right branch toward Hanover, with dashed lane markings"><figcaption><strong>Fork</strong> Draw where lanes diverge toward different destinations.</figcaption></figure>
+  <figure><img src="examples/guide-arrows/diagrammatic-interchange.png" width="4248" height="3288" loading="lazy" decoding="async" alt="An interchange diagram with a loop ramp to Madison and branches to Hanover and Versailles"><figcaption><strong>Interchange</strong> Use connected curves and branches to show a loop ramp and several destination paths.</figcaption></figure>
  </div>
+ <div class="diagram-previews" aria-label="Diagrammatic arrow templates">
+  <figure><img src="examples/guide-arrows/diagrammatic-template-straight.webp" width="1488" height="1488" alt="White straight diagrammatic arrow with three parallel lanes on a green sign" loading="lazy" decoding="async"><figcaption>Straight<br><a href="examples/guide-arrows/diagrammatic-template-straight.json" download aria-label="Download Straight template JSON">Download JSON</a></figcaption></figure>
+  <figure><img src="examples/guide-arrows/diagrammatic-template-left-fork.webp" width="1488" height="1488" alt="White diagrammatic arrows for a straight route and a curved left branch on a green sign" loading="lazy" decoding="async"><figcaption>Left fork<br><a href="examples/guide-arrows/diagrammatic-template-left-fork.json" download aria-label="Download Left fork template JSON">Download JSON</a></figcaption></figure>
+  <figure><img src="examples/guide-arrows/diagrammatic-template-right-fork.webp" width="1488" height="1488" alt="White diagrammatic arrows for a straight route and a curved right branch on a green sign" loading="lazy" decoding="async"><figcaption>Right fork<br><a href="examples/guide-arrows/diagrammatic-template-right-fork.json" download aria-label="Download Right fork template JSON">Download JSON</a></figcaption></figure>
+  <figure><img src="examples/guide-arrows/diagrammatic-template-y-split.webp" width="1488" height="1488" alt="White diagrammatic arrows splitting into left and right branches on a green sign" loading="lazy" decoding="async"><figcaption>Y split<br><a href="examples/guide-arrows/diagrammatic-template-y-split.json" download aria-label="Download Y split template JSON">Download JSON</a></figcaption></figure>
+ </div>
+ <p>Download a template’s JSON and open it with <strong>Import</strong> in the SignMaker editor.</p>
  <h2>Draw or connect a stem</h2>
  <ol class="procedure">
   <li>Choose the arrow stem in the add menu and start drawing. Click where it should start, then click again to place the next point. A new standalone stem starts straight up. Hold <kbd>Shift</kbd> while drawing to choose a different direction.</li>
@@ -967,8 +1223,12 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
   const input = get('search-input');
   const results = get('search-results');
   const list = get('search-options');
-  const recent = ['welcome'];
-  let position = 0, active, focusHeading = false;
+  const pager = [
+    {button: get('back-button'), link: get('previous'), offset: -1},
+    {button: get('forward-button'), link: get('next'), offset: 1},
+  ];
+  const main = get('main-content');
+  let activeIndex = 0;
   const topic = () => articles.has(location.hash.slice(1)) ? location.hash.slice(1) : 'welcome';
   const narrowLayout = window.matchMedia('(max-width: 680px)');
   function showTopics(open, restoreFocus = false) {
@@ -986,10 +1246,8 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
   narrowLayout.addEventListener('change', () => showTopics(false));
 
   function render(id, moveFocus = false) {
-    active = id;
     const selected = articles.get(id);
-    const heading = selected.querySelector('h1');
-    const index = articleList.indexOf(selected);
+    activeIndex = articleList.indexOf(selected);
     document.title = id === 'welcome' ? 'SignMaker User Guide' : selected.dataset.title + ' | SignMaker User Guide';
     articleList.forEach(article => { article.hidden = article !== selected; });
     links.forEach(link => {
@@ -999,51 +1257,49 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
         if (parent) parent.open = true;
       } else link.removeAttribute('aria-current');
     });
-    for (const [buttonId, target] of [['previous', articleList[index - 1]], ['next', articleList[index + 1]]]) {
-      const anchor = get(buttonId);
-      anchor.hidden = !target;
+    for (const {button, link, offset} of pager) {
+      const target = articleList[activeIndex + offset];
+      button.disabled = !target;
+      link.hidden = !target;
       if (target) {
-        anchor.href = '#' + target.id;
-        anchor.querySelector('span').textContent = target.dataset.title;
+        link.href = '#' + target.id;
+        link.querySelector('span').textContent = target.dataset.title;
       }
     }
-    get('back-button').disabled = position <= 0;
-    get('forward-button').disabled = position >= recent.length - 1;
     if (moveFocus) {
+      const heading = selected.querySelector('h1');
       heading.tabIndex = -1;
       heading.focus({preventScroll:true});
     }
-    get('main-content').scrollTop = 0;
+    main.scrollTop = 0;
   }
 
   function openTopic(id) {
     if (!articles.has(id)) return;
     hideResults();
     showTopics(false);
-    if (id !== active) {
-      recent.splice(position + 1, recent.length, id);
-      position++;
+    if (location.hash !== '#' + id && id !== articleList[activeIndex].id) {
       history.pushState(null, '', '#' + id);
     }
     render(id, true);
   }
+  function openAdjacentTopic(offset) {
+    const target = articleList[activeIndex + offset];
+    if (target) openTopic(target.id);
+  }
   window.addEventListener('hashchange', () => {
-    const id = topic();
-    if (recent[position] !== id) {
-      if (recent[position - 1] === id) position--;
-      else if (recent[position + 1] === id) position++;
-      else {
-        recent.splice(position + 1, recent.length, id);
-        position++;
-      }
-    }
     hideResults();
     showTopics(false);
-    render(id, focusHeading);
-    focusHeading = false;
+    render(topic());
   });
-  get('back-button').addEventListener('click', () => { focusHeading = true; history.back(); });
-  get('forward-button').addEventListener('click', () => { focusHeading = true; history.forward(); });
+  for (const {button, offset} of pager) {
+    button.addEventListener('click', () => openAdjacentTopic(offset));
+  }
+  document.querySelector('.skip-link').addEventListener('click', event => {
+    event.preventDefault();
+    main.tabIndex = -1;
+    main.focus();
+  });
   document.addEventListener('click', event => {
     const link = event.target.closest('a[href^="#"]');
     const id = link?.hash.slice(1);
@@ -1117,6 +1373,7 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
     if (target) { event.preventDefault(); target.focus(); }
   });
   document.addEventListener('keydown', event => {
+    if (event.defaultPrevented) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       input.focus();
@@ -1127,12 +1384,17 @@ article .related { margin: 1.55rem 0 0; padding-top: 1rem; border-top: 1px solid
         input.focus();
         hideResults();
       } else if (sidebar.classList.contains('is-open')) showTopics(false, true);
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing ||
+          search.contains(event.target) || event.target.isContentEditable ||
+          event.target.closest?.('input, textarea, select') || sidebar.classList.contains('is-open')) return;
+      event.preventDefault();
+      openAdjacentTopic(event.key === 'ArrowLeft' ? -1 : 1);
     }
   });
 
   document.documentElement.classList.add('enhanced');
-  recent[0] = topic();
-  render(recent[0]);
+  render(topic());
 })();
 </script>
 </body>

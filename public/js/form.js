@@ -431,7 +431,9 @@ const formHandler = (function () {
         `[data-sign-block="${blockIndex}"]`;
 
       const rendered = Array.from(document.querySelectorAll(selector));
-      if (!rendered.length) {
+      // A banner size change can create or split a shared Above banner.
+      // Rebuild the row so it can reconsider the match and its placement.
+      if (!rendered.length || rendered.some(element => element._mergeableAboveBanner)) {
         return false;
       }
 
@@ -6815,9 +6817,14 @@ const formHandler = (function () {
     const uploadButton = document.getElementById("customShieldMakerUploadButton");
     const fileInput = document.getElementById("customShieldMakerFile");
     const exportButton = document.getElementById("customShieldMakerExportButton");
+    const exportPNGButton = document.getElementById("customShieldMakerExportPNGButton");
     const importButton = document.getElementById("customShieldMakerImportButton");
     const importInput = document.getElementById("customShieldMakerImportFile");
     const previewImg = document.getElementById("customShieldMakerPreviewImg");
+    let exportingShieldPNG = false;
+    const syncShieldPNGButton = () => {
+      exportPNGButton.disabled = exportingShieldPNG || !previewImg.getAttribute("src") || previewImg.hidden;
+    };
     const emptyPreview = document.getElementById("customShieldMakerEmptyPreview");
     const routeNumber = document.getElementById("customShieldMakerRouteNumber");
     const routeInput = document.getElementById("customShieldMakerRouteInput");
@@ -7930,6 +7937,7 @@ const formHandler = (function () {
 
       const routeText = String(routeInput?.value || "").trim();
       updateCustomShieldMakerCustomColorControls();
+      syncShieldPNGButton();
 
       fontSelect?._fontPickerApi?.sync();
       renderCustomShieldMakerRouteText(routeText);
@@ -8539,6 +8547,21 @@ const formHandler = (function () {
       else openButton?.click();
     });
     saveButton?.addEventListener("click", saveCustomShieldMakerRecordFromEditor);
+    exportPNGButton.addEventListener("click", async () => {
+      if (exportPNGButton.disabled) return;
+      exportingShieldPNG = true;
+      syncShieldPNGButton();
+      const filename = [nameInput.value.trim() || "Custom Shield", routeInput.value.trim()]
+        .filter(Boolean).join(" - ").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_");
+      try {
+        await exposed.downloadCustomShieldPNG(previewImg.closest(".customShieldMakerPreviewStage"), filename);
+      } catch (error) {
+        window.alert("Unable to export shield PNG: " + error.message);
+      } finally {
+        exportingShieldPNG = false;
+        syncShieldPNGButton();
+      }
+    });
     exportButton?.addEventListener("click", async () => {
       const record = collectCustomShieldMakerRecordFromEditor();
       if (!record) return;

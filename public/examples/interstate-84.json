@@ -1,6 +1,7 @@
 {
   "format": "signmaker",
   "schemaVersion": 1,
+  "scope": "panels",
   "post": {
     "polePosition": "Right",
     "lanesWide": 1,
@@ -10,8 +11,8 @@
     "joinMatchingBanners": true,
     "showBlockBoundingBoxes": false,
     "showAlignmentGuides": false,
-    "alignmentGuideSpacing": 12,
-    "alignmentGuidePhase": 3,
+    "alignmentGuideSpacing": 4,
+    "alignmentGuidePhase": 0,
     "panels": [
       {
         "color": "Green",
@@ -20,8 +21,8 @@
           "shieldPosition": "Above",
           "otherSymbol": "None",
           "shieldBacks": false,
-          "guideArrow": "None",
-          "guideArrowLanes": "1",
+          "guideArrow": "Exit Only",
+          "guideArrowLanes": "2",
           "useCanadianDownArrows": false,
           "standardArrowType": "DOWN",
           "standardArrowAngle": 0,
@@ -107,9 +108,47 @@
                       "paddingVertical": "0",
                       "_elementType": "ControlTextElement"
                     }
+                  ],
+                  [
+                    {
+                      "textContent": "1/2  MILE",
+                      "fontFamily": "Series E",
+                      "backgroundColor": "Inherit",
+                      "fontSize": 70,
+                      "useBannerFormatting": false,
+                      "useNumeralFormatting": true,
+                      "bannerFormattingSize": "100",
+                      "numeralFormattingSize": "150",
+                      "bannerFirstLetterSize": "120",
+                      "alignment": "Center",
+                      "lineHeight": "100",
+                      "letterSpacing": 0,
+                      "smallLettersSize": 75,
+                      "spacing": 0,
+                      "smallCapitals": false,
+                      "textColor": "Match BG",
+                      "paddingHorizontal": "0",
+                      "paddingVertical": "0",
+                      "_elementType": "ActionMessageElement"
+                    }
                   ]
                 ],
                 "blockProperties": [
+                  {
+                    "topPadding": 0,
+                    "bottomPadding": 0,
+                    "leftPadding": 0,
+                    "rightPadding": 0,
+                    "backgroundColor": "Inherit",
+                    "borderColor": "Match BG",
+                    "backgroundFullWidth": true,
+                    "fullBorder": false,
+                    "width": "0",
+                    "stretchLeft": true,
+                    "stretchCenter": true,
+                    "stretchRight": true,
+                    "edgePlacement": ""
+                  },
                   {
                     "topPadding": 0,
                     "bottomPadding": 0,
@@ -147,7 +186,7 @@
               "height": "100%",
               "shieldDistance": 0.8,
               "customDividerHeight": false,
-              "layoutId": "3a34a297-03a1-479b-8e08-bdda8b4a64e4"
+              "layoutId": "c088ce9a-2994-4bf5-a6e9-8bd79e4ed2a4"
             }
           ],
           "advisoryMessage": true,
@@ -164,7 +203,7 @@
           "aplArrows": [],
           "exitguideArrows": "Down Arrow:EC-1/C-1",
           "exitOnlyPadding": 0.2,
-          "exitOnlyEditorVersion": 0,
+          "exitOnlyEditorVersion": 2,
           "exitArrowType": "DOWN",
           "exitArrowAngle": 0,
           "exitArrowFlip": false,
@@ -197,7 +236,7 @@
         "exitTabs": [
           {
             "profileId": "default",
-            "number": "",
+            "number": "EXIT 219",
             "position": "Right",
             "width": "Edge",
             "color": "Panel Color",
@@ -207,7 +246,7 @@
             "cornerRadius": "panel",
             "borderThickness": 0.2,
             "topOffset": false,
-            "minHeight": "2",
+            "minHeight": 2,
             "nestedExitTabs": [],
             "nestedTabSpacing": 0,
             "dragOffsetRem": 0,
@@ -224,7 +263,7 @@
             "fullWidthRestoreConfig": null,
             "verticalArrangement": false,
             "caStyle": false,
-            "tollLogoOnly": true,
+            "tollLogoOnly": false,
             "tollLogoSquare": false,
             "tollLogoSize": 3,
             "assetHorizontalPadding": 0,
@@ -233,9 +272,9 @@
             "bilingual": false,
             "bilingualTopText": "EXIT",
             "bilingualBottomText": "SORTIE",
-            "normalFontSizeBeforeAsset": 18,
-            "layoutId": "b9a4da01-448f-46de-9cca-854a93e0166e",
             "useTextBasedIcon": false,
+            "normalFontSizeBeforeAsset": 18,
+            "layoutId": "40ea1e10-a764-405f-b67d-dd91865996f4",
             "verticalPadding": 0
           }
         ],
@@ -250,7 +289,6 @@
         "vmsAntialias": true,
         "vmsFrameColor": "#3c3e42",
         "borderRadius": 0.75,
-        "stackedWithPrevious": false,
         "stackedPanelSpacing": 0,
         "stackedPanelMatchWidth": false
       }

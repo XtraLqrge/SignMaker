@@ -1829,13 +1829,7 @@ class ShieldElement extends Shield {
       );
     }
     wrapper._mergeableAboveBanner =
-      isFloridaOfficialShield || internalScale !== 1
-        ? null
-        : ShieldElement.prototype.getMergeableAboveBanner(
-            this,
-            bannerScale,
-            panel
-          );
+      ShieldElement.prototype.getMergeableAboveBanner(this, bannerScale, panel);
 
     const shieldContainer = document.createElement("div");
     const containerClass = config.className || config.value;
@@ -4434,7 +4428,8 @@ ShieldElement.prototype.getMergeableAboveBanner = function (
   }
 
   return {
-    text: info.displayValue,
+    text: info.displayValue.replace(/\\n/g, "\n"),
+    shieldSize: ShieldElement.prototype.normalizeShieldSize(shield.shieldSize),
     bannerClass: candidate.bannerClass,
     indentFirstLetter:
       info.isSpecialPlaque
@@ -6914,7 +6909,11 @@ ShieldElement.prototype.areMergeableAboveBannersEquivalent = function (
   firstDescriptor,
   secondDescriptor
 ) {
-  if (!firstDescriptor || !secondDescriptor) {
+  if (
+    !firstDescriptor ||
+    !secondDescriptor ||
+    firstDescriptor.shieldSize !== secondDescriptor.shieldSize
+  ) {
     return false;
   }
 
@@ -6945,23 +6944,21 @@ ShieldElement.prototype.areMergeableAboveBannersEquivalent = function (
     firstDescriptor.backgroundColor === secondDescriptor.backgroundColor &&
     firstDescriptor.bannerLetterSpacing === secondDescriptor.bannerLetterSpacing &&
     firstDescriptor.bannerScale === secondDescriptor.bannerScale &&
-    firstDescriptor.panelColor === secondDescriptor.panelColor &&
     firstDescriptor.plaqueKind === secondDescriptor.plaqueKind
   );
 };
 
-ShieldElement.prototype.mergeConsecutiveAboveBanners = function (container) {
+ShieldElement.prototype.mergeConsecutiveAboveBanners = function (container, rowShields) {
   if (!container || (typeof app !== "undefined" && app.getPost?.()?.joinMatchingBanners === false)) {
     return;
   }
 
-  const children = Array.from(container.children);
   const mergeRuns = [];
   let index = 0;
 
-  while (index < children.length) {
-    const first = children[index];
-    const descriptor = first?._mergeableAboveBanner;
+  while (index < rowShields.length) {
+    const first = rowShields[index];
+    const descriptor = first?.shield._mergeableAboveBanner;
 
     if (!descriptor) {
       index += 1;
@@ -6971,9 +6968,9 @@ ShieldElement.prototype.mergeConsecutiveAboveBanners = function (container) {
     const run = [first];
     let nextIndex = index + 1;
 
-    while (nextIndex < children.length) {
-      const next = children[nextIndex];
-      const nextDescriptor = next?._mergeableAboveBanner;
+    while (nextIndex < rowShields.length) {
+      const next = rowShields[nextIndex];
+      const nextDescriptor = next?.shield._mergeableAboveBanner;
 
       if (
         !ShieldElement.prototype.areMergeableAboveBannersEquivalent(
@@ -7002,26 +6999,24 @@ ShieldElement.prototype.mergeConsecutiveAboveBanners = function (container) {
   container.classList.add("bE-hasSharedAboveBanners");
 
   mergeRuns.forEach(({ run, descriptor }) => {
-    const runEntries = run.map((shieldElement) => {
-      const shieldDescriptor = shieldElement._mergeableAboveBanner;
-      const sourceBanner = shieldElement.querySelector(
-        `.bannerSlot-above .${shieldDescriptor.bannerClass}`
-      );
+    const sourceBanner = run[0].shield.querySelector(
+      `.bannerSlot-above .${descriptor.bannerClass}`
+    );
 
-      return {
-        shieldElement,
-        sourceBanner,
-      };
-    });
+    // Keep the source slots in flow for height and collapse their duplicate widths.
+    for (const { shield } of run) {
+      const { bannerClass } = shield._mergeableAboveBanner;
+      shield.querySelector(`.bannerSlot-above .${bannerClass}`)
+        ?.classList.add("bE-sharedAboveBannerSource");
+    }
 
-    // Collapse the source banners before this detached row is inserted into the
-    // document. This prevents the individual copies from flashing for one frame
-    // before the shared banner is measured and positioned.
-    runEntries.forEach((entry) => {
-      if (entry.sourceBanner) {
-        entry.sourceBanner.classList.add("bE-sharedAboveBannerSource");
-      }
-    });
+    const firstShield = run[0].shield.querySelector(".shield") || run[0].shield;
+    const lastShield = run.at(-1).shield.querySelector(".shield") || run.at(-1).shield;
+    const gaps = run.slice(0, -1).map(({block}) => ({
+      block,
+      margin: block.style.getPropertyValue("margin-right"),
+      priority: block.style.getPropertyPriority("margin-right"),
+    }));
 
     const sharedBanner = ShieldElement.prototype.createBannerElement(
       descriptor.bannerClass,
@@ -7046,87 +7041,50 @@ ShieldElement.prototype.mergeConsecutiveAboveBanners = function (container) {
 
     let positionFrame = null;
 
-    const positionSharedBanner = () => {
+    const positionSharedBanner = (fitWidth) => {
       positionFrame = null;
 
       if (!container.isConnected || !sharedBanner.isConnected) {
         return false;
       }
 
-      const firstShield =
-        runEntries[0].shieldElement.querySelector(".shield") ||
-        runEntries[0].shieldElement;
-      const lastShield =
-        runEntries[runEntries.length - 1].shieldElement.querySelector(".shield") ||
-        runEntries[runEntries.length - 1].shieldElement;
-      const sourceBanner = runEntries[0].sourceBanner;
+      if (fitWidth) {
+        for (const {block, margin, priority} of gaps) {
+          block.style.setProperty("margin-right", margin, priority);
+        }
+      }
 
-      const firstRect = firstShield.getBoundingClientRect();
-      const lastRect = lastShield.getBoundingClientRect();
+      let firstRect = firstShield.getBoundingClientRect();
+      let lastRect = lastShield.getBoundingClientRect();
       const bannerRect = sharedBanner.getBoundingClientRect();
-      const containerRect = container.getBoundingClientRect();
-      const sourceRect = sourceBanner?.getBoundingClientRect();
-
-      if (
-        !firstRect.width ||
-        !lastRect.width ||
-        !bannerRect.width ||
-        !containerRect.width ||
-        !sourceRect?.height
-      ) {
+      let containerRect = container.getBoundingClientRect();
+      if (!firstRect.width || !lastRect.width || !bannerRect.width ||
+          !containerRect.width || !sourceBanner?.getBoundingClientRect().height) {
         return false;
       }
 
-      const naturalSpan = Math.max(0, lastRect.right - firstRect.left);
-      const extraWidth = Math.max(0, bannerRect.width - naturalSpan);
-      const extraPerGap =
-        extraWidth > 0 && runEntries.length > 1
-          ? extraWidth / (runEntries.length - 1)
-          : 0;
-
-      const baseMargins = runEntries.map((entry) => {
-        const computedMarginRight = parseFloat(
-          window.getComputedStyle(entry.shieldElement).marginRight
+      const scaleX = containerRect.width / container.offsetWidth || 1;
+      const scaleY = containerRect.height / container.offsetHeight || scaleX;
+      const extraWidth = bannerRect.width - (lastRect.right - firstRect.left);
+      if (fitWidth && extraWidth > 0) {
+        const extraPerGap = extraWidth / (gaps.length * scaleX);
+        const baseMargins = gaps.map(({block}) =>
+          parseFloat(window.getComputedStyle(block).marginRight) || 0
         );
-        return Number.isFinite(computedMarginRight) ? computedMarginRight : 0;
-      });
-
-      const containerScaleX =
-        container.offsetWidth > 0
-          ? containerRect.width / container.offsetWidth
-          : 1;
-      const containerScaleY =
-        container.offsetHeight > 0
-          ? containerRect.height / container.offsetHeight
-          : containerScaleX;
-      const safeScaleX =
-        Number.isFinite(containerScaleX) && containerScaleX > 0
-          ? containerScaleX
-          : 1;
-      const safeScaleY =
-        Number.isFinite(containerScaleY) && containerScaleY > 0
-          ? containerScaleY
-          : safeScaleX;
-
-      const runCenter =
-        ((firstRect.left + lastRect.right + extraWidth) / 2 -
-          containerRect.left) /
-        safeScaleX;
-      const bannerTop =
-        (sourceRect.top - containerRect.top) / safeScaleY;
-
-      if (extraPerGap > 0) {
-        runEntries.slice(0, -1).forEach((entry, entryIndex) => {
-          entry.shieldElement.style.setProperty(
-            "margin-right",
-            baseMargins[entryIndex] + extraPerGap + "px",
-            "important"
-          );
+        gaps.forEach(({block}, index) => {
+          block.style.setProperty("margin-right", baseMargins[index] + extraPerGap + "px", "important");
         });
+        // Margins can move the entire flex group, so center over the final positions.
+        firstRect = firstShield.getBoundingClientRect();
+        lastRect = lastShield.getBoundingClientRect();
+        containerRect = container.getBoundingClientRect();
       }
 
-      sharedBanner.style.setProperty("left", runCenter + "px", "important");
-      sharedBanner.style.setProperty("top", bannerTop + "px", "important");
+      const runCenter = ((firstRect.left + lastRect.right) / 2 - containerRect.left) / scaleX;
+      const bannerTop = (sourceBanner.getBoundingClientRect().top - containerRect.top) / scaleY;
+
+      sharedBanner.style.setProperty("left", runCenter - container.clientLeft + "px", "important");
+      sharedBanner.style.setProperty("top", bannerTop - container.clientTop + "px", "important");
 
       sharedBanner.style.removeProperty("visibility");
       return true;
@@ -7137,19 +7095,18 @@ ShieldElement.prototype.mergeConsecutiveAboveBanners = function (container) {
         return;
       }
 
-      positionFrame = requestAnimationFrame(positionSharedBanner);
+      positionFrame = requestAnimationFrame(() => {
+        if (positionSharedBanner(true)) {
+          // A wider banner on another row can enlarge all rows once its
+          // spacing is applied. Recenter after those measurements settle.
+          positionFrame = requestAnimationFrame(() => positionSharedBanner(false));
+        }
+      });
     };
 
-    const positionedImmediately = positionSharedBanner();
-
-    if (
-      document.fonts &&
-      document.fonts.status === "loading" &&
-      document.fonts.ready
-    ) {
+    schedulePosition();
+    if (document.fonts?.status === "loading") {
       document.fonts.ready.then(schedulePosition).catch(schedulePosition);
-    } else if (!positionedImmediately) {
-      schedulePosition();
     }
   });
 };
@@ -7266,7 +7223,7 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
     return placements;
   }
 
-  createElement(panel, subPanel) {
+  createElement(panel, subPanel, { top = true, bottom = true } = {}) {
     const flexBox = document.createElement("div");
     flexBox.className = "blockElementMaster";
     const edgePlacements = this.getRowEdgePlacements();
@@ -7361,8 +7318,8 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
       const bottomPositiveSpacing = Math.max(0, bottomPadding) + "rem";
       const topNegativeSpacing = Math.min(0, topPadding) + "rem";
       const bottomNegativeSpacing = Math.min(0, bottomPadding) + "rem";
-      const bleedTop = i === visualIndices[0] ? signPadding.top : "0rem";
-      const bleedBottom = i === visualIndices[visualIndices.length - 1] ? signPadding.bottom : "0rem";
+      const bleedTop = top && i === visualIndices[0] ? signPadding.top : "0rem";
+      const bleedBottom = bottom && i === visualIndices[visualIndices.length - 1] ? signPadding.bottom : "0rem";
 
       const flexRow = document.createElement("div");
       flexRow.className = "blockElementRow";
@@ -7508,6 +7465,7 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
       };
 
       const alignmentGroups = [];
+      const rowShields = [];
       let lastKnownAlignmentName = "Center";
       let activeAlignmentGroup = null;
       let dividerBorderColor = null;
@@ -7541,8 +7499,9 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
         }
 
         let blockElmt = elem.createElement(panel, subPanel);
+        const shield = elem instanceof ShieldElement ? blockElmt : null;
 
-        if (elem instanceof ShieldElement) {
+        if (shield) {
           const hasBlockBefore = blockIdx > 0 && row[blockIdx - 1];
           const hasBlockAfter = blockIdx < row.length - 1 && row[blockIdx + 1];
 
@@ -7558,6 +7517,7 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
         }
 
         blockElmt = window.SignMakerBlockProperties?.renderElement(elem, blockElmt) || blockElmt;
+        rowShields.push(shield ? {shield, block: blockElmt} : null);
         blockElmt.dataset.signRow = i;
         blockElmt.dataset.signBlock = blockIdx;
         activeAlignmentGroup.appendChild(blockElmt);
@@ -7576,10 +7536,10 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
         : "false";
 
       for (const alignmentGroup of alignmentGroups) {
-        ShieldElement.prototype.mergeConsecutiveAboveBanners(alignmentGroup);
         applyAlignmentGroupStretch(alignmentGroup);
         flexRow.appendChild(alignmentGroup);
       }
+      ShieldElement.prototype.mergeConsecutiveAboveBanners(flexRow, rowShields);
 
       flexBox.appendChild(flexRow);
     }

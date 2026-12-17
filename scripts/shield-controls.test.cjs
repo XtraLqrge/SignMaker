@@ -8,6 +8,28 @@ const {cascade} = require('./fixtures/css-cascade.cjs');
 const {parse: parseJS} = require('./build.cjs');
 const root=path.resolve(__dirname,'..'),read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const html=read('scripts/index.source.html'),manifest=JSON.parse(read('build-manifest.json'));
+
+test('Quebec route number font size follows artwork scale in current and legacy styles', () => {
+  const stylesheets = [
+    read('public/css/shields.css') + '\n' + read('public/css/legacy-shields.css'),
+    read('public/' + manifest.deferredStyles),
+  ];
+  for (const css of stylesheets) {
+    const computed = cascade(css);
+    for (const code of ['QC', 'QC2']) {
+      for (const mode of ['', 'legacyRouteNumberStyle']) {
+        const tree = parse(`<div class="bE-shieldElement ${mode}">
+          <div class="bannerShieldContainer ${code} two ${mode}">
+            <div class="shield"><p class="routeNumber">40</p></div>
+          </div>
+        </div>`);
+        const size = computed(tree.querySelector('.routeNumber'), 'font-size');
+        assert.match(size, /^calc\(1\.75rem\s*\*\s*var\(--shieldScale,\s*1\)\)$/, `${code} ${mode || 'current'}`);
+      }
+    }
+  }
+});
+
 const parsed=new Map();
 function declaration(file,name) {
   if(!parsed.has(file)) {const source=read(file);parsed.set(file,{source,ast:parseJS(source)});}

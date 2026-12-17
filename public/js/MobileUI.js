@@ -1,7 +1,6 @@
 /* The phone workspace reuses the editors and leaves the sign document intact. */
 window.SignMakerMobile = (() => {
-  const query = '(max-width: 900px), (pointer: coarse) and (max-width: 1280px)';
-  const media = window.matchMedia(query);
+  const media = window.matchMedia('(max-width: 900px), (pointer: coarse) and (max-width: 1280px)');
   const titles = {
     panelSelector: 'Panels', panelStyleConfig: 'Panel style', exitTabConfig: 'Exit tabs',
     subPanelConfig: 'Subpanels', guideArrowConfig: 'Guide arrows', postStyleConfig: 'Post style',
@@ -27,7 +26,6 @@ window.SignMakerMobile = (() => {
     const widths = [window.innerWidth, document.documentElement.clientWidth, visual?.scale > 1 ? undefined : visual?.width]
       .filter(value => Number.isFinite(value) && value > 0);
     return media.matches || (widths.length > 0 && Math.min(...widths) <= 900) || (touchScreen && window.screen.width <= 900);
-
   };
 
   const previewMetrics = (width, height, availableWidth, availableHeight) => {

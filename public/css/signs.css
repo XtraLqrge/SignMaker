@@ -707,11 +707,6 @@
   border-bottom-right-radius: 0 !important;
 }
 
-.panel.round .exitTabContainer,
-.panel.round .signContainer {
-  visibility: hidden;
-}
-
 .sign {
   border-radius: var(--signBorderRadius, 0.75rem);
   border-style: solid;
@@ -837,17 +832,20 @@
   width: 100%;
 }
 
-.panel.round .exitTabContainer,
-.panel.round .signContainer {
-  visibility: hidden;
-}
-
 .panel .exitTabContainer {
   visibility: hidden;
 }
 
 .panel .tabVisible {
   visibility: visible;
+}
+
+/* Keep the layout wrappers unpainted so the faces own their rounded corners
+   in the mobile preview and when cloned for export. */
+.panel.round > .signContainer,
+.panel.round > .exitTabContainer,
+.panel.round > .exitTabContainer > .exitTabHolder {
+  background: transparent !important;
 }
 
 .sideLeftArrow,

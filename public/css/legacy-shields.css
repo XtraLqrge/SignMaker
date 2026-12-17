@@ -1226,7 +1226,7 @@
     top: 0.9em;
 }
 .legacyRouteNumberStyle .bannerShieldContainer.QC .routeNumber {
-    font-size: 1.75rem;
+    font-size: calc(1.75rem * var(--shieldScale, 1));
     top: 0.3em;
     color: var(--white);
 }
@@ -1240,7 +1240,7 @@
     font-family: "Series D";
 }
 .legacyRouteNumberStyle .bannerShieldContainer.QC2 .routeNumber {
-    font-size: 1.75rem;
+    font-size: calc(1.75rem * var(--shieldScale, 1));
     color: var(--white);
     top: 0.35em;
     font-family: "Series C";

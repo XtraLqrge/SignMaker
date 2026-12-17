@@ -53,7 +53,7 @@
 /js/IconFallbacks.d438a3a04387fedd.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/Control.fc2d56a581006ef6.js
+/js/Control.c6dd761c3f466699.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/SubPanels.d4d392b29959e7d4.js
@@ -74,7 +74,7 @@
 /js/PresetTemplates.15d2fea454f67c3f.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/main.b5ca2bf0ac735dd2.js
+/js/main.d9768942f37857fb.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/AlignmentButtons.f1278edc85d1f9aa.js
@@ -113,7 +113,7 @@
 /js/ShieldPickerSettings.ba5aff1fb8408a92.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/form.7f593412f9e16450.js
+/js/form.5bd4b6321f0ecfb5.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/IndexDB.ed3f5570a8a35ea9.js
@@ -182,10 +182,10 @@
 /js/DropdownTheme.483f02b41085e153.js
   Cache-Control: public, max-age=31536000, immutable
 
-/css/app.532ac423a66ba932.css
+/css/app.285dcb7ba5382cae.css
   Cache-Control: public, max-age=31536000, immutable
 
-/css/sign.7bf4ac21b09bd138.css
+/css/sign.583af28bf35c316e.css
   Cache-Control: public, max-age=31536000, immutable
 
 /js/Startup.212e125217efeff6.js

@@ -2134,6 +2134,19 @@ class ShieldElement extends Shield {
     }
     shieldEl.appendChild(img);
 
+    const hasCountyBacking = shieldBacksEnabled && (
+      normalizedShieldCode === "C" ||
+      normalizedShieldCode === "NVCC" ||
+      config?.preserveShieldBacks === true
+    );
+    if (hasCountyBacking) {
+      const backing = document.createElement("span");
+      backing.className = "countyShieldBacking";
+      backing.setAttribute("aria-hidden", "true");
+      shieldEl.classList.add("hasCountyShieldBacking");
+      shieldEl.appendChild(backing);
+    }
+
     let variableGuideContour = null;
     let variableGuideContourRect = null;
     if (

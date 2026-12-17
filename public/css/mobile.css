@@ -174,7 +174,17 @@ html[data-mobile-ui] #downloadContent { flex-direction: column !important; gap: 
 html[data-mobile-ui] #downloadContent h3 { position: static; transform: none; width: 100%; min-height: 44px; margin: 0; padding: 0 52px 0 0; box-sizing: border-box; text-align: left; display: flex; align-items: center; flex: 0 0 auto; }
 html[data-mobile-ui] #downloadContent .downloadCloseButton { top: 16px; right: 16px; width: 44px; height: 44px; min-width: 44px; }
 html[data-mobile-ui] #downloadContents { display: flex !important; flex-direction: column; flex: 0 0 auto; gap: 16px; width: 100% !important; min-width: 0 !important; max-width: 100% !important; height: auto; max-height: none !important; overflow: visible !important; padding: 0 !important; z-index: auto; }
-html[data-mobile-ui] #downloadPreview { width: 100%; height: clamp(180px, 30dvh, 300px); min-height: 180px; max-height: none; flex: 0 0 auto; padding: 12px; overflow: hidden; border: 1px solid rgba(128,128,128,0.3); }
+:root[data-mobile-ui] #downloadPreview {
+  width: 100%;
+  height: clamp(180px, 30dvh, 300px);
+  min-height: 180px;
+  max-height: none;
+  flex: 0 0 auto;
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(128,128,128,0.3);
+  background: conic-gradient(rgba(128,128,128,0.25) 25%, transparent 0 50%, rgba(128,128,128,0.25) 0 75%, transparent 0) 0 0 / 20px 20px var(--backgroundColor);
+}
 html[data-mobile-ui] #downloadPreview .downloadPreviewImage { width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; object-fit: contain; }
 html[data-mobile-ui] #downloadContent .downloadActionButtons { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
 html[data-mobile-ui] #downloadContent .downloadActionButtons button { min-width: 0; min-height: 76px; padding: 12px 4px; font-size: 16px; }

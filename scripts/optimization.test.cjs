@@ -1266,6 +1266,41 @@ test('opening the phone editor hydrates its dropdowns after its containers becom
   c.open();assert.equal(hydrated,1);
 });
 
+test('live padding preview keeps the browser number draft while updating its slider',()=>{
+  let draft = '1', writes = 0;
+  const input = {
+    type: 'number',
+    get value() { return draft; },
+    set value(value) { draft = value; writes++; },
+  };
+  const slider = {value: '0.30'};
+  const document = {activeElement: input, getElementById: id => id === 'paddingTop' ? input : slider};
+  const c = context({
+    document,
+    mergeLiveInputActive: true,
+    liveEditingField: input,
+    formatPanelPaddingDisplayValue: value => value.toFixed(2),
+    getPanelPaddingSliderValue: value => value,
+  });
+  vm.runInContext(['isEditingNumber', 'syncNumberField', 'setPanelPaddingControlValue']
+    .map(name => declaration('public/js/form.js', name)).join('\n') +
+    ';this.syncPadding=setPanelPaddingControlValue;', c);
+  c.syncPadding('Top', 1);
+  assert.equal(writes, 0, 'The browser can still be holding a trailing decimal point');
+  assert.equal(slider.value, '1.00');
+  draft = '1.5';
+  c.syncPadding('Top', 1.5);
+  assert.equal(writes, 0);
+  assert.equal(slider.value, '1.50');
+  c.mergeLiveInputActive = false;
+  c.syncPadding('Top', 1.5);
+  assert.equal(writes, 0, 'A queued redraw must also protect the focused number draft');
+  document.activeElement = null;
+  c.syncPadding('Top', 1.5);
+  assert.equal(input.value, '1.50');
+  assert.equal(writes, 1);
+});
+
 test('phone preview fits narrow, landscape, and tall signs without scaling up artwork',()=>{
   const c=context({});vm.runInContext(declaration('public/js/MobileUI.js','previewMetrics')+'this.fit=previewMetrics;',c);
   for(const viewport of [320,390,768])for(const [width,height] of [[900,240],[400,1200],[120,70]]){
@@ -1480,6 +1515,17 @@ test('phone mode retains touch-device behavior while desktop zoom and narrow win
         screen:{width:input.screen},location:{search:input.forced?'?mobile=1':''}}});
     vm.runInContext(declaration('public/js/MobileUI.js','wantsMobileWorkspace')+'this.wants=wantsMobileWorkspace;',c);
     assert.equal(c.wants(),input.expected,JSON.stringify(input));
+  }
+});
+
+test('fresh panels default to Sharp in both desktop and mobile workspaces',()=>{
+  const signStub=class { newSubPanel() {} };
+  for (const mobile of [false,true]) {
+    const window={location:{search:mobile?'?mobile=1':''},SignMakerMobile:{active:mobile}};
+    const c=context({window,URLSearchParams,document:{},lib:{colors:{}},Sign:signStub,ExitTab:class {}});
+    for(const script of ['Panel','Post'])vm.runInContext(read('public/js/'+script+'.js'),c);
+    const post=vm.runInContext('const post = new Post(); post.newPanel(); post;',c);
+    assert.equal(post.panels[0].corner,'Sharp');
   }
 });
 
@@ -2466,6 +2512,7 @@ test('element selection refreshes its own editor without rebuilding the sign pre
 test('element-only form refresh bypasses inactive menus and retains deferred refresh scope',()=>{
   let selected=0,global=0;
   const c=context({mergeLiveInputActive:false,mergePendingFormRefresh:false,mergePendingFormOptions:null,
+    isEditingNumber:()=>false,
     exposed:{getCurrentBlockElem:()=>({})},syncSelectedBlockEditor:()=>selected++,syncPostReference:()=>{global++;throw Error('full refresh');}});
   vm.runInContext(declaration('public/js/form.js','updateForm')+';this.update=updateForm;',c);
   for(let i=0;i<200;i++)c.update({elementOnly:true});assert.equal(selected,200);assert.equal(global,0);

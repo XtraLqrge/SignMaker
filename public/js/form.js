@@ -1342,7 +1342,7 @@ const formHandler = (function () {
       ) {
         return input.dataset.exitTabPendingValue;
       }
-      input.value = String(value);
+      syncNumberField(input, value);
       return value;
     };
 
@@ -8904,9 +8904,7 @@ const formHandler = (function () {
       const input = document.getElementById(`padding${side}`);
       const slider = document.getElementById(`padding${side}Slider`);
 
-      if (input) {
-        input.value = formatPanelPaddingDisplayValue(safeValue);
-      }
+      syncNumberField(input, formatPanelPaddingDisplayValue(safeValue));
 
       if (slider) {
         slider.value = getPanelPaddingSliderValue(safeValue).toFixed(2);
@@ -16868,11 +16866,11 @@ const formHandler = (function () {
       });
 
       panelSpacingValueInputs.forEach((input) => {
-        input.value = normalizedValue;
+        syncNumberField(input, normalizedValue);
       });
     };
 
-    const syncDefaultPanelSpacingInputs = (value) => {
+    const syncDefaultPanelSpacingInputs = (value, editedInput) => {
       const normalizedValue = String(value);
 
       defaultPanelSpacingSliders.forEach((slider) => {
@@ -16880,7 +16878,7 @@ const formHandler = (function () {
       });
 
       defaultPanelSpacingValueInputs.forEach((input) => {
-        input.value = normalizedValue;
+        if (input !== editedInput) syncNumberField(input, normalizedValue);
       });
     };
 
@@ -16899,9 +16897,9 @@ const formHandler = (function () {
       }
     };
 
-    const commitDefaultPanelSpacingChange = (value) => {
+    const commitDefaultPanelSpacingChange = (value, editedInput) => {
       const normalized = setDefaultPanelSpacingPreference(value);
-      syncDefaultPanelSpacingInputs(normalized);
+      syncDefaultPanelSpacingInputs(normalized, editedInput);
     };
 
     panelSpacingSliders.forEach((slider) => {
@@ -16966,7 +16964,7 @@ const formHandler = (function () {
       input.addEventListener("input", () => {
         if (!isUsableLiveInput(input)) return;
         mergeLiveInputRead = true;
-        commitDefaultPanelSpacingChange(input.value);
+        commitDefaultPanelSpacingChange(input.value, input);
       });
 
       input.addEventListener("change", () => {
@@ -18382,20 +18380,24 @@ const formHandler = (function () {
       const shieldSizeSlider = document.getElementById("settingsDefaultsShieldSize");
       const shieldSizeInput = document.getElementById("settingsDefaultsShieldSizeValue");
       if (shieldSizeSlider && shieldSizeInput) {
-        const syncShieldSizeInput = () => {
-          shieldSizeInput.value = shieldSizeSlider.value;
-        };
+        const syncShieldSizeInput = () => syncNumberField(shieldSizeInput, shieldSizeSlider.value);
+        let editingShieldSize = false;
         syncShieldSizeInput();
         if (shieldSizeInput.dataset.defaultsInputBound !== "true") {
           shieldSizeInput.dataset.defaultsInputBound = "true";
-          shieldSizeSlider.addEventListener("input", syncShieldSizeInput);
+          shieldSizeSlider.addEventListener("input", () => {
+            if (!editingShieldSize) syncShieldSizeInput();
+          });
           shieldSizeSlider.addEventListener("change", syncShieldSizeInput);
           shieldSizeInput.addEventListener("input", () => {
             if (!isUsableLiveInput(shieldSizeInput)) return;
-            const typed = shieldSizeInput.value;
-            shieldSizeSlider.value = typed;
-            shieldSizeSlider.dispatchEvent(new Event("input", { bubbles: true }));
-            shieldSizeInput.value = typed;
+            shieldSizeSlider.value = shieldSizeInput.value;
+            editingShieldSize = true;
+            try {
+              shieldSizeSlider.dispatchEvent(new Event("input", { bubbles: true }));
+            } finally {
+              editingShieldSize = false;
+            }
           });
           shieldSizeInput.addEventListener("change", () => {
             const entered = Number(shieldSizeInput.value);
@@ -19544,7 +19546,7 @@ const formHandler = (function () {
             if (["sdBlock_topPadding", "sdBlock_bottomPadding"].includes(controlId)) {
               const parsed = parseFloat(valEl.value);
               const normalized = Number.isFinite(parsed) ? Math.max(-5, Math.min(10, parsed)) : 0;
-              valEl.value = normalized;
+              syncNumberField(valEl, normalized);
               control.value = normalized;
             } else if (
               control.type === "range" ||
@@ -20358,16 +20360,16 @@ const formHandler = (function () {
       );
 
       if (firstInput) {
-        firstInput.value = getShieldBannerFontSizeDisplayValue(shield.bannerFontSize1, shield.fontSize);
+        syncNumberField(firstInput, getShieldBannerFontSizeDisplayValue(shield.bannerFontSize1, shield.fontSize));
       }
       if (secondInput) {
-        secondInput.value = getShieldBannerFontSizeDisplayValue(shield.bannerFontSize2, shield.fontSize);
+        syncNumberField(secondInput, getShieldBannerFontSizeDisplayValue(shield.bannerFontSize2, shield.fontSize));
       }
       if (roadNameInput) {
-        roadNameInput.value = getShieldRoadNameFontSizeDisplayValue(
+        syncNumberField(roadNameInput, getShieldRoadNameFontSizeDisplayValue(
           shield.roadNameFontSize,
           getShieldRoadNameDefaultFontSize(shield.roadNameFontFamily)
-        );
+        ));
       }
     };
 
@@ -20828,7 +20830,7 @@ const formHandler = (function () {
     const sliderValue = String(Math.round(value * 2) / 2);
     if (slider.value !== sliderValue) slider.value = sliderValue;
     if (force || input.dataset.committedThickness !== thickness || document.activeElement !== input) {
-      if (input.value !== thickness) input.value = thickness;
+      syncNumberField(input, thickness);
     }
     input.dataset.committedThickness = thickness;
   };
@@ -21288,7 +21290,7 @@ const formHandler = (function () {
           }
 
           if (exitTabCharacterSpacingInput) {
-            exitTabCharacterSpacingInput.value = String(exitTab.characterSpacing);
+            syncNumberField(exitTabCharacterSpacingInput, exitTab.characterSpacing);
           }
         }
 
@@ -21763,7 +21765,7 @@ const formHandler = (function () {
         bannerLetterSpacingInput.value = String(currentBlockElem.bannerLetterSpacing);
       }
       if (bannerLetterSpacingValueInput) {
-        bannerLetterSpacingValueInput.value = String(currentBlockElem.bannerLetterSpacing);
+        syncNumberField(bannerLetterSpacingValueInput, currentBlockElem.bannerLetterSpacing);
       }
 
       readSdShieldBannerFontSizeDisplayFields(currentBlockElem);
@@ -22092,7 +22094,7 @@ const formHandler = (function () {
     (!field.validity.badInput && (field.matches(panelDimensionSelector) && field.value === "" ||
       field.value !== "" && Number.isFinite(field.valueAsNumber)));
   const isLiveEditorField = field => (!!field?.closest?.(liveEditorSelector) ||
-    field?.matches?.("#panelSpacing,#panelSpacingValue,#alignmentGuideSpacing,#alignmentGuidePhase,.stackedPanelSpacingSlider,.stackedPanelSpacingInput")) &&
+    field?.matches?.("#panelSpacing,#panelSpacingValue,#settingsPanelSpacingValue,#alignmentGuideSpacing,#alignmentGuidePhase,.stackedPanelSpacingSlider,.stackedPanelSpacingInput")) &&
     !field.closest("#exitTabProfileManagerPicker,#standardArrowIndividualRows") &&
     (field.tagName === "TEXTAREA" || ["range", "number", "text", "color"].includes(field.type));
   let liveEditingField = null;
@@ -22104,6 +22106,16 @@ const formHandler = (function () {
   let mergePendingFormOptions = null;
   let mergeSliderDisplaysBefore = [];
   let mergeLiveResetTimer = 0;
+  const isEditingNumber = (field = liveEditingField) =>
+    field?.type === "number" && field === liveEditingField &&
+    (mergeLiveInputActive || field === document.activeElement);
+  const syncNumberField = (field, value) => {
+    // A number input can display a trailing decimal point that its value omits.
+    // Let the browser retain that edit buffer and caret during live preview.
+    if (!field || isEditingNumber(field)) return;
+    const text = String(value);
+    if (field.value !== text) field.value = text;
+  };
   document.addEventListener("input", event => {
     mergeLiveInputRead = false;
     const field = event.target;
@@ -22141,19 +22153,23 @@ const formHandler = (function () {
     }
     mergeSliderDisplaysBefore = [];
   });
+  const refreshAfterLiveEdit = () => {
+    if (mergePendingFormRefresh && !mergeLiveInputActive && !isEditingNumber()) {
+      updateForm(mergePendingFormOptions || {});
+    }
+  };
   const finishLiveEdit = event => {
     if (mergeLiveInputActive || !isLiveEditorField(event.target)) return;
+    if (liveEditingField === event.target) liveEditingField = null;
     exposed?.endUndoableChange?.();
-    if (mergePendingFormRefresh) requestAnimationFrame(() => {
-      if (mergePendingFormRefresh && !mergeLiveInputActive) updateForm(mergePendingFormOptions || {});
-    });
+    if (mergePendingFormRefresh) requestAnimationFrame(refreshAfterLiveEdit);
   };
   document.addEventListener("focusout", finishLiveEdit);
   document.addEventListener("change", finishLiveEdit);
   document.addEventListener("pointercancel", finishLiveEdit);
   document.addEventListener("change", () => {
     if (!mergePendingFormRefresh) return;
-    requestAnimationFrame(() => { if (mergePendingFormRefresh && !mergeLiveInputActive) updateForm(mergePendingFormOptions || {}); });
+    requestAnimationFrame(refreshAfterLiveEdit);
   }, true);
 
   let subpanelListCache = null;
@@ -22843,7 +22859,7 @@ const formHandler = (function () {
   };
 
   const updateForm = function (options = {}) {
-    if (mergeLiveInputActive) {
+    if (mergeLiveInputActive || isEditingNumber()) {
       if (!mergePendingFormRefresh || !options.elementOnly) mergePendingFormOptions = options;
       mergePendingFormRefresh = true; return;
     }

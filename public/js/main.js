@@ -3586,8 +3586,8 @@ const ungroupSelectedBlockElement = () => {
         return;
       }
 
-      // The expanded face already supplies all material outside these corners.
-      if (signElmt.closest(".panel")?.classList.contains("hasPanelOuterBorder")) return;
+      // Only sharp material without a separate rim needs paint outside the face.
+      if (!signElmt.closest(".panel.sharp:not(.hasPanelOuterBorder)")) return;
 
       const signContainerRect = signContainerElmt.getBoundingClientRect();
       const containerScaleX = signContainerRect.width

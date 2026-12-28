@@ -1,4 +1,8 @@
 class Panel {
+  static standardBorderThickness = 0.18;
+  static legacyBorderThickness = 0.2;
+  static defaultBorderThickness = Panel.standardBorderThickness;
+
   /**
    * Creates a new Panel consisting of a sign and an exit tab.
    * @param {string} color - Background color of the sign and exit tab.
@@ -22,7 +26,7 @@ class Panel {
     this.exitTabs = exitTabs;
     this.verticalOffsetRem = 0;
     this.isVms = false;
-    this.borderThickness = 0.2;
+    this.borderThickness = Panel.defaultBorderThickness;
     this.borderColor = "Inherit";
     this.outerBorder = false;
     this.outerBorderThickness = null;
@@ -67,18 +71,18 @@ class Panel {
   static getBorderThickness(panel = {}) {
     if (panel.hideBorder === true && panel.borderThickness == null) return 0;
     const value = parseFloat(panel.borderThickness);
-    return Number.isFinite(value) ? Math.round(Math.max(0, Math.min(0.4, value)) * 100) / 100 : 0.2;
+    return Number.isFinite(value) ? Math.round(Math.max(0, Math.min(0.4, value)) * 100) / 100 : Panel.defaultBorderThickness;
   }
 
   static getOuterBorderThickness(panel = {}) {
     return panel.outerBorderThickness == null
-      ? Panel.getBorderThickness(panel)
+      ? Panel.defaultBorderThickness
       : Panel.getBorderThickness({ borderThickness: panel.outerBorderThickness });
   }
 
   static setOuterBorderEnabled(panel, enabled) {
     if (enabled && panel.outerBorderThickness == null) {
-      panel.outerBorderThickness = Panel.getBorderThickness(panel);
+      panel.outerBorderThickness = Panel.defaultBorderThickness;
     }
     panel.outerBorder = enabled === true;
   }

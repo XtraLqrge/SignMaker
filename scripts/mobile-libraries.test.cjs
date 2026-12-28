@@ -156,16 +156,27 @@ test('supplied preset documents migrate stock IDs in place and preserve saved us
   const written = [], c = vm.createContext({window:{SignMakerPresetTemplates:documents},Promise,URL,
     buildSimpleExitTemplate(){},buildMileageTemplate(){},buildTolledExitTemplate(){},buildControlCitiesAdvanceJunctionTemplate(){},
     DEFAULT_TEMPLATE_DATE:'2026-08-24T00:00:00.000Z',createDefaultTemplateData:()=>{throw Error('Unexpected legacy preset regeneration');}});
+  Object.assign(c, {lib: {colors: {Green: '#005f4d'}}, cloneTemplateValue: value => JSON.parse(JSON.stringify(value))});
+  vm.runInContext(read('public/js/Panel.js') + read('public/js/SignMigrations.js'), c);
+  // No preset has double spaces in a text row. The registry still serves to
+  // identify the prototype of old blocks without a saved type tag.
+  vm.runInContext('const Control = {prototype: {blockToClassElems: {getElem: () => null}}};', c);
   vm.runInContext(main('DEFAULT_TEMPLATE_DEFINITIONS')+main('loadPresetDocuments')+'let defaultTemplatesPromise;'+main('ensureDefaultTemplates')+';this.ensure=ensureDefaultTemplates;',c);
   await c.ensure({getAllTemplates:async()=>existing,saveTemplate:async data=>written.push(data)});
   assert.equal(written.length,5); assert.equal(saved.data,'unchanged');
   for(const [id, key] of [['simple-exit','simple_exit'],['mileage-sign','mileage_sign'],['standard-apl','standard_apl'],['vms','vms']]) {
     const record=written.find(item=>item.id==='default-'+id);
-    assert.deepEqual(JSON.parse(record.data),documents[key].post); assert.equal(record.presetRevision,1);
+    const expected = JSON.parse(JSON.stringify(documents[key].post));
+    c.window.SignMakerMigrations.migrateSignLayout(expected, 'current', {preset: true});
+    assert.deepEqual(JSON.parse(record.data),expected); assert.equal(record.presetRevision,1);
+    assert.equal(JSON.parse(record.data).panels[0].borderThickness, key === 'vms' ? 0 : 0.18);
   }
   const replacement=written.find(item=>item.id==='default-simple-exit');
   assert.deepEqual([...replacement.variants],variants); assert.equal(replacement.dateLastUsed,'2026-02-01'); assert.equal(replacement.dateCreated,'2026-01-01');
-  const mileMarker=written.find(item=>item.id==='default-mile-marker'), [enhanced, standard]=documents.mile_marker.post.panels;
+  const mileMarker=written.find(item=>item.id==='default-mile-marker');
+  const mileMarkerPost=JSON.parse(JSON.stringify(documents.mile_marker.post));
+  c.window.SignMakerMigrations.migrateSignLayout(mileMarkerPost, 'current', {preset: true});
+  const [enhanced, standard]=mileMarkerPost.panels;
   assert.equal(mileMarker.name,'Mile Marker'); assert.equal(mileMarker.baseName,'Enhanced'); assert.equal(mileMarker.presetRevision,1);
   assert.deepEqual(JSON.parse(mileMarker.data).panels,[enhanced]);
   assert.deepEqual(JSON.parse(JSON.stringify(mileMarker.variants.map(({id,name})=>({id,name})))),[{id:'standard',name:'Standard'}]);

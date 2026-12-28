@@ -21057,8 +21057,8 @@ const formHandler = (function () {
     const firstOuterBorderEnable = outerBorderEnabled && currentPanel.outerBorderThickness == null;
     Panel.setOuterBorderEnabled(currentPanel, outerBorderEnabled);
     if (firstOuterBorderEnable) {
-      form["panelOuterBorderThickness"].value = String(nextPanelBorderThickness);
-      form["panelOuterBorderThicknessValue"].value = String(nextPanelBorderThickness);
+      form["panelOuterBorderThickness"].value = String(currentPanel.outerBorderThickness);
+      form["panelOuterBorderThicknessValue"].value = String(currentPanel.outerBorderThickness);
     } else if (outerBorderEnabled) {
       currentPanel.outerBorderThickness = Panel.getBorderThickness({ borderThickness: form["panelOuterBorderThickness"].value });
     }

@@ -22,6 +22,30 @@ function declaration(file,name,functionOnly=false) {
 }
 const context=extras=>vm.createContext({console,URL,Promise,setTimeout,clearTimeout,queueMicrotask,...extras});
 
+test('the ZIP launcher opens its bundled editor on local, LAN, and preview URLs', () => {
+  const script = read('index.html').match(/<script>([\s\S]*?)<\/script>/)[1];
+  const cases = [
+    ['file:///tmp/SignMaker-v2.19/index.html', 'file:///tmp/SignMaker-v2.19/public/index.html'],
+    ['http://localhost:8765/SignMaker-v2.19/', 'http://localhost:8765/SignMaker-v2.19/public/index.html'],
+    ['http://192.168.1.8:8765/SignMaker-v2.19/', 'http://192.168.1.8:8765/SignMaker-v2.19/public/index.html'],
+    ['https://preview.example.test/workspace/SignMaker-v2.19/index.html', 'https://preview.example.test/workspace/SignMaker-v2.19/public/index.html'],
+    ['https://xtralqrge.github.io/SignMaker/', 'https://hwysignmaker.com/'],
+  ];
+  for (const [source, target] of cases) {
+    const suffix = '?mode=preview#example';
+    const location = new URL(source + suffix);
+    const link = {href: new URL('./public/index.html', location).href};
+    let redirected;
+    location.replace = href => { redirected = href; };
+    vm.runInContext(script, context({
+      window: {location},
+      document: {getElementById: () => link},
+    }));
+    assert.equal(redirected, target + suffix);
+    assert.equal(link.href, redirected);
+  }
+});
+
 test('first-run Help links to the guide in the editor tab and appears only once', () => {
   const { Event, parse: parseDOM } = require('./fixtures/mobile-dom.cjs');
   const html = read('scripts/index.source.html');
@@ -2096,19 +2120,20 @@ test('panel border settings keep precise widths and initialize the outer rim onl
   const c = context({lib: {colors: {Green: '#005f4d'}}});
   vm.runInContext(read('public/js/Panel.js') + ';this.PanelClass=Panel;', c);
   const PanelClass = c.PanelClass, panel = new PanelClass({});
+  assert.equal(panel.borderThickness, 0.18);
   assert.equal(panel.borderColor, 'Inherit');
   assert.equal(panel.outerBorder, false);
   assert.equal(panel.outerBorderThickness, null);
   PanelClass.setBorderThickness(panel, 0.27);
   assert.equal(panel.borderThickness, 0.27);
   PanelClass.setOuterBorderEnabled(panel, true);
-  assert.equal(panel.outerBorderThickness, 0.27);
+  assert.equal(panel.outerBorderThickness, 0.18);
   panel.outerBorderThickness = 0.13;
   PanelClass.setOuterBorderEnabled(panel, false);
   PanelClass.setBorderThickness(panel, 0.31);
   PanelClass.setOuterBorderEnabled(panel, true);
   assert.equal(PanelClass.getOuterBorderThickness(panel), 0.13);
-  assert.equal(PanelClass.getOuterBorderThickness({borderThickness: 0.33}), 0.33);
+  assert.equal(PanelClass.getOuterBorderThickness({borderThickness: 0.33}), 0.18);
   assert.equal(PanelClass.getOuterBorderThickness({outerBorderThickness: 0}), 0);
   panel.borderColor = '#b82035';
   const document = require('../public/js/SignDocument.js');
@@ -2116,6 +2141,9 @@ test('panel border settings keep precise widths and initialize the outer rim onl
   assert.equal(restored.borderColor, '#b82035');
   assert.equal(restored.outerBorderThickness, 0.13);
   assert.equal(restored.outerBorder, true);
+  PanelClass.defaultBorderThickness = PanelClass.legacyBorderThickness;
+  assert.equal(new PanelClass({}).borderThickness, 0.2);
+  assert.equal(PanelClass.getOuterBorderThickness(), 0.2);
 });
 
 test('inherited panel borders choose the higher-contrast black or white', () => {
@@ -2325,7 +2353,7 @@ test('bottom-bordered exit tabs reserve both exterior material widths while pres
   assert.equal(PanelClass.getExitTabOuterClearance({outerBorder:true,outerBorderThickness:0},{bottomBorder:4}),0);
   assert.equal(PanelClass.getExitTabOuterClearance({outerBorder:true,outerBorderThickness:0.3},{bottomBorder:0}),0);
   assert.equal(PanelClass.getExitTabOuterClearance({outerBorder:true,outerBorderThickness:0.3},{bottomBorder:4,embedded:true}),0);
-  assert.equal(PanelClass.getExitTabOuterClearance({outerBorder:true,borderThickness:0.31},{bottomBorder:4}),0.62);
+  assert.equal(PanelClass.getExitTabOuterClearance({outerBorder:true,borderThickness:0.31},{bottomBorder:4}),0.36);
 });
 
 function interfaceScaleFixture(state, {failLocalRead=false, failLocalWrite=false, failCookieWrite=false}={}) {

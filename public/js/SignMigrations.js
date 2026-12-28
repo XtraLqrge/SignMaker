@@ -92,5 +92,158 @@ window.SignMakerMigrations = (() => {
     }
     return snapshot;
   };
-  return { key, migrate, serialized, template, preference, runOnce };
+  const layoutKey = "signMaker.migrations.panelBordersAndNumerals.v1";
+  const numeralSpacingKey = "signMaker.migrations.numeralBoundarySpacing.v1";
+  const textBlockTypes = new Set(["ControlTextElement", "ActionMessageElement", "AdvisoryMessageElement"]);
+  const serializedLayoutFields = new Set(["data", "workspaceData", "editorData"]);
+
+  const migrateSignLayout = (root, choice, options = {}) => {
+    const { preset = false, updateBorders = true } = options;
+    const legacy = Panel.legacyBorderThickness;
+    const current = Panel.standardBorderThickness;
+    let changed = false;
+    const set = (record, field, value) => {
+      if (record[field] === value) return;
+      record[field] = value;
+      changed = true;
+    };
+    const updateAttachedTabs = (tabs, oldWidth, newWidth) => {
+      if (!Array.isArray(tabs)) return;
+      for (const tab of tabs) {
+        if (!tab || typeof tab !== "object") continue;
+        if (tab.borderThickness == null || parseFloat(tab.borderThickness) === oldWidth) {
+          set(tab, "borderThickness", newWidth);
+        }
+        updateAttachedTabs(tab.nestedExitTabs, oldWidth, newWidth);
+      }
+    };
+
+    const updateBlock = (block, width) => {
+      if (!block || typeof block !== "object") return;
+      const type = block._elementType || block.__undoType || Control.prototype.blockToClassElems.getElem(block);
+      if (type === "DividerElement" || !type && block.dividerWidth !== undefined) {
+        if (updateBorders) set(block, "dividerHeight", width);
+        return;
+      }
+      if (typeof block.textContent !== "string" || !/ {2,}/.test(block.textContent)) return;
+      const isLegacyText = !type && !["arrow", "icon", "shieldBase", "type", "logo", "tollLogo", "glow", "beacon", "blockElements"]
+        .some(field => field in block);
+      if (!isLegacyText && !textBlockTypes.has(type)) return;
+      const enabled = block.useNumeralFormatting ?? (type !== "ControlTextElement" &&
+        (!isLegacyText || block.spacing === undefined || block.horizPadding !== undefined));
+      if (!enabled) return;
+      // Retain editable fractions and literal line breaks when saving the text.
+      const tokens = TextElement.prototype.splitString.call({ ...block, useNumeralFormatting: true }, { preserveInput: true });
+      set(block, "textContent", tokens.map(({ type, value }) => {
+        const isNewlyEnlarged = type === "numeralSpace" ||
+          (updateBorders && (type === "numeral" || type === "fractionSpace"));
+        return isNewlyEnlarged ? value.replace(/ {2,}/g, " ") : value;
+      }).join(""));
+    };
+
+    const visit = (value, width = choice === "legacy" ? legacy : current) => {
+      if (!value || typeof value !== "object") return;
+      if (updateBorders && value.sign && typeof value.sign === "object" &&
+          ("borderThickness" in value || Array.isArray(value.sign.subPanels))) {
+        const oldWidth = value.borderThickness == null && value.hideBorder !== true
+          ? legacy : Panel.getBorderThickness(value);
+        const updateBorder = choice === "current" && (!preset || oldWidth === legacy);
+        width = updateBorder ? current : oldWidth;
+        if (updateBorder) {
+          set(value, "borderThickness", width);
+          updateAttachedTabs(value.exitTabs, oldWidth, width);
+          if (parseFloat(value.outerBorderThickness) === legacy) set(value, "outerBorderThickness", width);
+        }
+        if (value.outerBorder === true && value.outerBorderThickness == null) {
+          set(value, "outerBorderThickness", width);
+        }
+      }
+
+      if (Array.isArray(value.rows)) {
+        for (const row of value.rows) {
+          if (!Array.isArray(row)) continue;
+          for (const block of row) updateBlock(block, width);
+        }
+      }
+
+      for (const [name, child] of Object.entries(value)) {
+        if (serializedLayoutFields.has(name) && typeof child === "string") {
+          set(value, name, migrateSerializedLayout(child, choice, options));
+        } else if (child && typeof child === "object") {
+          visit(child, width);
+        }
+      }
+    };
+
+    visit(root);
+    return changed;
+  };
+
+  const migrateSerializedLayout = (snapshot, choice, options) => {
+    if (!snapshot || typeof snapshot !== "string") return snapshot;
+    let data;
+    try { data = JSON.parse(snapshot); } catch { return snapshot; }
+    return migrateSignLayout(data, choice, options) ? JSON.stringify(data) : snapshot;
+  };
+
+  const runSignLayoutOnce = async ({
+    storage = window.localStorage, hasIndexedDB = !!window.indexedDB, readSnapshot,
+    readPersistent, writePersistent, getTemplates, snapshotKey, existingPreferences, chooseBorder,
+  }) => {
+    const readLocal = (key) => {
+      try { return storage.getItem(key); } catch { return null; }
+    };
+    const write = async (key, value) => {
+      if (hasIndexedDB) await writePersistent(key, value);
+      try { storage.setItem(key, value); } catch (error) {
+        if (!hasIndexedDB) throw error;
+        if (key === snapshotKey) {
+          try { storage.removeItem(key); } catch {}
+        }
+      }
+    };
+
+    let choice = "current";
+    let snapshot = null;
+    try {
+      let marker = readLocal(layoutKey);
+      if (marker !== "legacy" && marker !== "current" && hasIndexedDB) {
+        marker = await readPersistent(layoutKey) || marker;
+      }
+      const updateBorders = marker !== "legacy" && marker !== "current";
+      const pending = marker === "pending-legacy" || marker === "pending-current";
+      if (!updateBorders) {
+        choice = marker;
+        const spacingMarker = readLocal(numeralSpacingKey) || (hasIndexedDB ? await readPersistent(numeralSpacingKey) : null);
+        if (spacingMarker === "1") return { choice, snapshot };
+      }
+      if (pending) choice = marker.slice("pending-".length);
+      snapshot = await readSnapshot();
+      const db = hasIndexedDB ? await getTemplates() : null;
+      if (updateBorders && !pending) {
+        if (!snapshot && !existingPreferences && !(await db?.getAllTemplates())?.length) {
+          await write(numeralSpacingKey, "1");
+          await write(layoutKey, choice);
+          return { choice, snapshot };
+        }
+        choice = await chooseBorder();
+        // Record the answer before changing data, so an interrupted upgrade
+        // can safely finish on the next visit with the same preference.
+        await write(layoutKey, "pending-" + choice);
+      }
+
+      const options = { updateBorders };
+      await db?.migrateTemplates(record => migrateSignLayout(record, choice, options));
+      const migrated = migrateSerializedLayout(snapshot, choice, options);
+      if (migrated !== snapshot) await write(snapshotKey, migrated);
+      snapshot = migrated;
+      await write(numeralSpacingKey, "1");
+      if (updateBorders) await write(layoutKey, choice);
+    } catch (error) {
+      console.warn("Unable to finish the saved sign layout upgrade. It will retry next load.", error);
+    }
+    return { choice, snapshot };
+  };
+
+  return { key, migrate, serialized, template, preference, runOnce, layoutKey, migrateSerializedLayout, migrateSignLayout, runSignLayoutOnce };
 })();

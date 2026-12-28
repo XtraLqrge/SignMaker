@@ -935,7 +935,7 @@ dialog {
 }
 
 
-#welcomeToSignMaker {
+.welcomeDialog {
   position: fixed;
   inset: 0;
   width: min(22rem, calc(100vw - 1.5rem));
@@ -949,20 +949,20 @@ dialog {
   font: 400 16px/1.5 Inter, sans-serif;
 }
 
-#welcomeToSignMaker[open] {
+.welcomeDialog[open] {
   display: block;
 }
 
-#welcomeToSignMaker::backdrop {
+.welcomeDialog::backdrop {
   background: rgba(0, 0, 0, 0.6);
 }
 
-#welcomeTitle {
+.welcomeDialog h2 {
   margin: 0;
   font-size: 1.125rem;
 }
 
-#welcomeDescription {
+.welcomeDialog p {
   margin: 0.5rem 0 1rem;
 }
 
@@ -973,7 +973,7 @@ dialog {
   gap: 0.5rem;
 }
 
-#welcomeToSignMaker :is(button, a) {
+.welcomeDialog :is(button, a) {
   margin: 0;
   padding: 0.4rem 0.7rem;
   border: 0;
@@ -985,16 +985,17 @@ dialog {
   background: transparent;
 }
 
-#welcomeHelpLink {
+#welcomeHelpLink,
+#panelBorderUpgrade button[value="current"] {
   background: var(--selectedColor);
   text-decoration: none;
 }
 
-#welcomeToSignMaker :is(button, a):hover {
+.welcomeDialog :is(button, a):hover {
   text-decoration: underline;
 }
 
-#welcomeToSignMaker [aria-pressed="true"] {
+.welcomeDialog [aria-pressed="true"] {
   box-shadow: inset 0 -2px currentColor;
 }
 

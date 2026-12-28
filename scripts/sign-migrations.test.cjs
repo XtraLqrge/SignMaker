@@ -206,3 +206,184 @@ test('full-post and selected-panel exports capture banners before clone descenda
   assert.match(main,/const clone = cloneExportArtwork\(element, vector\);\s+window\.SignMakerBannerExport\.freeze\(element, clone, layoutScale, getExportPixelRatio\(\), \{vector\}\);/);
   assert.match(main,/const clone = cloneExportArtwork\(sourceElement, vector\);\s+freezeStaticCloneLayoutMetrics\(sourceElement, clone\);\s+window\.SignMakerBannerExport\.freeze\(sourceElement, clone, layoutScale, getExportPixelRatio\(\), \{vector\}\);/);
 });
+
+function loadSignLayout(asset, window = {}) {
+  const c = vm.createContext({window, console: {warn() {}}, URL, document: {
+    baseURI: 'https://signmaker.test/',
+    currentScript: {src: 'https://signmaker.test/js/Control.js'},
+  }});
+  for (const name of ['lib', 'Shield', 'Panel', 'Control']) {
+    vm.runInContext(read('public/js/' + name + '.js'), c, {filename: name + '.js'});
+  }
+  vm.runInContext(read(asset), c);
+  return {c, migration: window.SignMakerMigrations};
+}
+
+function legacyPanel(borderThickness, hidden = false) {
+  return {
+    borderThickness, hidden, outerBorder: true, outerBorderThickness: 0.2,
+    exitTabs: [
+      {textContent: '123  A', borderThickness, nestedExitTabs: [{borderThickness}]},
+      {textContent: '456  B', borderThickness: 0.31},
+    ],
+    sign: {subPanels: [{blockElements: {rows: [[
+      {_elementType: 'ActionMessageElement', textContent: 'EXIT  123  A -  B,  124  NEXT RIGHT'},
+      {__undoType: 'ControlTextElement', textContent: 'EXIT  123  A', useNumeralFormatting: false},
+      {_elementType: 'ElectronicSignElement', textContent: 'EXIT  123  A', useNumeralFormatting: true},
+      {_elementType: 'GroupedBlockElement', blockElements: {rows: [[
+        {dividerWidth: 90, dividerHeight: 0.35},
+        {_elementType: 'AdvisoryMessageElement', textContent: '4  1/2  MILES', fontFamily: 'Series E'},
+      ]]}},
+    ]]}}]},
+  };
+}
+
+for (const asset of assets) {
+  test(asset + ': border choice reaches hidden panels, nested dividers and every saved variant', () => {
+    const {migration} = loadSignLayout(asset);
+    for (const choice of ['current', 'legacy']) {
+      const panel = legacyPanel(0.27, true);
+      const record = {
+        data: JSON.stringify({panels: [legacyPanel(0.2), panel]}),
+        variants: [{data: JSON.stringify({panel})}, {data: JSON.stringify(panel)}],
+        editorData: {panels: [clone(panel)]},
+      };
+      assert.equal(migration.migrateSignLayout(record, choice), true);
+      assert.equal(migration.migrateSignLayout(record, choice), false);
+      const base = JSON.parse(record.data).panels;
+      assert.equal(base[0].borderThickness, choice === 'current' ? 0.18 : 0.2);
+      for (const saved of [base[1], JSON.parse(record.variants[0].data).panel,
+        JSON.parse(record.variants[1].data), record.editorData.panels[0]]) {
+        const width = choice === 'current' ? 0.18 : 0.27;
+        assert.equal(saved.hidden, true);
+        assert.equal(saved.borderThickness, width);
+        assert.equal(saved.outerBorderThickness, choice === 'current' ? 0.18 : 0.2);
+        assert.equal(saved.exitTabs[0].nestedExitTabs[0].borderThickness, width);
+        assert.equal(saved.exitTabs[0].textContent, '123  A');
+        assert.equal(saved.exitTabs[1].borderThickness, 0.31);
+        const [action, control, vms, group] = saved.sign.subPanels[0].blockElements.rows[0];
+        assert.equal(action.textContent, 'EXIT 123 A - B, 124 NEXT RIGHT');
+        assert.equal(control.textContent, 'EXIT  123  A');
+        assert.equal(vms.textContent, 'EXIT  123  A');
+        assert.equal(group.blockElements.rows[0][0].dividerHeight, width);
+        assert.equal(group.blockElements.rows[0][0].dividerWidth, 90);
+        assert.equal(group.blockElements.rows[0][1].textContent, '4 1/2 MILES');
+      }
+    }
+  });
+}
+
+test('Enlarge Numerals sizes the spaces on both sides of a number run without changing words', () => {
+  const {c} = loadSignLayout(assets[0]);
+  const tokenize = vm.runInContext([
+    '(value, Class, fontFamily, preserveInput = false, useNumeralFormatting = true) => {',
+    '  const Type = {ControlTextElement, ActionMessageElement, AdvisoryMessageElement, ElectronicSignElement}[Class];',
+    '  const block = new Type({textContent: value, useNumeralFormatting, fontFamily});',
+    '  return block.splitString({preserveInput}).map(({type, value}) => [type, value]);',
+    '}',
+  ].join('\n'), c);
+  for (const type of ['ControlTextElement', 'ActionMessageElement', 'AdvisoryMessageElement']) {
+    for (const number of ['123 A - B', '123 A - B, 124', '123, 124 A - B', '123A–B; 124.5']) {
+      assert.deepEqual(clone(tokenize('EXIT ' + number + ' NEXT RIGHT', type, 'Series E')),
+        [['text', 'EXIT'], ['numeralSpace', ' '], ['numeral', number], ['numeralSpace', ' '], ['text', 'NEXT RIGHT']]);
+    }
+    assert.deepEqual(clone(tokenize('4 1/2 MILES', type, 'Series E')),
+      [['numeral', '4'], ['fractionSpace', ' '], ['numeral', '½'], ['numeralSpace', ' '], ['text', 'MILES']]);
+    assert.deepEqual(clone(tokenize('4 1/2 MILES', type, 'Clearview 4W')),
+      [['numeral', '4'], ['fractionSpace', ' '], ['numeral', '1/2'], ['numeralSpace', ' '], ['text', 'MILES']]);
+    assert.deepEqual(clone(tokenize('4 O’HARE', type, 'Series E')),
+      [['numeral', '4'], ['numeralSpace', ' '], ['text', 'O’HARE']]);
+  }
+  assert.deepEqual(clone(tokenize('EXIT 123 A', 'ElectronicSignElement', 'Series E')),
+    [['text', 'EXIT 123 A']]);
+  const action = 'ActionMessageElement';
+  assert.deepEqual(clone(tokenize('3 ½ MILES', action, 'Series E')),
+    [['numeral', '3'], ['fractionSpace', ' '], ['numeral', '½'], ['numeralSpace', ' '], ['text', 'MILES']]);
+  assert.deepEqual(clone(tokenize('3½ MILES', action, 'Series E')),
+    [['numeral', '3½'], ['numeralSpace', ' '], ['text', 'MILES']]);
+  assert.deepEqual(clone(tokenize('3-½ MILES', action, 'Series E')),
+    [['numeral', '3-½'], ['numeralSpace', ' '], ['text', 'MILES']]);
+  assert.deepEqual(clone(tokenize('½ ¾ MILES', action, 'Series E')),
+    [['numeral', '½ ¾'], ['numeralSpace', ' '], ['text', 'MILES']]);
+  assert.deepEqual(clone(tokenize('EXIT 23 A', action, 'Series E')),
+    [['text', 'EXIT'], ['numeralSpace', ' '], ['numeral', '23 A']]);
+  assert.deepEqual(clone(tokenize('3 MILES  AHEAD', action, 'Series E')),
+    [['numeral', '3'], ['numeralSpace', ' '], ['text', 'MILES  AHEAD']]);
+  assert.deepEqual(clone(tokenize('EXIT  \\n  23 A  \\n  MILES', action, 'Series E', true)),
+    [['text', 'EXIT  \\n  '], ['numeral', '23 A'], ['text', '  \\n  MILES']]);
+  assert.deepEqual(clone(tokenize('EXIT 23 A  3 MILES', action, 'Series E', false, false)),
+    [['text', 'EXIT 23 A  3 MILES']]);
+});
+
+test('first launch skips the border prompt, while an existing choice survives reloads and interrupted writes', async () => {
+  const {migration} = loadSignLayout(assets[0]);
+  const local = new Map(), persistent = new Map();
+  let record = null, choice = 'legacy', prompts = 0, abort = false;
+  const options = {
+    storage: {getItem: key => local.get(key), setItem: (key, value) => local.set(key, value)},
+    hasIndexedDB: true, snapshotKey: 'workspace',
+    readSnapshot: async () => local.get('workspace'),
+    readPersistent: async key => persistent.get(key),
+    writePersistent: async (key, value) => persistent.set(key, value),
+    getTemplates: async () => ({
+      getAllTemplates: async () => record ? [record] : [],
+      migrateTemplates: async transform => {
+        if (abort) throw new Error('interrupted transaction');
+        transform(record);
+      },
+    }),
+    chooseBorder: async () => { prompts++; return choice; },
+  };
+  assert.equal((await migration.runSignLayoutOnce(options)).choice, 'current');
+  assert.equal(prompts, 0);
+  local.clear();
+  persistent.clear();
+  record = {data: JSON.stringify({panels: [legacyPanel(0.2)]})};
+  abort = true;
+  assert.equal((await migration.runSignLayoutOnce(options)).choice, 'legacy');
+  assert.equal(persistent.get(migration.layoutKey), 'pending-legacy');
+  abort = false;
+  choice = 'current';
+  local.set('workspace', record.data);
+  assert.equal((await migration.runSignLayoutOnce(options)).choice, 'legacy');
+  assert.equal(prompts, 1);
+  assert.equal(persistent.get(migration.layoutKey), 'legacy');
+  assert.equal(JSON.parse(record.data).panels[0].borderThickness, 0.2);
+  assert.equal(JSON.parse(local.get('workspace')).panels[0].borderThickness, 0.2);
+  assert.equal((await migration.runSignLayoutOnce(options)).choice, 'legacy');
+  assert.equal(prompts, 1);
+});
+
+
+test('the new spacing upgrade runs for previously migrated workspaces without resetting borders or dividers', async () => {
+  const {migration} = loadSignLayout(assets[0]);
+  const panel = legacyPanel(0.27);
+  const blocks = panel.sign.subPanels[0].blockElements.rows[0];
+  blocks[0].textContent = 'EXIT  123  A  NEXT  RIGHT';
+  const document = {panels: [panel]};
+  const record = {data: JSON.stringify(document), variants: [{data: JSON.stringify({panel})}]};
+  const local = new Map([[migration.layoutKey, 'current'], ['workspace', record.data]]);
+  let migrations = 0;
+  const options = {
+    storage: {getItem: key => local.get(key), setItem: (key, value) => local.set(key, value)},
+    hasIndexedDB: true, snapshotKey: 'workspace',
+    readSnapshot: async () => local.get('workspace'),
+    readPersistent: async () => null,
+    writePersistent: async () => {},
+    getTemplates: async () => ({
+      migrateTemplates: async transform => { migrations++; transform(record); },
+    }),
+    chooseBorder: async () => assert.fail('The border choice has already been made'),
+  };
+  const {snapshot, choice} = await migration.runSignLayoutOnce(options);
+  assert.equal(choice, 'current');
+  for (const panel of [JSON.parse(snapshot).panels[0], JSON.parse(record.data).panels[0],
+    JSON.parse(record.variants[0].data).panel]) {
+    const [action, , , group] = panel.sign.subPanels[0].blockElements.rows[0];
+    assert.equal(action.textContent, 'EXIT 123  A NEXT  RIGHT');
+    assert.equal(panel.borderThickness, 0.27);
+    assert.equal(group.blockElements.rows[0][0].dividerHeight, 0.35);
+  }
+  assert.equal((await migration.runSignLayoutOnce(options)).snapshot, null);
+  assert.equal(migrations, 1);
+});

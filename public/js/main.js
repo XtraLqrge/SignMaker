@@ -10711,10 +10711,34 @@ const downloadBlob = function (blob, ending) {
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
 
+/* Returns "copied" or "retry" on iPad, or null when the usual PNG copy should run. */
+const copyWebPOnIPad = async function (file, selectedPanelIndexSet = getSelectedExportPanelIndexSet()) {
+    const clipboard = window.SignMakerIPadClipboard;
+    if (!clipboard?.isIPad()) return null;
+
+    try {
+      flushPendingLivePreview();
+      const key = JSON.stringify([
+        file.id, getExportPixelRatio(), selectedPanelIndexSet && [...selectedPanelIndexSet],
+        serializeSignJSON(selectedPanelIndexSet),
+      ]);
+      return await clipboard.copy(key, () => saveSign(file, true, false, selectedPanelIndexSet))
+        ? "copied" : "retry";
+    } catch (error) {
+      console.error("Unable to copy as WebP, using PNG instead", error);
+      return null;
+    }
+  };
+
+const IPAD_COPY_RETRY_MESSAGE = "This sign took a while to prepare. It's ready now, so tap Copy again.";
+
 const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet) {
     if (!file) {
       throw new Error("No export target found");
     }
+
+    const iPadResult = await copyWebPOnIPad(file, selectedPanelIndexSet);
+    if (iPadResult) return iPadResult;
 
     const blobPromise = saveSign(file, true, false, selectedPanelIndexSet);
     let renderedBlob = null;
@@ -10768,7 +10792,9 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       const selectedPanelIndexSet=Number.isInteger(panelIndex)?new Set([panelIndex]):null;
       const file=Number.isInteger(panelIndex)||post.copySignsOnly!==false?document.getElementById('panelContainer'):document.getElementById('postContainer');
       const result=await copyExportTargetToClipboard(file,selectedPanelIndexSet);
-      setCopyButtonState(result);return result==='copied';
+      setCopyButtonState(result);
+      if(result==='retry') alert(IPAD_COPY_RETRY_MESSAGE);
+      return result==='copied';
     }catch(error){setCopyButtonState('error');alert('Unable to copy the sign: '+error.message);return false;}
     finally {copySignInProgress=false;}
   };
@@ -12410,8 +12436,15 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       setDownloadButtonsDisabled(true);
 
       try {
-        const pngBlob = saveSign(file, true, false);
-        await copyBlobToClipboard(pngBlob, "image/png", "copiedSign.png");
+        const iPadResult = await copyWebPOnIPad(file);
+        if (iPadResult === "retry") {
+          alert(IPAD_COPY_RETRY_MESSAGE);
+          return;
+        }
+        if (!iPadResult) {
+          const pngBlob = saveSign(file, true, false);
+          await copyBlobToClipboard(pngBlob, "image/png", "copiedSign.png");
+        }
         flashDownloadActionButton("copyPNG", "Copied");
       } catch (error) {
         console.error("Unable to copy PNG", error);
@@ -12459,6 +12492,10 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           alert("Unable to copy panel: no export target was found.");
           return false;
         }
+
+        const iPadResult = await copyWebPOnIPad(file);
+        if (iPadResult === "retry") alert(IPAD_COPY_RETRY_MESSAGE);
+        if (iPadResult) return iPadResult === "copied";
 
         const pngBlob = saveSign(file, true, false);
         await copyBlobToClipboard(

@@ -74,7 +74,7 @@
 /js/PresetTemplates.15d2fea454f67c3f.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/main.fc4d24bb618a1544.js
+/js/main.c103ae5b5ee1f671.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/AlignmentButtons.f1278edc85d1f9aa.js
@@ -147,6 +147,12 @@
   Cache-Control: public, max-age=31536000, immutable
 
 /js/CopyPanelMenu.1e988b6fa65dbf39.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/js/WebPEncoder.930664043ea80e5c.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/js/IPadClipboard.905b1ddeb71e4ce2.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/BlockProperties.6f2db5dd157979d1.js

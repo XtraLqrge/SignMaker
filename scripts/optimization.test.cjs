@@ -825,6 +825,7 @@ test('production HTML references existing, content-addressed assets',()=>{
     if(asset.source==='js/main.js')source=source.replace('js/VectorExport.js',manifest.assets.find(a=>a.source==='js/VectorExport.js').output);
     if(asset.source==='js/VectorExport.js')source=source.replace('js/VectorFontIndex.js',manifest.assets.find(a=>a.source==='js/VectorFontIndex.js').output);
     if(asset.source==='js/main.js')source=source.replace('js/PresetTemplates.js',manifest.assets.find(a=>a.source==='js/PresetTemplates.js').output);
+    if(asset.source==='js/IPadClipboard.js')source=source.replace('js/WebPEncoder.js',manifest.assets.find(a=>a.source==='js/WebPEncoder.js').output);
     if(asset.source==='js/Control.js')source=source.replace('IconFallbacks.js?v=773d7c4b80c1',path.basename(manifest.assets.find(a=>a.source==='js/IconFallbacks.js').output));
     if(asset.source==='js/Shield.js')source=source.replace('"ShieldFallbacks.js"',JSON.stringify(path.basename(manifest.assets.find(a=>a.source==='js/ShieldFallbacks.js').output)));
     if(asset.source==='js/ExportAssets.js'){

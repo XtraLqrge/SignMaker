@@ -96,6 +96,7 @@ function build() {
     if (relative === 'js/main.js') source = source.replace('js/HtmlToImage.js', emitJS('js/HtmlToImage.js'));
     if (relative === 'js/main.js') source = source.replace('js/ExportAssets.js', emitJS('js/ExportAssets.js'));
     if (relative === 'js/main.js') source = source.replace('js/VectorExport.js', emitJS('js/VectorExport.js'));
+    if (relative === 'js/IPadClipboard.js') source = source.replace('js/WebPEncoder.js', emitJS('js/WebPEncoder.js'));
     if (relative === 'js/VectorExport.js') source = source.replace('js/VectorFontIndex.js', emitJS('js/VectorFontIndex.js'));
     if (relative === 'js/main.js') source = source.replace('js/PresetTemplates.js', emitJS('js/PresetTemplates.js'));
     if (relative === 'js/ExportAssets.js') source = source.replace('/* EXPORT_ASSET_INDEX */ {}', JSON.stringify(exportAssets.index));
@@ -119,7 +120,7 @@ function build() {
   const fontSource=fs.readFileSync(path.join(publicRoot,'js/FontLoader.js'),'utf8');
   const fontHelper=compactJS(fontSource).replace(/<\/script/gi,'<\\/script');
   html=html.replace(/<script\b[^>]*src="js\/FontLoader\.js[^"\s]*"[^>]*><\/script>/,()=>'<script data-font-loader>\n'+fontHelper+'</script>');
-  const editorNames = new Set(["HighwayVarFonts", "PickerSearch", "ShieldPickerSettings", "AlignmentButtons", "NativeSelect", "FDOTSupports", "IconPicker", "form", "IndexDB", "CustomShields", "SignMigrations", "BannerExport", "SignDocument", "VmsElement", "CaliforniaExit", "MergeUI", "Settings22", "DropdownTheme", "MobileGestures", "MobileSubpanels", "MobileExitTabs", "MobileForms", "MobileShieldMaker", "MobileUI", "MobileDropdowns", "DiagrammaticRoadEngine", "Diagrammatics", "Roundabout", "SpecialPanelLayout", "DragFeedback", "GuideArrowDefaults", "AplSpacing", "BlockContextMenu", "CopyPanelMenu", "BlockProperties"]);
+  const editorNames = new Set(["HighwayVarFonts", "PickerSearch", "ShieldPickerSettings", "AlignmentButtons", "NativeSelect", "FDOTSupports", "IconPicker", "form", "IndexDB", "CustomShields", "SignMigrations", "BannerExport", "SignDocument", "VmsElement", "CaliforniaExit", "MergeUI", "Settings22", "DropdownTheme", "MobileGestures", "MobileSubpanels", "MobileExitTabs", "MobileForms", "MobileShieldMaker", "MobileUI", "MobileDropdowns", "DiagrammaticRoadEngine", "Diagrammatics", "Roundabout", "SpecialPanelLayout", "DragFeedback", "GuideArrowDefaults", "AplSpacing", "BlockContextMenu", "CopyPanelMenu", "IPadClipboard", "BlockProperties"]);
   const core=[], editor=[];
   html = html.replace(/<script\b[^>]*\bsrc="(js\/[^"?]+)(?:\?[^"\s]*)?"[^>]*><\/script>/g, (tag,relative) => {
     if (relative === 'js/Startup.js') return '<!-- STARTUP_SCRIPT -->';

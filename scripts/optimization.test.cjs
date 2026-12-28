@@ -1459,11 +1459,20 @@ test('phone workspace starts without a desktop init call, follows emulated width
   flush();assert.equal(api.active,false);assert.equal(canvas.parentElement,body);assert.equal(modals.parentElement,form);
   assert.equal(document.getElementById('export').parentElement,bar);
   assert.equal(downloadPreview.parentElement,downloadDialog);
-  window.navigator={maxTouchPoints:5,userAgent:'iPad'};window.screen={width:1200};
-  Object.assign(window.visualViewport,{width:400,scale:3});
+  window.navigator={maxTouchPoints:5,userAgent:'iPad'};window.screen={width:820,height:1180};
+  root.clientWidth=820;window.innerWidth=820;media.matches=true;
+  Object.assign(window.visualViewport,{width:820,scale:1});
+  events.get('resize')();flush();
+  assert.equal(api.active,false,'A portrait tablet uses the desktop workspace');
+  assert.equal(document.getElementById('mobileWorkspace'),null);
+  window.navigator.userAgent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)';
+  window.screen={width:1180,height:820};
+  root.clientWidth=400;window.innerWidth=400;
+  Object.assign(window.visualViewport,{width:200,scale:2});
   events.get('visual-resize')();flush();
-  assert.equal(api.active,false,'pinch zoom does not switch a wide touch device to the phone workspace');
-  window.navigator={maxTouchPoints:0,userAgent:'Desktop'};
+  assert.equal(api.active,false,'A narrow iPadOS split view with a desktop user agent stays desktop');
+  assert.equal(canvas.parentElement,body);
+  window.navigator={maxTouchPoints:0,userAgent:'Desktop'};media.matches=false;
   Object.assign(window.visualViewport,{width:1200,scale:1});
   root.clientWidth=393;window.innerWidth=393;events.get('resize')();flush();
   assert.equal(api.active,false,'Desktop zoom and narrow windows never activate the phone workspace');
@@ -1524,21 +1533,49 @@ test('panel reorder destinations preserve stack membership and the selected pane
   c.move(0,1);assert.equal(renders,2);assert.equal(updates,2);
 });
 
-test('phone mode retains touch-device behavior while desktop zoom and narrow windows stay desktop',()=>{
-  for(const input of [
+test('tablets stay desktop while phones keep the mobile workspace', () => {
+  const cases = [
     {width:393,expected:false}, {width:900,expected:false}, {width:1200,expected:false},
     {width:980,visual:393,expected:false}, {width:400,visual:200,matched:true,expected:false},
-    {width:393,ua:'iPhone',expected:true}, {width:900,ua:'Android',expected:true},
-    {width:980,visual:393,ua:'iPhone',expected:true}, {width:980,screen:393,touch:5,coarse:true,expected:true},
-    {width:820,screen:1024,touch:5,coarse:true,expected:true},
-    {width:600,screen:1920,touch:5,coarse:false,expected:false},
+    {width:393,screen:[393,852],ua:'iPhone',touch:5,coarse:true,expected:true},
+    {width:852,screen:[852,393],ua:'iPhone',touch:5,coarse:true,matched:true,expected:true},
+    {width:393,screen:[393,852],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:true},
+    {width:412,screen:[412,915],ua:'Android Mobile',mobileHint:true,touch:5,coarse:true,expected:true},
+    {width:412,screen:[412,915],ua:'Android Mobile',touch:5,coarse:true,expected:true},
+    {width:980,visual:393,ua:'iPhone',expected:true},
+    {width:980,screen:[393,852],touch:5,coarse:true,expected:true},
+    {width:820,screen:[820,1180],ua:'iPad',touch:5,coarse:true,matched:true,expected:false},
+    {width:820,screen:[820,1180],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:false},
+    {width:400,screen:[1180,820],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:false},
+    {width:820,screen:[820,1180],ua:'iPad',touch:5,forced:true,matched:true,expected:false},
+    {width:540,screen:[540,960],ua:'Android',mobileHint:false,touch:5,coarse:true,expected:false},
+    {width:540,screen:[540,960],ua:'Android',touch:5,coarse:true,expected:false},
+    {width:540,screen:[540,960],ua:'Android Tablet',mobileHint:true,touch:5,coarse:true,expected:false},
+    {width:800,screen:[1280,800],ua:'Android Mobile',mobileHint:true,touch:5,coarse:true,matched:true,expected:false},
+    {width:820,screen:[1024,820],touch:5,coarse:true,matched:true,expected:false},
+    {width:600,screen:[1920,1080],touch:5,coarse:false,expected:false},
     {width:1200,forced:true,expected:true},
-  ]){
-    const c=context({URLSearchParams,media:{matches:!!input.matched},document:{documentElement:{clientWidth:input.width}},
-      window:{matchMedia:()=>({matches:!!input.coarse}),innerWidth:input.width,visualViewport:{width:input.visual},navigator:{maxTouchPoints:input.touch||0,userAgent:input.ua||'Desktop'},
-        screen:{width:input.screen},location:{search:input.forced?'?mobile=1':''}}});
-    vm.runInContext(declaration('public/js/MobileUI.js','wantsMobileWorkspace')+'this.wants=wantsMobileWorkspace;',c);
-    assert.equal(c.wants(),input.expected,JSON.stringify(input));
+  ];
+  for (const input of cases) {
+    const [screenWidth, screenHeight] = input.screen || [];
+    const c = context({
+      URLSearchParams, media: {matches: !!input.matched},
+      document: {documentElement: {clientWidth: input.width}},
+      window: {
+        matchMedia: () => ({matches: !!input.coarse}),
+        innerWidth: input.width,
+        visualViewport: {width: input.visual},
+        navigator: {
+          maxTouchPoints: input.touch || 0,
+          userAgent: input.ua || 'Desktop',
+          userAgentData: {mobile: input.mobileHint},
+        },
+        screen: {width: screenWidth, height: screenHeight},
+        location: {search: input.forced ? '?mobile=1' : ''},
+      },
+    });
+    vm.runInContext(declaration('public/js/MobileUI.js','wantsMobileWorkspace') + 'this.wants=wantsMobileWorkspace;', c);
+    assert.equal(c.wants(), input.expected, JSON.stringify(input));
   }
 });
 

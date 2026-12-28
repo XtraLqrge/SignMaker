@@ -3,11 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0; url=https://hwysignmaker.com/">
   <link rel="canonical" href="https://hwysignmaker.com/">
-  <title>SignMaker has moved</title>
+  <title>SignMaker</title>
 </head>
 <body>
-  <p><a href="https://hwysignmaker.com/">Continue to SignMaker</a></p>
+  <p><a id="signmaker-link" href="./public/index.html">Continue to SignMaker</a></p>
+  <script>
+    const { protocol, hostname, search, hash } = window.location;
+    const loopback = /^(?:localhost|.+\.localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1\])$/;
+    const local = protocol === 'file:' || loopback.test(hostname);
+    const destination = new URL(local ? './public/index.html' : 'https://hwysignmaker.com/', window.location.href);
+    destination.search = search;
+    destination.hash = hash;
+    document.getElementById('signmaker-link').href = destination.href;
+    window.location.replace(destination.href);
+  </script>
 </body>
 </html>

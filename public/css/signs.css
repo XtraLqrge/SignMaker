@@ -833,16 +833,7 @@
   box-sizing: border-box;
 }
 
-.globalTop.hasGlobalBlocks,
-.globalBottom.hasGlobalBlocks {
-  padding: 0.45rem 0.75rem;
-}
-
 .globalPanelBlockElements {
-  width: 100%;
-}
-
-.globalPanelBlockElements .blockElementRow {
   width: 100%;
 }
 

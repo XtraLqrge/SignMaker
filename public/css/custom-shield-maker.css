@@ -14,7 +14,7 @@
 #customShieldMaker :is(.customShieldMakerSaveButton, .customShieldMakerDeleteButton) { max-width: 100%; margin: 0; box-sizing: border-box; }
 #customShieldMaker .customShieldMakerSliderField { grid-template-columns: minmax(0, 1fr) 4.4rem; min-width: 0; }
 #customShieldMaker .customShieldMakerSliderField input[type="range"] { min-width: 0; }
-#customShieldMaker .customShieldMakerTransferRow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .35rem; min-width: 0; width: 100%; align-items: stretch; }
+#customShieldMaker .customShieldMakerTransferRow { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); gap: .35rem; min-width: 0; width: 100%; align-items: stretch; }
 #customShieldMaker .customShieldMakerTransferRow > button { display: inline-flex; align-items: center; justify-content: center; min-width: 0; max-width: 100%; margin: 0; padding: .35rem .45rem; gap: .3rem; font: 600 .78rem/1.3 Inter, sans-serif; white-space: normal; }
 #customShieldMaker .customShieldMakerTransferRow .material-symbols-outlined { font-size: 1rem; flex-shrink: 0; }
 #customShieldMaker .customShieldMakerTransferRow #customShieldMakerUploadButton { width: auto; }
@@ -38,6 +38,7 @@
 
 @media (max-width: 680px) {
   #customShieldMaker:not(.mobileShieldMaker) .customShieldMakerBody { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "preview" "controls"; }
+  #customShieldMaker:not(.mobileShieldMaker) .customShieldMakerTransferRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Compact mobile labels and slider rows; their values remain large enough to type. */
@@ -52,7 +53,7 @@ html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerAlig
 html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerHeader { gap: 8px; }
 html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerHeader h2 { min-width: 0; flex: 1; font-size: 16px; }
 html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .mobileShieldHeaderActions { display: flex; flex: 0 0 auto; gap: 4px; align-items: center; }
-html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .mobileShieldHeaderActions :is(#customShieldMakerClose, #customShieldMakerSaveButton, #customShieldMakerExportButton, #customShieldMakerImportButton) { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; min-width: 36px; max-width: 36px; height: 36px; min-height: 36px; margin: 0; padding: 6px; border: 0; border-radius: 0; }
+html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .mobileShieldHeaderActions :is(#customShieldMakerClose, #customShieldMakerSaveButton, #customShieldMakerExportButton, #customShieldMakerImportButton, #customShieldMakerExportPNGButton) { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; min-width: 36px; max-width: 36px; height: 36px; min-height: 36px; margin: 0; padding: 6px; border: 0; border-radius: 0; }
 html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .mobileShieldHeaderActions .material-symbols-outlined { font-size: 22px; }
 html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .mobileShieldHeaderActions button > span:not(.material-symbols-outlined) { display: none; }
 html[data-mobile-ui] #customShieldMaker.mobileShieldMaker .customShieldMakerSaveButton { background: var(--selectedColor); }

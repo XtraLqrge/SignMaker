@@ -203,6 +203,6 @@ for(const file of bannerExports){
 }
 test('full-post and selected-panel exports capture banners before clone descendants are changed',()=>{
   const main=read('public/js/main.js');
-  assert.match(main,/const clone = element\.cloneNode\(true\);\s+window\.SignMakerBannerExport\.freeze\(element, clone, layoutScale, getExportPixelRatio\(\)\);/);
-  assert.match(main,/const clone = sourceElement\.cloneNode\(true\);\s+freezeStaticCloneLayoutMetrics\(sourceElement, clone\);\s+window\.SignMakerBannerExport\.freeze\(sourceElement, clone, layoutScale, getExportPixelRatio\(\)\);/);
+  assert.match(main,/const clone = cloneExportArtwork\(element, vector\);\s+window\.SignMakerBannerExport\.freeze\(element, clone, layoutScale, getExportPixelRatio\(\), \{vector\}\);/);
+  assert.match(main,/const clone = cloneExportArtwork\(sourceElement, vector\);\s+freezeStaticCloneLayoutMetrics\(sourceElement, clone\);\s+window\.SignMakerBannerExport\.freeze\(sourceElement, clone, layoutScale, getExportPixelRatio\(\), \{vector\}\);/);
 });

@@ -86,8 +86,12 @@
   align-items: center;
   justify-items: center;
   margin: 0;
-  padding: calc(0.2rem * var(--shieldScale, 1));
+  padding: 0 calc(0.2rem * var(--shieldScale, 1));
   font-size: calc(1rem * var(--shieldScale, 1));
+}
+
+.bE-shieldElement .bannerShieldContainer:has(> .bannerSlot-above, > .bannerSlot-below) {
+  padding-block: calc(0.2rem * var(--shieldScale, 1));
 }
 
 .bE-shieldElement .bannerShieldContainer.hasTo {
@@ -2462,9 +2466,8 @@
 }
 
 
-/* Shared Above banners for consecutive block shields. Shields remain direct
-   flex children of the row, so merging cannot change their normal footprint,
-   alignment, or the gap to neighboring blocks. */
+/* Shared Above banners sit over the row while each shield stays in its
+   original alignment group and block frame. */
 .bE-hasSharedAboveBanners {
   position: relative;
 }

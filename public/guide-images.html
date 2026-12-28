@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="See highway guide signs, Exit Only bands, arrow-per-lane layouts, and diagrammatic arrows from the SignMaker User Guide.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <title>Highway Sign and Arrow Examples | SignMaker</title>
+  <link rel="canonical" href="https://hwysignmaker.com/guide-images">
+  <meta property="og:image" content="https://hwysignmaker.com/examples/interstate-84.webp">
+  <meta property="og:image:alt" content="Interstate 84 East guide sign with an Exit Only band">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/other-symbols/favicon-32.png">
+  <script src="js/InfoTheme.js"></script>
+  <link rel="stylesheet" href="css/ui-fonts.css">
+  <link rel="stylesheet" href="css/info-navigation.css">
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, system-ui, sans-serif;
+      --background: #041440;
+      --surface: #2b3f76;
+      --ink: #f7f9fb;
+      --link: #9eb4ff;
+      --inset: #131f40;
+      --hover: #18274e;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --background: #90b5ff;
+      --surface: #d2e1ff;
+      --ink: #000;
+      --link: #3a4bb5;
+      --inset: #eaf0ff;
+      --hover: #eef4ff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--background); color: var(--ink); line-height: 1.5; }
+    main { background: var(--surface); padding: clamp(1rem, 4vw, 2.5rem); min-height: 100vh; }
+    a { color: var(--link); text-underline-offset: .15em; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    .skip-link { position: fixed; z-index: 4; padding: .75rem; background: var(--surface); }
+    .skip-link:not(:focus) { clip-path: inset(50%); }
+    h1 { font-size: clamp(1.6rem, 4vw, 2.5rem); margin: 0 0 .5rem; line-height: 1.2; }
+    h2 { margin: 0; font-size: 1.3rem; }
+    section { margin-block-start: 2rem; scroll-margin-block-start: calc(var(--info-nav-height) + 1rem); }
+    p { margin: .4rem 0 .75rem; }
+    .image-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      gap: 1rem;
+      max-width: 78rem;
+    }
+    figure { margin: 0; min-width: 0; }
+    figure img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      height: auto;
+      object-fit: contain;
+      background: var(--inset);
+      padding: .75rem;
+    }
+    figure img[src$=".svg"] { background: #005e4b; }
+    figcaption { margin-top: .45rem; font-size: .93rem; }
+    figcaption strong { display: block; }
+  </style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<nav class="info-nav" aria-label="Site navigation">
+  <a href="./"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5.5 9v11h13V9M10 20v-6h4v6"/></svg>SignMaker Home</a>
+  <a href="help.html">Help and examples</a>
+  <a href="about.html">About</a>
+  <button type="button" class="info-theme-button" id="theme-button" aria-label="Switch theme"><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4M16.2 12a4.2 4.2 0 1 1-8.4 0 4.2 4.2 0 0 1 8.4 0z"/></svg><svg class="icon moon" hidden aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 14.2a8.5 8.5 0 1 1-10.7-10.7 7 7 0 0 0 10.7 10.7z"/></svg></button>
+</nav>
+<main id="main-content" tabindex="-1">
+  <h1>Highway sign and arrow examples</h1>
+  <p>See how highway signs use guide arrows, Exit Only bands, and lane diagrams. The <a href="help.html">SignMaker User Guide</a> explains how to build each layout.</p>
+    <section id="signs">
+      <h2>Highway sign examples</h2>
+      <p><a href="help.html#welcome">See the parts of a guide sign</a></p>
+      <div class="image-grid">
+        <figure>
+          <img src="examples/interstate-84.webp" width="1830" height="1536" alt="Interstate 84 East toward Riverton, one-half mile from Exit 219, with a yellow Exit Only band and two downward arrows." fetchpriority="high" decoding="async">
+          <figcaption><strong>Interstate 84 East guide sign</strong> Riverton at Exit 219, with a half-mile distance message and a yellow Exit Only band.</figcaption>
+        </figure>
+        <figure>
+          <img src="examples/rough-road-diamond.webp" width="560" height="560" alt="Yellow diamond warning sign with the words ROUGH ROAD in black" loading="lazy" decoding="async">
+          <figcaption><strong>Rough Road warning sign</strong> A yellow diamond with black text.</figcaption>
+        </figure>
+        <figure>
+          <img src="examples/diagrammatic-fork.webp" width="820" height="518" alt="Green guide sign with split arrows pointing left to Fairview and right to Oakdale" loading="lazy" decoding="async">
+          <figcaption><strong>Diagrammatic fork guide sign</strong> A green guide sign with split arrows for Fairview and Oakdale.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="standard-arrows">
+      <h2>Standard guide arrows</h2>
+      <p><a href="help.html#standard-arrows">Set up standard arrows</a></p>
+      <div class="image-grid">
+        <figure>
+          <img src="examples/guide-arrows/standard-down.png" width="1290" height="984" alt="US 421 South to Madison with a white downward arrow centered below the text" loading="lazy" decoding="async">
+          <figcaption><strong>Down arrow</strong> One arrow in the bottom position, centered.</figcaption>
+        </figure>
+        <figure>
+          <img src="examples/guide-arrows/standard-diagonal.png" width="1290" height="1002" alt="US 421 South to Madison with a diagonal arrow below the text" loading="lazy" decoding="async">
+          <figcaption><strong>Diagonal arrow</strong> The arrow sits below the text and points up and right.</figcaption>
+        </figure>
+        <figure>
+          <img src="examples/guide-arrows/standard-right.png" width="1632" height="744" alt="US 421 South to Madison with a diagonal arrow beside the text on the right" loading="lazy" decoding="async">
+          <figcaption><strong>Right position</strong> One arrow beside the sign content.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="exit-only">
+      <h2>Exit Only bands</h2>
+      <p><a href="help.html#exit-only">Set up an Exit Only band</a></p>
+      <div class="image-grid">
+        <figure>
+          <img src="examples/guide-arrows/exit-only-standard.png" width="1416" height="990" alt="A full-width yellow Exit Only band with a black down arrow between EXIT and ONLY" loading="lazy" decoding="async">
+          <figcaption><strong>Standard</strong> One continuous band spans the bottom of the panel. Use it when all lanes shown on the panel are exit-only.</figcaption>
+        </figure>
+        <figure>
+          <img src="examples/guide-arrows/exit-only-lane-split.png" width="2250" height="990" alt="A white down arrow on the left and a yellow Exit Only band with a black down arrow on the right" loading="lazy" decoding="async">
+          <figcaption><strong>Lane Split</strong> The band marks the exit-only side. A plain arrow on the sign background can indicate a lane outside the band.</figcaption>
+        </figure>
+        <figure>
+          <img src="examples/guide-arrows/exit-only-boxed.png" width="1482" height="984" alt="Separate yellow EXIT and ONLY boxes with a white arrow between them on the sign background" loading="lazy" decoding="async">
+          <figcaption><strong>Boxed</strong> EXIT and ONLY appear in separate boxes. The arrow sits between them on the sign background.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="arrow-per-lane">
+      <h2>Arrow-per-lane signs</h2>
+      <p><a href="help.html#apl">Set up arrow-per-lane signs</a></p>
+      <div class="image-grid">
+        <figure>
+          <img src="examples/guide-arrows/arrow-per-lane.png" width="3720" height="1392" alt="A panel with Madison on the left and Hanover on the right, divided above three lane arrows" loading="lazy" decoding="async">
+          <figcaption><strong>APL with two subpanels</strong> The left lane continues toward Madison. The middle arrow sits below the divider and serves both destinations. The right lane is exit-only toward Hanover.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/arrows/APL_UP.svg" width="537" height="1675" alt="Straight up arrow for a through lane" loading="lazy" decoding="async">
+          <figcaption><strong>Up</strong> The lane continues straight.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/arrows/APL_TURN.svg" width="1081" height="1347" alt="Single right-turn arrow for a lane that turns or exits" loading="lazy" decoding="async">
+          <figcaption><strong>Turn</strong> The lane turns or exits in one direction. Choose left or right.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/arrows/APL_DUAL_TURN.svg" width="2267" height="1794" alt="Two-headed split arrow for a lane that branches left and right" loading="lazy" decoding="async">
+          <figcaption><strong>Split (Dual Turn)</strong> The lane branches left and right.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/arrows/APL_UP_TURN.svg" width="1418" height="1678" alt="Combined straight and right-turn arrow for a lane with both movements" loading="lazy" decoding="async">
+          <figcaption><strong>Up Turn</strong> The lane can continue straight or turn. Choose the side of the turn.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="diagrammatic-arrows">
+      <h2>Diagrammatic arrows</h2>
+      <p><a href="help.html#diagrammatics">Work with diagrammatic arrows</a></p>
+      <div class="image-grid">
+        <figure>
+          <img src="examples/guide-arrows/diagrammatic-fork.png" width="3588" height="1638" alt="A through branch toward Madison and a right branch toward Hanover, with dashed lane markings" loading="lazy" decoding="async">
+          <figcaption><strong>Fork</strong> Draw where lanes diverge toward different destinations.</figcaption>
+        </figure>
+        <figure>
+          <img src="examples/guide-arrows/diagrammatic-interchange.png" width="4248" height="3288" alt="An interchange diagram with a loop ramp to Madison and branches to Hanover and Versailles" loading="lazy" decoding="async">
+          <figcaption><strong>Interchange</strong> Use connected curves and branches to show a loop ramp and several destination paths.</figcaption>
+        </figure>
+        <figure>
+          <img src="examples/guide-arrows/diagrammatic-template-straight.webp" width="1488" height="1488" alt="White straight diagrammatic arrow with three parallel lanes on a green sign" loading="lazy" decoding="async">
+          <figcaption><strong>Straight</strong><a href="examples/guide-arrows/diagrammatic-template-straight.json" download aria-label="Download Straight template JSON">Download JSON</a></figcaption>
+        </figure>
+        <figure>
+          <img src="examples/guide-arrows/diagrammatic-template-left-fork.webp" width="1488" height="1488" alt="White diagrammatic arrows for a straight route and a curved left branch on a green sign" loading="lazy" decoding="async">
+          <figcaption><strong>Left fork</strong><a href="examples/guide-arrows/diagrammatic-template-left-fork.json" download aria-label="Download Left fork template JSON">Download JSON</a></figcaption>
+        </figure>
+        <figure>
+          <img src="examples/guide-arrows/diagrammatic-template-right-fork.webp" width="1488" height="1488" alt="White diagrammatic arrows for a straight route and a curved right branch on a green sign" loading="lazy" decoding="async">
+          <figcaption><strong>Right fork</strong><a href="examples/guide-arrows/diagrammatic-template-right-fork.json" download aria-label="Download Right fork template JSON">Download JSON</a></figcaption>
+        </figure>
+        <figure>
+          <img src="examples/guide-arrows/diagrammatic-template-y-split.webp" width="1488" height="1488" alt="White diagrammatic arrows splitting into left and right branches on a green sign" loading="lazy" decoding="async">
+          <figcaption><strong>Y split</strong><a href="examples/guide-arrows/diagrammatic-template-y-split.json" download aria-label="Download Y split template JSON">Download JSON</a></figcaption>
+        </figure>
+      </div>
+    </section>
+</main>
+</body>
+</html>

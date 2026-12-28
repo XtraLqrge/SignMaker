@@ -1,5 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const c=vm.createContext({structuredClone,window:{addEventListener(){}}});vm.runInContext(fs.readFileSync('public/js/Diagrammatics.js','utf8'),c);
+const c=vm.createContext({structuredClone,window:{addEventListener(){}}});
+vm.runInContext(require('./build-diagrammatics.cjs')(process.cwd()),c);
+vm.runInContext(fs.readFileSync('public/js/Diagrammatics.js','utf8'),c);
 test('road graph survives normalization without losing arbitrary StripeMaker geometry',()=>{
  const graph={roads:[{id:7,lanes:3,ends:[{joint:1},{joint:2}],tapers:{'0:1':{mode:'taper',length:350}},arcAngle:60}],joints:[{id:1,links:[{a:7,b:9,ai:1,bi:0}]}]};
  const saved=c.window.SignMakerDiagrammatics.normalize({roadGraph:graph});
@@ -532,6 +534,7 @@ test('initializing diagrammatic mode creates one upright starter and preserves e
   assert.equal(starter.template,'straight');
   assert.equal(starter.width,24);
   assert.equal(starter.roadGraph.roads.length,1);
+  assert.equal(starter.roadGraph.roads[0].lanes,3);
   const [from,to]=starter.roadGraph.joints;
   assert.equal(from.x,to.x);
   assert.ok(from.y>to.y);
@@ -552,14 +555,19 @@ test('template buttons build a fork, undo restores the starter, and a custom edi
   const button=name=>fieldset.querySelector(`[data-diagrammatic-template="${name}"]`);
   assert.equal(fieldset.hidden,false);
   assert.equal(button('straight').getAttribute('aria-pressed'),'true');
+  assert.equal(controls.getElementById('mirrorFork').disabled,true);
   button('split').click();
   assert.equal(editor.sign.diagrammatic.template,'split');
   const {roads,joints}=editor.sign.diagrammatic.roadGraph;
-  assert.equal(roads.length,3);
+  assert.deepEqual(Array.from(roads,r=>r.lanes),[3,2,2]);
   assert.equal(roads[1].ends[0].joint,roads[2].ends[0].joint);
   assert.ok(Math.abs(roads[1].arcAngle+roads[2].arcAngle)<1e-8);
-  assert.ok(Math.abs(roads[2].arcAngle-45)<1e-8,'The fork heads point upward and outward');
-  assert.equal(joints[2].y,joints[3].y);
+  const source=c.window.SignMakerRoadEngineSources.templateGraphs.split;
+  assert.equal(roads[2].arcAngle,source.roads[2].arcAngle);
+  const graph=editor.sign.diagrammatic.roadGraph;
+  const scale=graph.height/source.height;
+  assert.ok(Math.abs(joints[3].y-source.joints[3].y*scale)<1e-8);
+  assert.ok(Math.abs(graph.inchesPerPixel-source.inchesPerPixel/scale)<1e-8);
   assert.equal(previous.length,1);
   assert.equal(button('split').getAttribute('aria-pressed'),'true');
   editor.undo();
@@ -567,9 +575,15 @@ test('template buttons build a fork, undo restores the starter, and a custom edi
   assert.equal(engine.app.sheets.selected.roads.length,1);
   assert.equal(button('straight').getAttribute('aria-pressed'),'true');
   button('right').click();
-  assert.deepEqual(Array.from(editor.sign.diagrammatic.roadGraph.roads,r=>Math.sign(r.arcAngle)),[0,0,1]);
+  const right=editor.sign.diagrammatic.roadGraph;
+  assert.ok(right.joints.find(j=>j.id===right.roads[2].ends[1].joint).dir.x>0.9);
   button('left').click();
-  assert.deepEqual(Array.from(editor.sign.diagrammatic.roadGraph.roads,r=>Math.sign(r.arcAngle)),[0,-1,0]);
+  const left=editor.sign.diagrammatic.roadGraph;
+  assert.ok(left.joints.find(j=>j.id===left.roads[2].ends[1].joint).dir.x<-0.9);
+  for(const [index,joint] of left.joints.entries()){
+    assert.ok(Math.abs(joint.x+right.joints[index].x-left.width)<1e-8);
+    assert.equal(joint.y,right.joints[index].y);
+  }
   const add=controls.getElementById('addRoad');
   add.click();
   for(const [x,y] of [[600,380],[600,260]])for(const type of ['pointerdown','pointerup','click'])pointer(workspace,type,{clientX:x,clientY:y});
@@ -603,11 +617,22 @@ test('new diagrammatic stems start with automatic tapers off', () => {
   assert.equal(tapers.checked, true);
 });
 
+function createSymmetricForkEditor(){
+  const up={x:0,y:-1};
+  const node=(id,x,y,root,dir=up)=>({id,x,y,root,dir,links:[]});
+  const join=node(2,800,620,1);
+  join.links=[{a:1,b:2,ai:0,bi:0},{a:1,b:3,ai:1,bi:0}];
+  const joints=[node(1,800,860,1),join,node(3,788-280*Math.tan(Math.PI/8),340,2,null),node(4,812,340,3)];
+  const stem=(id,start,end,lanes,arcAngle)=>({id,lanes,laneWidth:12,arcAngle,straightened:arcAngle===0,arcAnchorEnd:null,
+    ends:[start,end].map(joint=>({joint,sign:1,length:null}))});
+  const roads=[stem(1,1,2,2,0),stem(2,2,3,1,-45),stem(3,2,4,1,0)];
+  const roadGraph={width:1600,height:1000,inchesPerPixel:6,roads,joints,autoTapers:false,overlapOrder:[]};
+  return require('./fixtures/diagrammatic-editor.cjs')({withStarter:true,diagrammatic:{width:40,height:25,unitsPerRem:40,roadGraph}});
+}
+
 test('Mirror fork uses the selected branch and restores the original geometry with undo', () => {
-  const editor = require('./fixtures/diagrammatic-editor.cjs')({withStarter: true});
+  const editor = createSymmetricForkEditor();
   const mirror = editor.controls.getElementById('mirrorFork');
-  assert.equal(mirror.disabled, true);
-  editor.doc.querySelector('[data-diagrammatic-template="left"]').click();
   const sheet = editor.engine.app.sheets.selected;
   const [trunk, left, right] = sheet.roads;
   const leftTip = sheet.joints.find(node => node.id === left.ends[1].joint);
@@ -643,8 +668,7 @@ test('Mirror fork uses the selected branch and restores the original geometry wi
 });
 
 test('mirrored multi-lane branches use matching painted dash positions', () => {
-  const editor = require('./fixtures/diagrammatic-editor.cjs')({withStarter: true});
-  editor.doc.querySelector('[data-diagrammatic-template="left"]').click();
+  const editor = createSymmetricForkEditor();
   const sheet = editor.engine.app.sheets.selected;
   const [trunk, left, right] = sheet.roads;
   const fork = sheet.joints.find(node => node.id === trunk.ends[1].joint);

@@ -282,6 +282,46 @@ test('rural post bounds exclude the empty SVG area and retain whichever artwork 
   assert.equal(c.bounds(post, {includeSelf: false}).top, 187);
 });
 
+test('rural posts keep their placement while the phone hides them and align when the full post is laid out', () => {
+  let singlePanel = true;
+  const rect = (left, top, width, height) => ({
+    left, top, width, height, right: left + width, bottom: top + height,
+  });
+  const face = {getBoundingClientRect: () => rect(60, singlePanel ? 30 : 180, 100, 50)};
+  const group = {
+    classList: {contains: () => false},
+    querySelector: () => face,
+    querySelectorAll: () => [face],
+  };
+  const supports = Array.from({length: 2}, () => ({
+    get offsetWidth() { return singlePanel ? 0 : 20; },
+    style: {top: '200px'},
+  }));
+  const container = {
+    classList: {contains: name => name === 'polePositionRural'},
+    querySelector: () => ({firstElementChild: group}),
+    querySelectorAll: () => supports,
+    offsetWidth: 200, offsetHeight: 600,
+    getBoundingClientRect: () => rect(50, 50, 100, 300),
+  };
+  const c = context({
+    post: {showPost: false},
+    Post: {defaultHeight: 30, normalizeHeight: () => 30},
+    document: {documentElement: {}},
+    getComputedStyle: () => ({fontSize: '20px'}),
+  });
+  vm.runInContext(declaration('public/js/main.js', 'updateRuralPostLayout') +
+    'this.update = updateRuralPostLayout;', c);
+  c.update(container);
+  assert.deepEqual(supports.map(support => support.style), [{top:'200px'}, {top:'200px'}]);
+  singlePanel = false;
+  c.update(container);
+  assert.deepEqual(supports.map(support => support.style), [
+    {left:'30px', top:'260px', height:'220px', visibility:'visible'},
+    {left:'190px', top:'260px', height:'220px', visibility:'visible'},
+  ]);
+});
+
 test('undoing a preview scale does not add an export pixel to an integer dimension',()=>{
   const c=context({});
   vm.runInContext(declaration('public/js/main.js','roundExportExtent')+'this.round=roundExportExtent;',c);
@@ -413,10 +453,12 @@ test('new panels never create top or bottom content from the previous editor sel
     vm.runInContext(`const post=new Post();post.newPanel();let currentlySelectedPanelIndex=0,currentlySelectedSubPanelIndex=${selected},currentlySelectedExitTabIndex=0,currentlySelectedNestedExitTabIndex=-1,currentlySelectedRowIndex=0,currentlySelectedBlockIndex=0,currentlySelectedAPLArrowIndex=0;
       const GLOBAL_TOP_SUBPANEL_INDEX=-2,GLOBAL_BOTTOM_SUBPANEL_INDEX=-1,fileInfo={panel:0};
       const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),runWithUndo=fn=>fn(),getDownloadPanelSelection=()=>{},getCurrentPanel=()=>post.panels[currentlySelectedPanelIndex],getNewPanelInsertionIndex=()=>currentlySelectedPanelIndex+1,redraw=()=>{},schedulePostViewportLayoutUpdate=()=>{},formHandler={updateForm(){}};`,c);
-    for(const name of ['getGlobalBlockPositionFromIndex','getGlobalBlockKey','createDefaultGlobalBlockElement','createDefaultGlobalBlockElements','normalizeGlobalBlockElements','ensureGlobalBlockElements','getRootSubPanel','normalizeSelectionForCurrentPost','clearPanelGlobalBlockElements','createFreshPanelFromDefaults','newPanel'])vm.runInContext(declaration('public/js/main.js',name,name==='newPanel'),c);
+    for(const name of ['getGlobalBlockPositionFromIndex','getGlobalBlockKey','createDefaultGlobalBlockElement','createDefaultGlobalBlockElements','normalizeGlobalBlockElements','ensureGlobalBlockElements','getRootSubPanel','normalizeSelectionForCurrentPost','clearPanelGlobalBlockElements','createFreshPanelFromDefaults','resetSelectionForPanelChange','newPanel'])vm.runInContext(declaration('public/js/main.js',name,name==='newPanel'),c);
     vm.runInContext(`const getCurrentSubPanel=()=>getRootSubPanel();post.panels[0].sign.globalTopBlockElements=createDefaultGlobalBlockElements();post.panels[0].sign.globalBottomBlockElements=createDefaultGlobalBlockElements();newPanel();`,c);
     const result=JSON.parse(vm.runInContext(`JSON.stringify({count:post.panels.length,selected:currentlySelectedSubPanelIndex,top:!!post.panels[1].sign.globalTopBlockElements,bottom:!!post.panels[1].sign.globalBottomBlockElements,originalTop:post.panels[0].sign.globalTopBlockElements.rows.length,originalBottom:post.panels[0].sign.globalBottomBlockElements.rows.length})`,c));
     assert.deepEqual(result,{count:2,selected:0,top:false,bottom:false,originalTop:1,originalBottom:1});
+    vm.runInContext(`currentlySelectedSubPanelIndex=${selected};getRootSubPanel();`,c);
+    assert.equal(vm.runInContext('Boolean(post.panels[1].sign.globalTopBlockElements || post.panels[1].sign.globalBottomBlockElements)',c),false,'Reading a stale selection creates no global content');
     vm.runInContext(`currentlySelectedPanelIndex=0;currentlySelectedSubPanelIndex=${selected};normalizeSelectionForCurrentPost();`,c);
     assert.equal(vm.runInContext('currentlySelectedSubPanelIndex',c),selected,'Existing top/bottom content remains editable');
   }
@@ -692,7 +734,7 @@ test('critical CSS and deferred editor assets are complete and independently cac
 test('SEO output allows crawling and uses the same production URL in the canonical tag and sitemap', () => {
   const html = read('public/index.html');
   const production = 'https://hwysignmaker.com/';
-  assert.match(html, /<meta name="robots" content="index, follow">/);
+  assert.match(html, /<meta name="robots" content="index, follow, max-image-preview:large">/);
   assert.match(html, /<meta name="description" content="[^"]+">/);
   assert.ok(html.includes(`<link rel="canonical" href="${production}">`));
   const bannerPath = 'img/other-symbols/Banner.png';
@@ -712,12 +754,37 @@ test('SEO output allows crawling and uses the same production URL in the canonic
     `Sitemap: ${production}sitemap.xml`,
   ]);
   assert.deepEqual([...read('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]), [
-    production, `${production}help`,
+    production, `${production}help`, `${production}about`, `${production}guide-images`,
   ]);
   assert.match(html, /<h1>SignMaker<\/h1>/);
   assert.ok(read('public/help.html').includes(`<link rel="canonical" href="${production}help">`));
+  assert.ok(read('public/about.html').includes(`<link rel="canonical" href="${production}about">`));
+  assert.match(html, /<a class="settingsAboutLink" href="about\.html">About SignMaker<\/a>/);
+  assert.match(read('public/help.html'), /<a href="about\.html">About<\/a>/);
   assert.doesNotMatch(read('public/_headers'), /x-robots-tag/i);
   assert.ok(!read('wrangler.dev.jsonc').includes('"previews"'));
+});
+test('guide illustrations have public URLs on a single search landing page', () => {
+  const { parse: parseDOM } = require('./fixtures/mobile-dom.cjs');
+  const production = 'https://hwysignmaker.com/';
+  const guide = read('public/help.html');
+  const gallery = read('public/guide-images.html');
+  const sitemap = read('public/sitemap.xml');
+  const guideImages = new Set(parseDOM(guide).querySelectorAll('img').map(image => image.getAttribute('src')));
+  const galleryImages = parseDOM(gallery).querySelectorAll('figure img');
+  const galleryEntry = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)]
+    .find(entry => entry[1].includes(`<loc>${production}guide-images</loc>`))[1];
+
+  assert.ok(gallery.includes(`<link rel="canonical" href="${production}guide-images">`));
+  assert.match(guide, /<a href="guide-images\.html">/);
+  assert.ok(sitemap.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'));
+  assert.deepEqual(new Set(galleryImages.map(image => image.getAttribute('src'))), guideImages);
+  for (const image of galleryImages) {
+    const src = image.getAttribute('src');
+    assert.ok(src && image.getAttribute('alt')?.trim());
+    assert.ok(fs.statSync(path.join(root, 'public', src)).isFile(), src);
+    assert.ok(galleryEntry.includes(`<image:loc>${new URL(src, production).href}</image:loc>`), src);
+  }
 });
 test('production HTML references existing, content-addressed assets',()=>{
   const html=read('public/index.html'),manifest=JSON.parse(read('build-manifest.json'));
@@ -731,6 +798,8 @@ test('production HTML references existing, content-addressed assets',()=>{
     let source=asset.source==='js/DiagrammaticRoadEngine.js'?require('./build-diagrammatics.cjs')(root):read('public/'+asset.source);
     if(asset.source==='js/main.js')source=source.replace('js/HtmlToImage.js',manifest.assets.find(a=>a.source==='js/HtmlToImage.js').output);
     if(asset.source==='js/main.js')source=source.replace('js/ExportAssets.js',manifest.assets.find(a=>a.source==='js/ExportAssets.js').output);
+    if(asset.source==='js/main.js')source=source.replace('js/VectorExport.js',manifest.assets.find(a=>a.source==='js/VectorExport.js').output);
+    if(asset.source==='js/VectorExport.js')source=source.replace('js/VectorFontIndex.js',manifest.assets.find(a=>a.source==='js/VectorFontIndex.js').output);
     if(asset.source==='js/main.js')source=source.replace('js/PresetTemplates.js',manifest.assets.find(a=>a.source==='js/PresetTemplates.js').output);
     if(asset.source==='js/Control.js')source=source.replace('IconFallbacks.js?v=773d7c4b80c1',path.basename(manifest.assets.find(a=>a.source==='js/IconFallbacks.js').output));
     if(asset.source==='js/Shield.js')source=source.replace('"ShieldFallbacks.js"',JSON.stringify(path.basename(manifest.assets.find(a=>a.source==='js/ShieldFallbacks.js').output)));

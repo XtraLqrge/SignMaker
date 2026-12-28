@@ -75,7 +75,7 @@ window.SignMakerMobileShieldMaker = (() => {
     move(dialog.querySelector('.customShieldMakerPreviewDropdowns'), fields);
     move(dialog.querySelector('.customShieldMakerControls'), fields);
     move(byId('customShieldMakerDeleteButton'), fields);
-    for (const id of ['customShieldMakerImportButton', 'customShieldMakerExportButton']) move(byId(id), transfer);
+    for (const id of ['customShieldMakerImportButton', 'customShieldMakerExportButton', 'customShieldMakerExportPNGButton']) move(byId(id), transfer);
     for (const id of ['customShieldMakerSaveButton', 'customShieldMakerClose']) move(byId(id), finish);
     saveIcon = byId('customShieldMakerSaveButton').querySelector('.material-symbols-outlined');
     originalSaveIcon = saveIcon.textContent;

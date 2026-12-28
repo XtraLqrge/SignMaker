@@ -22,36 +22,18 @@ window.SignMakerDiagrammatics=(()=>{
   };
   const templateGraph=(model,name)=>{
     const width=model.width*model.unitsPerRem,height=model.height*model.unitsPerRem;
-    const inchesPerPixel=Math.max(6,3600/Math.min(width,height)),laneWidth=12;
-    const laneOffset=laneWidth*12/inchesPerPixel/2;
-    const roads=[],joints=[];
-    const node=(x,y,root,dir=null)=>{
-      const joint={id:joints.length+1,x,y,root,dir,links:[]};
-      joints.push(joint);return joint;
-    };
-    const stem=(start,end,lanes)=>{
-      const id=roads.length+1,angle=2*Math.atan2(end.x-start.x,start.y-end.y)*180/Math.PI;
-      const road={id,lanes,laneWidth,arcAngle:angle,straightened:angle===0,arcAnchorEnd:null,
-        ends:[start,end].map(joint=>({joint:joint.id,sign:1,length:null}))};
-      roads.push(road);return road;
-    };
-    const center=width/2,up={x:0,y:-1};
-    const base=node(center,height*.86,1,up);
-    if(name==='straight'){
-      stem(base,node(center,height*.42,1,up),2);
-    }else{
-      const fork=node(center,height*.62,1,up),tipY=height*.34;
-      const bend=Math.min(width*.21,(fork.y-tipY)*Math.tan(Math.PI/8));
-      stem(base,fork,2);
-      for(const side of [-1,1]){
-        const turns=name==='split'||name===(side<0?'left':'right');
-        const start={...fork,x:center+side*laneOffset};
-        const end=node(start.x+(turns?side*bend:0),tipY,roads.length+1,turns?null:up);
-        const branch=stem(start,end,1);
-        fork.links.push({a:1,b:branch.id,ai:side<0?0:1,bi:0});
-      }
+    const graph=structuredClone(window.SignMakerRoadEngineSources.templateGraphs[name]);
+    // Fit the supplied square drawing to the current panel without stretching its curves or lanes.
+    const scale=Math.min(width/graph.width,height/graph.height);
+    const offsetX=(width-graph.width*scale)/2,offsetY=(height-graph.height*scale)/2;
+    for(const joint of graph.joints){
+      joint.x=offsetX+joint.x*scale;
+      joint.y=offsetY+joint.y*scale;
     }
-    return {width,height,inchesPerPixel,roads,joints,autoTapers:false,overlapOrder:[]};
+    for(const road of graph.roads)for(const end of road.ends){
+      if(end.length!=null)end.length*=scale;
+    }
+    return {...graph,width,height,inchesPerPixel:graph.inchesPerPixel/scale};
   };
   const useTemplate=(model,name)=>{
     model.template=name;model.roadGraph=templateGraph(model,name);model.artwork='';

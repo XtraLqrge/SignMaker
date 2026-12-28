@@ -63,7 +63,7 @@ for (const [version, css] of styles) {
       assert.equal(dialog.querySelectorAll('.mobileShieldTabs').length, 0);
       assert.equal(save.closest('.mobileShieldHeaderActions')?.parentElement, dialog.querySelector('.customShieldMakerHeader'));
       assert.deepEqual(save.parentElement.children.map(button => button.id), ['customShieldMakerSaveButton','customShieldMakerClose']);
-      assert.deepEqual(dialog.querySelector('.mobileShieldTransferActions').children.map(button=>button.id), ['customShieldMakerImportButton','customShieldMakerExportButton']);
+      assert.deepEqual(dialog.querySelector('.mobileShieldTransferActions').children.map(button=>button.id), ['customShieldMakerImportButton','customShieldMakerExportButton','customShieldMakerExportPNGButton']);
       assert.equal(save.querySelector('.material-symbols-outlined').textContent,'check');
       assert.equal(style(h.get('customShieldMakerTitle'),'display'),'none');
       const nameRow=dialog.querySelector('.mobileShieldNameRow');
@@ -251,7 +251,7 @@ test('preview and sign share the exact route style renderer for fonts, spacing, 
   Object.assign(h.context,{lib:{colors:{White:'#ffffff'}},isMotorwayFont:font=>font==='Motorway',encodeMotorwayRouteText:text=>text,
     resolveTextFontFamilyForRender:font=>font,routeNumber:route,routeInput:{value:'123'},fontSelect:{value:'Series D'},
     fontSizeInput:null,fontSizeValueInput:null,letterSpacingInput:null,letterSpacingValueInput:null,topOffsetInput:null,topOffsetValueInput:null,horizontalOffsetInput:null,horizontalOffsetValueInput:null,
-    updateCustomShieldMakerCustomColorControls(){},fitCustomShieldMakerPreview(){}});
+    updateCustomShieldMakerCustomColorControls(){},syncShieldPNGButton(){},fitCustomShieldMakerPreview(){}});
   vm.runInContext(['getCustomShieldMakerDisplayNumber','getCustomShieldMakerDisplayEm','getCustomShieldMakerCssColor','applyCustomShieldMakerRouteStyle'].map(name=>declaration('public/js/Control.js',name)).join('\n')+declaration('public/js/form.js','renderCustomShieldMakerRouteText')+declaration('public/js/form.js','updateCustomShieldMakerPreview')+';this.render=updateCustomShieldMakerPreview;this.apply=applyCustomShieldMakerRouteStyle;',h.context);
   for(const font of ['Series D','Clearview 5WR','Motorway'])for(const alignment of ['left','center','right']) {
     const style={fontFamily:font,fontSize:417.125,fontWeight:4000,letterSpacing:-12.345,topOffset:9.875,horizontalOffset:-3.5,alignment,color:'White'},anchor={x:42,y:62,seedTop:2.75,seedHorizontal:0};

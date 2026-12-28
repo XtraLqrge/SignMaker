@@ -67,7 +67,7 @@ window.SignMakerBannerExport = (() => {
     return image;
   };
 
-  const freeze = (sourceRoot, cloneRoot, scale = 1, density = 4) => {
+  const freeze = (sourceRoot, cloneRoot, scale = 1, density = 4, {vector = false} = {}) => {
     const sources = [sourceRoot, ...sourceRoot.querySelectorAll("*")];
     const clones = [cloneRoot, ...cloneRoot.querySelectorAll("*")];
     sources.forEach((source, index) => {
@@ -83,7 +83,7 @@ window.SignMakerBannerExport = (() => {
       // their glyphs using the live font and baseline before image serialization
       // can substitute a different line box. Keep the original hidden text so
       // the clone retains the same inline baseline and layout participation.
-      if (!source.classList.contains("specialShieldPlaque")) return;
+      if (vector || !source.classList.contains("specialShieldPlaque")) return;
       const image = captureText(source, rect, scale, width, height, density);
       if (!image) return;
       const text = document.createElement("span");

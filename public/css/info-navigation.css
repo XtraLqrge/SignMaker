@@ -1,0 +1,89 @@
+:root {
+  --info-nav-height: 2.85rem;
+  --info-sidebar-width: clamp(14.25rem, 27%, 19rem);
+  --info-control: rgb(15 15 15);
+  --info-control-hover: rgb(24 39 78);
+}
+:root[data-theme="light"] {
+  --info-control: rgb(240 240 240);
+  --info-control-hover: #cfdcfa;
+}
+
+.info-nav {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  min-height: var(--info-nav-height);
+  background: var(--surface);
+}
+.info-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: var(--info-nav-height);
+  padding-inline: clamp(.6rem, 2vw, 1.1rem);
+  color: var(--ink);
+  font-size: .92rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.info-nav a:focus-visible { outline-offset: -3px; }
+.info-nav a:hover { background: var(--hover); }
+.info-nav a[aria-current="page"] { box-shadow: inset 0 -2px currentColor; }
+.info-nav svg, .info-theme-button svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.info-theme-button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  background: var(--info-control);
+  color: var(--ink);
+  cursor: pointer;
+}
+.info-theme-button:hover { background: var(--info-control-hover); }
+.info-theme-button svg { width: 1.17rem; height: 1.17rem; }
+.info-theme-button svg[hidden] { display: none; }
+.info-nav .info-theme-button { align-self: center; margin: .4rem .5rem .4rem auto; }
+
+.info-sidebar {
+  min-width: 0;
+  min-height: 0;
+  padding: .45rem .55rem .7rem;
+}
+.info-sidebar :is(a, summary) {
+  display: block;
+  position: relative;
+  min-height: 1.91rem;
+  padding: .34rem .48rem .34rem 1.32rem;
+  color: var(--ink);
+  font-size: .9rem;
+  font-weight: 565;
+  line-height: 1.35;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.info-sidebar summary { cursor: pointer; }
+.info-sidebar :is(a, summary):hover { background: var(--hover); }
+.info-sidebar a[aria-current] { background: var(--selected); font-weight: 625; }
+
+@media (max-width: 680px) {
+  .info-nav { position: relative; }
+  .info-nav a { padding-inline: .55rem; font-size: .85rem; }
+}
+
+@media print {
+  .info-nav, .info-sidebar { display: none !important; }
+}

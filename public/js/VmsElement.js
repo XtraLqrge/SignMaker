@@ -46,6 +46,7 @@ window.VmsElement = (() => {
     display.setAttribute("aria-hidden", "true");
     const image = bitmap.image.cloneNode(false); image.className = "ledElementImage";
     image.alt = ""; image.draggable = false;
+    image._signMakerLedSamples = bitmap.samples;
     Object.assign(image.style, { width: "100%", height: `${bitmap.width * bitmap.rows / bitmap.columns}px` });
     display.appendChild(image);
     state.display?.remove(); state.display = display; state.bitmap = bitmap;

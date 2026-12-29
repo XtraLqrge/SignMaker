@@ -322,7 +322,10 @@ window.SignMakerVectorExport = (() => {
         return;
       }
       const {container, svg: art} = embeddedArtwork(artwork.root, uid());
-      const w = intrinsicWidth || artwork.width || rect.width, h = intrinsicHeight || artwork.height || rect.height;
+      // WebKit can report the rendered <img> size as the natural size of an
+      // SVG. Use the source dimensions so its paths stay in their own space.
+      const w = artwork.width || intrinsicWidth || rect.width;
+      const h = artwork.height || intrinsicHeight || rect.height;
       const viewport = create("svg", {...rect, viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: alignment, overflow: "hidden"}, parent);
       art.setAttribute("x", "0");
       art.setAttribute("y", "0");
@@ -574,6 +577,18 @@ window.SignMakerVectorExport = (() => {
       if (mode === "capitalize") return text.replace(/(^|\s)(\p{L})/gu, (_, space, letter) => space + letter.toUpperCase());
       return text;
     };
+    const measureGlyphRect = (node, start, end) => {
+      range.setStart(node, start);
+      range.setEnd(node, end);
+      const rect = range.getBoundingClientRect();
+      // WebKit can expose the banner's first letter through its inline span
+      // while returning an empty rectangle for the span's text node.
+      if (!rect.width && start === 0 && end === node.length &&
+          node.parentElement.matches(".exportBannerFirstLetter, .bE-bannerFirstLetter")) {
+        return relative(node.parentElement.getBoundingClientRect());
+      }
+      return relative(rect);
+    };
     const paintText = (parent, node, style) => {
       const value = node.nodeValue;
       if (!value.trim() || !painted(style.color) || style.visibility !== "visible") return;
@@ -599,9 +614,7 @@ window.SignMakerVectorExport = (() => {
         for (const char of transformed) {
           const next = offset + char.length;
           if (font[1][char]) {
-            range.setStart(node, offset);
-            range.setEnd(node, next);
-            const rect = relative(range.getBoundingClientRect());
+            const rect = measureGlyphRect(node, offset, next);
             const scale = size / font[0];
             if (rect.width) create("path", {d: font[1][char],
               transform: `translate(${round(rect.x)} ${round(baselineAt(rect.y))}) scale(${round(scale * 100000) / 100000} ${-round(scale * 100000) / 100000})`}, label);
@@ -614,10 +627,9 @@ window.SignMakerVectorExport = (() => {
       const lines = new Map();
       let offset = 0;
       for (const char of value) {
-        range.setStart(node, offset);
-        offset += char.length;
-        range.setEnd(node, offset);
-        const rect = relative(range.getBoundingClientRect());
+        const next = offset + char.length;
+        const rect = measureGlyphRect(node, offset, next);
+        offset = next;
         if (!rect.width || !rect.height || /[\r\n]/.test(char)) continue;
         const line = lines.get(rect.y);
         if (!line) lines.set(rect.y, {x: rect.x, text: char});

@@ -43,7 +43,7 @@
   "startupJS": {
     "bytes": 644718,
     "gzipBytes": 178969,
-    "brotliBytes": 148602
+    "brotliBytes": 148642
   },
   "criticalCSS": {
     "bytes": 292778,
@@ -575,16 +575,16 @@
     },
     {
       "source": "js/VectorExport.js",
-      "output": "js/VectorExport.9ecfa42c8889b6fe.js",
+      "output": "js/VectorExport.fcbfa8b6f4b4fd37.js",
       "original": {
-        "bytes": 39084,
-        "gzipBytes": 11766,
-        "brotliBytes": 10400
+        "bytes": 39709,
+        "gzipBytes": 11985,
+        "brotliBytes": 10591
       },
       "optimized": {
-        "bytes": 21854,
-        "gzipBytes": 9074,
-        "brotliBytes": 8106
+        "bytes": 22321,
+        "gzipBytes": 9270,
+        "brotliBytes": 8267
       }
     },
     {
@@ -617,16 +617,16 @@
     },
     {
       "source": "js/main.js",
-      "output": "js/main.5075a384dda17057.js",
+      "output": "js/main.13f4713421843d09.js",
       "original": {
         "bytes": 789270,
-        "gzipBytes": 142784,
-        "brotliBytes": 112432
+        "gzipBytes": 142783,
+        "brotliBytes": 112453
       },
       "optimized": {
         "bytes": 347432,
         "gzipBytes": 94505,
-        "brotliBytes": 77463
+        "brotliBytes": 77503
       }
     },
     {

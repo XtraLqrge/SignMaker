@@ -1376,6 +1376,49 @@ test('PNG export uses the alpha-preserving vector path on iPad even with the des
   }
 });
 
+test('vector artwork uses SVG source dimensions when WebKit reports the displayed image size', () => {
+  const attributes = new Map([['width', '1080'], ['height', '1080']]);
+  const art = {setAttribute: (name, value) => attributes.set(name, String(value)), hasAttribute: name => attributes.has(name)};
+  const viewports = [];
+  const c = context({
+    uid: () => 'shield',
+    embeddedArtwork: () => ({container: {}, svg: art}),
+    create: (tag, attrs) => {
+      viewports.push({tag, attrs});
+      return {append() {}};
+    },
+  });
+  const source = 'public/js/VectorExport.js';
+  vm.runInContext(declaration(source, 'placement') +
+    declaration(source, 'paintAsset') + 'this.paint = paintAsset;', c);
+  c.paint({}, {width: 1080, height: 1080}, {x: 20, y: 30, width: 54, height: 54}, 'contain', 54, 54);
+  assert.equal(viewports[0].tag, 'svg');
+  assert.equal(viewports[0].attrs.viewBox, '0 0 1080 1080');
+  assert.equal(viewports[0].attrs.width, 54);
+  assert.equal(attributes.get('viewBox'), '0 0 1080 1080');
+});
+
+test('vector text can recover the first letter from its inline span when WebKit gives an empty range', () => {
+  const empty = {x: 0, y: 0, width: 0, height: 0};
+  const firstLetter = {x: 20, y: 30, width: 28, height: 38};
+  let bounds = empty;
+  const c = context({
+    range: {setStart() {}, setEnd() {}, getBoundingClientRect: () => bounds},
+    relative: rect => rect,
+  });
+  vm.runInContext(declaration('public/js/VectorExport.js', 'measureGlyphRect') +
+    'this.measure = measureGlyphRect;', c);
+  const node = {length: 1, parentElement: {
+    matches: selector => selector.includes('.exportBannerFirstLetter'),
+    getBoundingClientRect: () => firstLetter,
+  }};
+  assert.equal(c.measure(node, 0, 1), firstLetter);
+  assert.equal(c.measure({...node, length: 3}, 0, 1), empty);
+  assert.equal(c.measure({length: 1, parentElement: {matches: () => false}}, 0, 1), empty);
+  bounds = {x: 21, y: 31, width: 27, height: 37};
+  assert.equal(c.measure(node, 0, 1), bounds);
+});
+
 test('legacy post exports bound each support beam independently of the panel background', () => {
   const properties = {
     '--postThickness': '1.25rem',

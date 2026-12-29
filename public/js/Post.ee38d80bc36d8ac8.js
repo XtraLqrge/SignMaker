@@ -11,7 +11,7 @@ constructor(t="Right",e=1,s=Post.prototype.colors?.[0]){this.polePositions.inclu
    */newPanel({useDeviceDefaults:t=!0}={}){const e=new Sign;
 // Settings → Defaults (GuideArrowDefaults.js) for new panels only; built-in
 // templates opt out. Panels made before that editor script loads wait for it.
-t&&(Post.applyDefaults||Post.pendingDefaults.push.bind(Post.pendingDefaults))(e),e.newSubPanel();const s=new Panel(e,void 0),n=new ExitTab;s.exitTabs.push(n),this.panels.push(s)}
+t&&(Post.applyDefaults||Post.pendingDefaults.push.bind(Post.pendingDefaults))(e),e.newSubPanel();const s=new Panel(e,void 0);s.newExitTab(),this.panels.push(s)}
 /**
    * Duplicate an existing panel. Add it immediately after the panel being duplicated.
    * @param {number} panelIndex - Position of the panel in the array of panels on this post.

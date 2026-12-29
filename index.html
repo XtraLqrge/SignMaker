@@ -9,13 +9,14 @@
 <body>
   <p><a id="signmaker-link" href="./public/index.html">Continue to SignMaker</a></p>
   <script>
-    const { protocol, hostname, search, hash } = window.location;
-    const loopback = /^(?:localhost|.+\.localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1\])$/;
-    const local = protocol === 'file:' || loopback.test(hostname);
-    const destination = new URL(local ? './public/index.html' : 'https://hwysignmaker.com/', window.location.href);
+    const { href, hostname, pathname, search, hash } = window.location;
+    const link = document.getElementById('signmaker-link');
+    const legacyPages = hostname === 'xtralqrge.github.io' &&
+      /^\/SignMaker\/(?:index\.html)?$/i.test(pathname);
+    const destination = new URL(legacyPages ? 'https://hwysignmaker.com/' : link.href, href);
     destination.search = search;
     destination.hash = hash;
-    document.getElementById('signmaker-link').href = destination.href;
+    link.href = destination.href;
     window.location.replace(destination.href);
   </script>
 </body>

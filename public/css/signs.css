@@ -707,15 +707,10 @@
   border-bottom-right-radius: 0 !important;
 }
 
-.panel.round .exitTabContainer,
-.panel.round .signContainer {
-  visibility: hidden;
-}
-
 .sign {
   border-radius: var(--signBorderRadius, 0.75rem);
   border-style: solid;
-  border-width: var(--panelBorderWidth, 0.2rem);
+  border-width: var(--panelBorderWidth, 0.18rem);
   display: block;
   clear: both;
   visibility: visible;
@@ -837,17 +832,20 @@
   width: 100%;
 }
 
-.panel.round .exitTabContainer,
-.panel.round .signContainer {
-  visibility: hidden;
-}
-
 .panel .exitTabContainer {
   visibility: hidden;
 }
 
 .panel .tabVisible {
   visibility: visible;
+}
+
+/* Keep the layout wrappers unpainted so the faces own their rounded corners
+   in the mobile preview and when cloned for export. */
+.panel.round > .signContainer,
+.panel.round > .exitTabContainer,
+.panel.round > .exitTabContainer > .exitTabHolder {
+  background: transparent !important;
 }
 
 .sideLeftArrow,
@@ -1003,7 +1001,7 @@
 
 .guideArrows {
   border-style: solid;
-  border-width: var(--panelBorderWidth, 0.2rem);
+  border-width: var(--panelBorderWidth, 0.18rem);
   border-top-width: 0;
   border-radius: 0 0 var(--signBorderRadius, 0.75rem) var(--signBorderRadius, 0.75rem);
 
@@ -2116,7 +2114,7 @@ img.exitOnlyArrow:last-child {
 
 .aplArrows {
   border-style: solid;
-  border-width: var(--panelBorderWidth, 0.2rem);
+  border-width: var(--panelBorderWidth, 0.18rem);
   border-top-width: 0;
   border-radius: 0 0 var(--signBorderRadius, 0.75rem) var(--signBorderRadius, 0.75rem);
   display: none;
@@ -2349,7 +2347,7 @@ img.exitOnlyArrow:last-child {
 
 .qcDiagrammaticFooter {
   visibility: visible;
-  border: var(--panelBorderWidth, 0.2rem) solid var(--panelBorderColor, currentColor);
+  border: var(--panelBorderWidth, 0.18rem) solid var(--panelBorderColor, currentColor);
   border-top: 0;
   border-radius: 0 0 var(--signBorderRadius, 0.75rem) var(--signBorderRadius, 0.75rem);
 }
@@ -2887,6 +2885,7 @@ img.exitOnlyArrow:last-child {
 .panel.fluorescent.yellow-green .sign,
 .panel.fluorescent.pink .sign {
   color: var(--black);
+  --arrowElementFilter: invert(1);
 }
 
 /* Borders inside light-background panel content */
@@ -3215,25 +3214,6 @@ img.exitOnlyArrow:last-child {
   position: static;
   transform: none;
 }
-
-/* Tight spaces used by enlarged action-message/control-text numerals. */
-.bE-tightSpace,
-.bE-tightNumeralSpace {
-  display: inline;
-  white-space: pre;
-  font-size: var(--tightNumeralSpaceScale, 0.35em);
-  line-height: 0;
-  vertical-align: baseline;
-}
-
-.bE-tightNumeralSpace {
-  width: auto;
-}
-
-.bE-tightInternalNumeralSpace {
-  font-size: var(--tightInternalNumeralSpaceScale, 0.35em);
-}
-
 
 /* Vertically stacked panels within the same post position */
 .panelStack {
@@ -3651,10 +3631,6 @@ img.exitOnlyArrow:last-child {
   vertical-align: middle;
 }
 
-.panel.white .bE-arrowElement,
-.panel.orange .bE-arrowElement,
-.panel.yellow .bE-arrowElement,
-.panel.fluorescent.yellow-green .bE-arrowElement,
 .panel.white .arrow,
 .panel.orange .arrow,
 .panel.yellow .arrow,
@@ -3819,10 +3795,6 @@ img.exitOnlyArrow:last-child {
 /* Clearview fraction rendering. Highway Gothic keeps the existing single-glyph fraction behavior.
    The custom Clearview fraction uses natural inline flow so wider numerators or
    denominators push the following fraction pieces right instead of shifting left. */
-.bE-tightClearviewFractionSpace {
-  font-size: var(--tightClearviewFractionSpaceScale, 0.245em);
-}
-
 .bE-clearviewFractionNumeral {
   display: inline-flex;
   align-items: center;
@@ -4307,7 +4279,7 @@ img.exitOnlyArrow:last-child {
   color: var(--exitOnlyTextColor) !important;
   border-style: solid;
   border-color: var(--exitOnlyBorderColor) !important;
-  border-width: var(--exitOnlyTopBorder) var(--panelBorderWidth, 0.2rem) var(--panelBorderWidth, 0.2rem);
+  border-width: var(--exitOnlyTopBorder) var(--panelBorderWidth, 0.18rem) var(--panelBorderWidth, 0.18rem);
 }
 .modernExitOnly .modernExitSequence {
   display: flex;
@@ -4435,7 +4407,7 @@ img.exitOnlyArrow:last-child {
   background: var(--exitOnlyPanelColor);
   border-style: solid;
   border-color: var(--exitOnlyPanelBorderColor);
-  border-width: 0 0 var(--panelBorderWidth, 0.2rem);
+  border-width: 0 0 var(--panelBorderWidth, 0.18rem);
 }
 .modernExitOnly-laneSplit .modernExitPlainLane > .modernExitArrowFrame {
   position: absolute;
@@ -4446,13 +4418,13 @@ img.exitOnlyArrow:last-child {
 }
 .modernExitOnly-laneSplit .modernExitPlainLane > .modernExitArrowFrame:active { cursor: grabbing; }
 .modernExitOnly-laneSplit .modernExitPlainLane:first-child {
-  border-left-width: var(--panelBorderWidth, 0.2rem);
+  border-left-width: var(--panelBorderWidth, 0.18rem);
   border-bottom-left-radius: var(--exitOnlyEdgeRadius);
   justify-content: flex-start;
   padding-right: 0;
 }
 .modernExitOnly-laneSplit .modernExitPlainLane:last-child {
-  border-right-width: var(--panelBorderWidth, 0.2rem);
+  border-right-width: var(--panelBorderWidth, 0.18rem);
   border-bottom-right-radius: var(--exitOnlyEdgeRadius);
   justify-content: flex-end;
   padding-left: 0;
@@ -4466,10 +4438,10 @@ img.exitOnlyArrow:last-child {
   border-left-width: 0;
 }
 .modernExitOnly-laneSplit.modernExitOnlyTopBorder .modernExitColoredLane.onLeft {
-  border-right-width: var(--panelBorderWidth, 0.2rem);
+  border-right-width: var(--panelBorderWidth, 0.18rem);
 }
 .modernExitOnly-laneSplit.modernExitOnlyTopBorder .modernExitColoredLane.onRight {
-  border-left-width: var(--panelBorderWidth, 0.2rem);
+  border-left-width: var(--panelBorderWidth, 0.18rem);
 }
 .guideArrows.modernExitOnly-laneSplit.modernExitOnlyColoredEdges:has(.onLeft)::before,
 .guideArrows.modernExitOnly-laneSplit.modernExitOnlyColoredEdges:has(.onRight)::after {
@@ -4491,7 +4463,7 @@ img.exitOnlyArrow:last-child {
 /* Inset Exit Only band with the panel's border around the bottom edge. */
 .guideArrows.modernExitOnly.modernExitOnlyTexasBorder {
   background: var(--exitOnlyPanelColor) !important;
-  border: var(--panelBorderWidth, 0.2rem) solid var(--exitOnlyPanelBorderColor) !important;
+  border: var(--panelBorderWidth, 0.18rem) solid var(--exitOnlyPanelBorderColor) !important;
   border-top: 0 !important;
   padding: 0 0.16rem 0.16rem !important;
 }
@@ -4512,13 +4484,13 @@ img.exitOnlyArrow:last-child {
   border-bottom-right-radius: max(0px, calc(var(--signBorderRadius, 0.75rem) - 0.2rem));
 }
 .modernExitOnly-laneSplit.modernExitOnlyTexasBorder.modernExitOnlyTopBorder .modernExitColoredLane.onLeft {
-  border-right-width: var(--panelBorderWidth, 0.2rem);
+  border-right-width: var(--panelBorderWidth, 0.18rem);
 }
 .modernExitOnly-laneSplit.modernExitOnlyTexasBorder.modernExitOnlyTopBorder .modernExitColoredLane.onRight {
-  border-left-width: var(--panelBorderWidth, 0.2rem);
+  border-left-width: var(--panelBorderWidth, 0.18rem);
 }
 .guideArrows.modernExitOnly-boxed {
-  border: var(--panelBorderWidth, 0.2rem) solid var(--exitOnlyPanelBorderColor) !important;
+  border: var(--panelBorderWidth, 0.18rem) solid var(--exitOnlyPanelBorderColor) !important;
   border-top-width: 0 !important;
   background: var(--exitOnlyPanelColor) !important;
 }

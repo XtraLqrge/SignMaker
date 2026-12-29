@@ -22,6 +22,30 @@ function declaration(file,name,functionOnly=false) {
 }
 const context=extras=>vm.createContext({console,URL,Promise,setTimeout,clearTimeout,queueMicrotask,...extras});
 
+test('the ZIP launcher opens its bundled editor on local, LAN, and preview URLs', () => {
+  const script = read('index.html').match(/<script>([\s\S]*?)<\/script>/)[1];
+  const cases = [
+    ['file:///tmp/SignMaker-v2.19/index.html', 'file:///tmp/SignMaker-v2.19/public/index.html'],
+    ['http://localhost:8765/SignMaker-v2.19/', 'http://localhost:8765/SignMaker-v2.19/public/index.html'],
+    ['http://192.168.1.8:8765/SignMaker-v2.19/', 'http://192.168.1.8:8765/SignMaker-v2.19/public/index.html'],
+    ['https://preview.example.test/workspace/SignMaker-v2.19/index.html', 'https://preview.example.test/workspace/SignMaker-v2.19/public/index.html'],
+    ['https://xtralqrge.github.io/SignMaker/', 'https://hwysignmaker.com/'],
+  ];
+  for (const [source, target] of cases) {
+    const suffix = '?mode=preview#example';
+    const location = new URL(source + suffix);
+    const link = {href: new URL('./public/index.html', location).href};
+    let redirected;
+    location.replace = href => { redirected = href; };
+    vm.runInContext(script, context({
+      window: {location},
+      document: {getElementById: () => link},
+    }));
+    assert.equal(redirected, target + suffix);
+    assert.equal(link.href, redirected);
+  }
+});
+
 test('first-run Help links to the guide in the editor tab and appears only once', () => {
   const { Event, parse: parseDOM } = require('./fixtures/mobile-dom.cjs');
   const html = read('scripts/index.source.html');
@@ -799,6 +823,7 @@ test('production HTML references existing, content-addressed assets',()=>{
     if(asset.source==='js/main.js')source=source.replace('js/HtmlToImage.js',manifest.assets.find(a=>a.source==='js/HtmlToImage.js').output);
     if(asset.source==='js/main.js')source=source.replace('js/ExportAssets.js',manifest.assets.find(a=>a.source==='js/ExportAssets.js').output);
     if(asset.source==='js/main.js')source=source.replace('js/VectorExport.js',manifest.assets.find(a=>a.source==='js/VectorExport.js').output);
+    if(asset.source==='js/main.js')source=source.replace('js/vendor/webp/encoder.js',manifest.assets.find(a=>a.source==='js/vendor/webp/encoder.js').output);
     if(asset.source==='js/VectorExport.js')source=source.replace('js/VectorFontIndex.js',manifest.assets.find(a=>a.source==='js/VectorFontIndex.js').output);
     if(asset.source==='js/main.js')source=source.replace('js/PresetTemplates.js',manifest.assets.find(a=>a.source==='js/PresetTemplates.js').output);
     if(asset.source==='js/Control.js')source=source.replace('IconFallbacks.js?v=773d7c4b80c1',path.basename(manifest.assets.find(a=>a.source==='js/IconFallbacks.js').output));
@@ -1266,6 +1291,41 @@ test('opening the phone editor hydrates its dropdowns after its containers becom
   c.open();assert.equal(hydrated,1);
 });
 
+test('live padding preview keeps the browser number draft while updating its slider',()=>{
+  let draft = '1', writes = 0;
+  const input = {
+    type: 'number',
+    get value() { return draft; },
+    set value(value) { draft = value; writes++; },
+  };
+  const slider = {value: '0.30'};
+  const document = {activeElement: input, getElementById: id => id === 'paddingTop' ? input : slider};
+  const c = context({
+    document,
+    mergeLiveInputActive: true,
+    liveEditingField: input,
+    formatPanelPaddingDisplayValue: value => value.toFixed(2),
+    getPanelPaddingSliderValue: value => value,
+  });
+  vm.runInContext(['isEditingNumber', 'syncNumberField', 'setPanelPaddingControlValue']
+    .map(name => declaration('public/js/form.js', name)).join('\n') +
+    ';this.syncPadding=setPanelPaddingControlValue;', c);
+  c.syncPadding('Top', 1);
+  assert.equal(writes, 0, 'The browser can still be holding a trailing decimal point');
+  assert.equal(slider.value, '1.00');
+  draft = '1.5';
+  c.syncPadding('Top', 1.5);
+  assert.equal(writes, 0);
+  assert.equal(slider.value, '1.50');
+  c.mergeLiveInputActive = false;
+  c.syncPadding('Top', 1.5);
+  assert.equal(writes, 0, 'A queued redraw must also protect the focused number draft');
+  document.activeElement = null;
+  c.syncPadding('Top', 1.5);
+  assert.equal(input.value, '1.50');
+  assert.equal(writes, 1);
+});
+
 test('phone preview fits narrow, landscape, and tall signs without scaling up artwork',()=>{
   const c=context({});vm.runInContext(declaration('public/js/MobileUI.js','previewMetrics')+'this.fit=previewMetrics;',c);
   for(const viewport of [320,390,768])for(const [width,height] of [[900,240],[400,1200],[120,70]]){
@@ -1297,6 +1357,84 @@ test('phone export restores its isolated preview even if creating an export fail
   assert.equal(canvas.classList.contains('mobileCanvas'),true);
   assert.equal(post.style.transform,'translateX(100px)');
   assert.equal(schedules,2);
+});
+
+test('PNG export uses the alpha-preserving vector path on iPad even with the desktop editor', () => {
+  const c = context({window: {}});
+  vm.runInContext(declaration('public/js/main.js', 'shouldUseVectorPNG') + 'this.useVector=shouldUseVectorPNG;', c);
+  for (const [navigator, active, expected] of [
+    [{userAgent: 'Mozilla/5.0 (iPad)', maxTouchPoints: 5}, false, true],
+    [{userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)', maxTouchPoints: 5}, false, true],
+    [{userAgent: 'Mozilla/5.0 (iPhone)', maxTouchPoints: 5}, false, true],
+    [{userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)', maxTouchPoints: 0}, false, false],
+    [{userAgent: 'Android Mobile'}, true, true],
+    [{userAgent: 'Android Tablet'}, false, false],
+  ]) {
+    c.window.navigator = navigator;
+    c.window.SignMakerMobile = {active};
+    assert.equal(c.useVector(), expected);
+  }
+});
+
+test('legacy post exports bound each support beam independently of the panel background', () => {
+  const properties = {
+    '--postThickness': '1.25rem',
+    '--post-arm-gradient': 'linear-gradient(180deg, silver, gray)',
+    '--postGradient': 'linear-gradient(90deg, silver, gray)',
+    '--post-upright-height': 'calc(30rem - 6rem)',
+    '--post-arm-upper': '7.425rem',
+    '--post-arm-lower': '9.975rem',
+  };
+  const style = {backgroundImage: 'linear-gradient(silver, gray)',
+    getPropertyValue: name => properties[name]};
+  const element = () => ({
+    style: {}, children: [],
+    append(child) { this.children.push(child); },
+  });
+  const c = context({document: {createElement: element}, window: {getComputedStyle: () => style}});
+  vm.runInContext(declaration('public/js/main.js', 'appendLegacyPostExportSupports') + 'this.append=appendLegacyPostExportSupports;', c);
+  const panels = {
+    getBoundingClientRect: () => ({left: 80, top: 90, width: 160, height: 128}),
+    style: {},
+  };
+  const bounds = {left: 60, top: 70};
+  const makeClone = position => {
+    const clonePanels = element();
+    return {
+      panels: clonePanels,
+      classList: {contains: name => name === 'polePosition' + position},
+      matches: selector => selector.split(', ').includes('.polePosition' + position),
+      querySelector: () => clonePanels,
+    };
+  };
+
+  for (const position of ['Right', 'Left', 'Overhead']) {
+    const wrapper = element(), clone = makeClone(position);
+    c.append(wrapper, panels, clone, bounds, 0.5);
+    assert.equal(clone.panels.style.background, 'none');
+    const [layer] = wrapper.children;
+    assert.equal(layer.style.left, '40px');
+    assert.equal(layer.style.width, '320px');
+    assert.equal(layer.style.height, '256px');
+    assert.deepEqual(layer.children.map(beam => beam.style.height), ['1.25rem', '1.25rem']);
+    assert.deepEqual(layer.children.map(beam => beam.style.top), [
+      'calc(7.425rem - 1.25rem / 2)', 'calc(9.975rem - 1.25rem / 2)',
+    ]);
+    assert.ok(layer.children.every(beam => beam.style.backgroundImage === properties['--post-arm-gradient']));
+  }
+  assert.equal(panels.style.background, undefined);
+
+  const centered = element();
+  c.append(centered, panels, makeClone('Center'), bounds, 1);
+  const [upright] = centered.children[0].children;
+  assert.equal(upright.style.width, '1.25rem');
+  assert.equal(upright.style.left, 'calc(50% - 1.25rem / 2)');
+  assert.equal(upright.style.height, 'calc(30rem - 6rem)');
+  const ignored = element();
+  c.append(ignored, panels, makeClone('Rural'), bounds, 1);
+  style.backgroundImage = 'none';
+  c.append(ignored, panels, makeClone('Overhead'), bounds, 1);
+  assert.equal(ignored.children.length, 0);
 });
 
 test('phone export selects the current stacked group without discarding other document panels',()=>{
@@ -1400,11 +1538,20 @@ test('phone workspace starts without a desktop init call, follows emulated width
   flush();assert.equal(api.active,false);assert.equal(canvas.parentElement,body);assert.equal(modals.parentElement,form);
   assert.equal(document.getElementById('export').parentElement,bar);
   assert.equal(downloadPreview.parentElement,downloadDialog);
-  window.navigator={maxTouchPoints:5,userAgent:'iPad'};window.screen={width:1200};
-  Object.assign(window.visualViewport,{width:400,scale:3});
+  window.navigator={maxTouchPoints:5,userAgent:'iPad'};window.screen={width:820,height:1180};
+  root.clientWidth=820;window.innerWidth=820;media.matches=true;
+  Object.assign(window.visualViewport,{width:820,scale:1});
+  events.get('resize')();flush();
+  assert.equal(api.active,false,'A portrait tablet uses the desktop workspace');
+  assert.equal(document.getElementById('mobileWorkspace'),null);
+  window.navigator.userAgent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)';
+  window.screen={width:1180,height:820};
+  root.clientWidth=400;window.innerWidth=400;
+  Object.assign(window.visualViewport,{width:200,scale:2});
   events.get('visual-resize')();flush();
-  assert.equal(api.active,false,'pinch zoom does not switch a wide touch device to the phone workspace');
-  window.navigator={maxTouchPoints:0,userAgent:'Desktop'};
+  assert.equal(api.active,false,'A narrow iPadOS split view with a desktop user agent stays desktop');
+  assert.equal(canvas.parentElement,body);
+  window.navigator={maxTouchPoints:0,userAgent:'Desktop'};media.matches=false;
   Object.assign(window.visualViewport,{width:1200,scale:1});
   root.clientWidth=393;window.innerWidth=393;events.get('resize')();flush();
   assert.equal(api.active,false,'Desktop zoom and narrow windows never activate the phone workspace');
@@ -1465,21 +1612,108 @@ test('panel reorder destinations preserve stack membership and the selected pane
   c.move(0,1);assert.equal(renders,2);assert.equal(updates,2);
 });
 
-test('phone mode retains touch-device behavior while desktop zoom and narrow windows stay desktop',()=>{
-  for(const input of [
+test('tablets stay desktop while phones keep the mobile workspace', () => {
+  const cases = [
     {width:393,expected:false}, {width:900,expected:false}, {width:1200,expected:false},
     {width:980,visual:393,expected:false}, {width:400,visual:200,matched:true,expected:false},
-    {width:393,ua:'iPhone',expected:true}, {width:900,ua:'Android',expected:true},
-    {width:980,visual:393,ua:'iPhone',expected:true}, {width:980,screen:393,touch:5,coarse:true,expected:true},
-    {width:820,screen:1024,touch:5,coarse:true,expected:true},
-    {width:600,screen:1920,touch:5,coarse:false,expected:false},
+    {width:393,screen:[393,852],ua:'iPhone',touch:5,coarse:true,expected:true},
+    {width:852,screen:[852,393],ua:'iPhone',touch:5,coarse:true,matched:true,expected:true},
+    {width:393,screen:[393,852],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:true},
+    {width:412,screen:[412,915],ua:'Android Mobile',mobileHint:true,touch:5,coarse:true,expected:true},
+    {width:412,screen:[412,915],ua:'Android Mobile',touch:5,coarse:true,expected:true},
+    {width:980,visual:393,ua:'iPhone',expected:true},
+    {width:980,screen:[393,852],touch:5,coarse:true,expected:true},
+    {width:820,screen:[820,1180],ua:'iPad',touch:5,coarse:true,matched:true,expected:false},
+    {width:820,screen:[820,1180],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:false},
+    {width:400,screen:[1180,820],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:false},
+    {width:820,screen:[820,1180],ua:'iPad',touch:5,forced:true,matched:true,expected:false},
+    {width:540,screen:[540,960],ua:'Android',mobileHint:false,touch:5,coarse:true,expected:false},
+    {width:540,screen:[540,960],ua:'Android',touch:5,coarse:true,expected:false},
+    {width:540,screen:[540,960],ua:'Android Tablet',mobileHint:true,touch:5,coarse:true,expected:false},
+    {width:800,screen:[1280,800],ua:'Android Mobile',mobileHint:true,touch:5,coarse:true,matched:true,expected:false},
+    {width:820,screen:[1024,820],touch:5,coarse:true,matched:true,expected:false},
+    {width:600,screen:[1920,1080],touch:5,coarse:false,expected:false},
     {width:1200,forced:true,expected:true},
-  ]){
-    const c=context({URLSearchParams,media:{matches:!!input.matched},document:{documentElement:{clientWidth:input.width}},
-      window:{matchMedia:()=>({matches:!!input.coarse}),innerWidth:input.width,visualViewport:{width:input.visual},navigator:{maxTouchPoints:input.touch||0,userAgent:input.ua||'Desktop'},
-        screen:{width:input.screen},location:{search:input.forced?'?mobile=1':''}}});
-    vm.runInContext(declaration('public/js/MobileUI.js','wantsMobileWorkspace')+'this.wants=wantsMobileWorkspace;',c);
-    assert.equal(c.wants(),input.expected,JSON.stringify(input));
+  ];
+  for (const input of cases) {
+    const [screenWidth, screenHeight] = input.screen || [];
+    const c = context({
+      URLSearchParams, media: {matches: !!input.matched},
+      document: {documentElement: {clientWidth: input.width}},
+      window: {
+        matchMedia: () => ({matches: !!input.coarse}),
+        innerWidth: input.width,
+        visualViewport: {width: input.visual},
+        navigator: {
+          maxTouchPoints: input.touch || 0,
+          userAgent: input.ua || 'Desktop',
+          userAgentData: {mobile: input.mobileHint},
+        },
+        screen: {width: screenWidth, height: screenHeight},
+        location: {search: input.forced ? '?mobile=1' : ''},
+      },
+    });
+    vm.runInContext(declaration('public/js/MobileUI.js','isIPad') +
+      declaration('public/js/MobileUI.js','wantsMobileWorkspace') + 'this.wants=wantsMobileWorkspace;', c);
+    assert.equal(c.wants(), input.expected, JSON.stringify(input));
+  }
+});
+
+test('only iPads download lossless WebP with alpha, including when Safari requests the desktop site', async () => {
+  const main = 'public/js/main.js';
+  const downloads = [];
+  const window = { SignMakerMobile: {} };
+  const c = context({
+    atob, Blob, Uint8ClampedArray, window,
+    document: {currentScript: {src: 'file:///signmaker/public/js/vendor/webp/encoder.js'}},
+    downloadBlob: (...args) => downloads.push(args),
+    loadWebPEncoder: async () => window.SignMakerWebPEncoder,
+    encodePNG: async () => new Blob([], {type: 'image/png'}),
+  });
+  vm.runInContext(read('public/js/vendor/webp/encoder.js'), c);
+  vm.runInContext(declaration('public/js/MobileUI.js', 'isIPad') +
+    declaration(main, 'rasterDownloadFormat') +
+    declaration(main, 'downloadRasterImage') +
+    'window.SignMakerMobile.isIPad = isIPad; this.download = downloadRasterImage;', c);
+  const image = {
+    width: 2, height: 1,
+    getContext: () => ({
+      getImageData: () => ({width: 2, height: 1, data: new Uint8ClampedArray([0, 0, 0, 0, 0, 90, 62, 255])}),
+    }),
+  };
+  for (const [userAgent, maxTouchPoints, width, webp] of [
+    ['iPad', 5, 820, true],
+    ['Macintosh', 5, 820, true],
+    ['Macintosh', 0, 1440, false],
+    ['Macintosh', 5, 393, false],
+    ['iPhone', 5, 393, false],
+    ['Android Tablet', 5, 800, false],
+  ]) {
+    window.navigator = {userAgent, maxTouchPoints};
+    window.screen = {width, height: 1080};
+    await c.download(image, 'SignMaker test');
+    const [blob, extension, name] = downloads.at(-1);
+    assert.equal(name, 'SignMaker test');
+    assert.equal(extension, webp ? '.webp' : '.png');
+    assert.equal(blob.type, webp ? 'image/webp' : 'image/png');
+    if (webp) {
+      const bytes = Buffer.from(await blob.arrayBuffer());
+      assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+      assert.equal(bytes.toString('ascii', 8, 16), 'WEBPVP8L');
+      // VP8L header carries the width, height and alpha channel flag.
+      assert.equal(bytes.readUInt32LE(21), 1 | (1 << 28));
+    }
+  }
+});
+
+test('fresh panels default to Sharp in both desktop and mobile workspaces',()=>{
+  const signStub=class { newSubPanel() {} };
+  for (const mobile of [false,true]) {
+    const window={location:{search:mobile?'?mobile=1':''},SignMakerMobile:{active:mobile}};
+    const c=context({window,URLSearchParams,document:{},lib:{colors:{}},Sign:signStub,ExitTab:class {}});
+    for(const script of ['Panel','Post'])vm.runInContext(read('public/js/'+script+'.js'),c);
+    const post=vm.runInContext('const post = new Post(); post.newPanel(); post;',c);
+    assert.equal(post.panels[0].corner,'Sharp');
   }
 });
 
@@ -2048,21 +2282,28 @@ test('SVG metadata embeds the shared versioned document and escapes XML text', (
 
 test('panel border settings keep precise widths and initialize the outer rim only once', () => {
   const c = context({lib: {colors: {Green: '#005f4d'}}});
+  vm.runInContext(read('public/js/ExitTab.js'), c);
   vm.runInContext(read('public/js/Panel.js') + ';this.PanelClass=Panel;', c);
   const PanelClass = c.PanelClass, panel = new PanelClass({});
+  assert.equal(panel.borderThickness, 0.18);
   assert.equal(panel.borderColor, 'Inherit');
   assert.equal(panel.outerBorder, false);
   assert.equal(panel.outerBorderThickness, null);
   PanelClass.setBorderThickness(panel, 0.27);
   assert.equal(panel.borderThickness, 0.27);
+  panel.newExitTab();
+  assert.equal(panel.exitTabs[0].borderThickness, 0.27);
+  assert.equal(PanelClass.getExitTabBorderThickness(panel, {}), 0.27);
+  assert.equal(PanelClass.getExitTabBorderThickness(panel, {borderThickness: 0}), 0);
+  assert.equal(PanelClass.getExitTabBorderThickness({hideBorder: true}, {}), 0);
   PanelClass.setOuterBorderEnabled(panel, true);
-  assert.equal(panel.outerBorderThickness, 0.27);
+  assert.equal(panel.outerBorderThickness, 0.18);
   panel.outerBorderThickness = 0.13;
   PanelClass.setOuterBorderEnabled(panel, false);
   PanelClass.setBorderThickness(panel, 0.31);
   PanelClass.setOuterBorderEnabled(panel, true);
   assert.equal(PanelClass.getOuterBorderThickness(panel), 0.13);
-  assert.equal(PanelClass.getOuterBorderThickness({borderThickness: 0.33}), 0.33);
+  assert.equal(PanelClass.getOuterBorderThickness({borderThickness: 0.33}), 0.18);
   assert.equal(PanelClass.getOuterBorderThickness({outerBorderThickness: 0}), 0);
   panel.borderColor = '#b82035';
   const document = require('../public/js/SignDocument.js');
@@ -2070,6 +2311,9 @@ test('panel border settings keep precise widths and initialize the outer rim onl
   assert.equal(restored.borderColor, '#b82035');
   assert.equal(restored.outerBorderThickness, 0.13);
   assert.equal(restored.outerBorder, true);
+  PanelClass.defaultBorderThickness = PanelClass.legacyBorderThickness;
+  assert.equal(new PanelClass({}).borderThickness, 0.2);
+  assert.equal(PanelClass.getOuterBorderThickness(), 0.2);
 });
 
 test('inherited panel borders choose the higher-contrast black or white', () => {
@@ -2279,7 +2523,7 @@ test('bottom-bordered exit tabs reserve both exterior material widths while pres
   assert.equal(PanelClass.getExitTabOuterClearance({outerBorder:true,outerBorderThickness:0},{bottomBorder:4}),0);
   assert.equal(PanelClass.getExitTabOuterClearance({outerBorder:true,outerBorderThickness:0.3},{bottomBorder:0}),0);
   assert.equal(PanelClass.getExitTabOuterClearance({outerBorder:true,outerBorderThickness:0.3},{bottomBorder:4,embedded:true}),0);
-  assert.equal(PanelClass.getExitTabOuterClearance({outerBorder:true,borderThickness:0.31},{bottomBorder:4}),0.62);
+  assert.equal(PanelClass.getExitTabOuterClearance({outerBorder:true,borderThickness:0.31},{bottomBorder:4}),0.36);
 });
 
 function interfaceScaleFixture(state, {failLocalRead=false, failLocalWrite=false, failCookieWrite=false}={}) {
@@ -2466,6 +2710,7 @@ test('element selection refreshes its own editor without rebuilding the sign pre
 test('element-only form refresh bypasses inactive menus and retains deferred refresh scope',()=>{
   let selected=0,global=0;
   const c=context({mergeLiveInputActive:false,mergePendingFormRefresh:false,mergePendingFormOptions:null,
+    isEditingNumber:()=>false,
     exposed:{getCurrentBlockElem:()=>({})},syncSelectedBlockEditor:()=>selected++,syncPostReference:()=>{global++;throw Error('full refresh');}});
   vm.runInContext(declaration('public/js/form.js','updateForm')+';this.update=updateForm;',c);
   for(let i=0;i<200;i++)c.update({elementOnly:true});assert.equal(selected,200);assert.equal(global,0);

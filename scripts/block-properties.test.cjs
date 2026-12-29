@@ -76,6 +76,43 @@ function models(){
  vm.runInContext(read('public/js/BlockProperties.js'),c);
  return {c,make};
 }
+test('a saved green subpanel overrides a yellow panel for the arrow it contains', () => {
+  const { c, make } = models();
+  const rows = vm.runInContext(`['Inherit', 'Green'].map(backgroundColor =>
+    Control.fromData({
+      rows: [[{ _elementType: 'ArrowElement', arrow: 'TYPE_A', rotation: 45 }]],
+      blockProperties: [{ backgroundColor }],
+    }).createElement({ color: 'Yellow' })
+  )`, c);
+  const panel = make('div'), sign = make('div');
+  panel.className = 'panel yellow';
+  sign.className = 'sign';
+  panel.append(sign);
+  for (const row of rows) {
+    const subpanel = make('div');
+    subpanel.className = 'subPanelDisplay';
+    subpanel.append(row);
+    sign.append(subpanel);
+  }
+  const filterVariable = '--arrowElementFilter';
+  assert.equal(rows[0].children[0].style[filterVariable], undefined);
+  assert.equal(rows[1].children[0].style[filterVariable], 'none');
+  for (const stylesheet of [
+    read('public/css/sign-foundation.css') + read('public/css/signs.css'),
+    read('public/' + manifest.assets.find(asset => asset.critical).output),
+    read('public/' + manifest.deferredStyles),
+  ]) {
+    const style = cascade(stylesheet, { respectLayers: true });
+    assert.equal(style(sign, filterVariable)?.trim(), 'invert(1)');
+    const arrows = panel.querySelectorAll('.bE-arrowElement');
+    assert.equal(arrows.length, 2);
+    for (const wrapper of arrows) {
+      assert.equal(style(wrapper, 'filter'), undefined);
+      assert.equal(style(wrapper, '-webkit-filter'), undefined);
+      assert.match(style(wrapper.querySelector('img'), 'filter'), /^var\(--arrowElementFilter,/);
+    }
+  }
+});
 test('new shields default to 2.7 rem while stored sizes keep their scale', () => {
   const { c } = models();
   const storage = c.window.localStorage;

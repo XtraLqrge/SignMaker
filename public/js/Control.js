@@ -18,7 +18,6 @@ const fractionMap = {
   "1/9": "⅑",
   "1/10": "⅒",
 };
-const fractionRegex = new RegExp(Object.keys(fractionMap).join("|"), "g");
 const inputFractionRegex = /^(\d+)\/(\d+)/;
 
 const CLEARVIEW_FONT_ALIASES = {
@@ -310,184 +309,108 @@ class TextElement {
     this.smallLettersSize = normalizeSmallLettersSize(smallLettersSize);
   }
 
-  splitString() {
-    const escapeRegExp = (value) =>
-      String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  splitString({ preserveInput = false } = {}) {
+    const rawText = String(this.textContent ?? "");
+    const text = preserveInput ? rawText : rawText.replace(/\\t/g, "\t").replace(/\\n/g, "\n");
+    const numeralFormatting = this.useNumeralFormatting && !(this instanceof ElectronicSignElement);
+    const usesClearviewFractions = numeralFormatting && isClearviewTextFontFamily(this.fontFamily);
+    const escapeRegExp = (value) => String(value).replace(/[.*+?^$\x7b\x7d()|[\]\\]/g, "\\$&");
 
-    const rawText = String(this.textContent ?? "")
-      .replace(/\\t/g, "\t")
-      .replace(/\\n/g, "\n");
-
-    const usesClearviewFractions =
-      this.useNumeralFormatting && isClearviewTextFontFamily(this.fontFamily);
-
-    const textWithFractions = this.useNumeralFormatting && !usesClearviewFractions
-      ? rawText.replace(fractionRegex, (match) => fractionMap[match])
-      : rawText;
-
-    const bannerTypes =
-      typeof Shield !== "undefined" &&
-      Shield.prototype &&
-      Array.isArray(Shield.prototype.bannerTypes)
-        ? Shield.prototype.bannerTypes
-        : [];
-
-    const bannerRegex =
-      this.useBannerFormatting && bannerTypes.length
-        ? new RegExp(
-            `^(?:${bannerTypes
-              .slice()
-              .sort((a, b) => String(b).length - String(a).length)
-              .map(escapeRegExp)
-              .join("|")})\\b`,
-            "i"
-          )
-        : null;
-
+    const bannerTypes = typeof Shield !== "undefined" ? Shield.prototype.bannerTypes : [];
+    const bannerRegex = this.useBannerFormatting && bannerTypes?.length
+      ? new RegExp("^(?:" + bannerTypes.slice()
+        .sort((a, b) => String(b).length - String(a).length)
+        .map(escapeRegExp).join("|") + ")\\b", "i")
+      : null;
     const fractionChars = Object.values(fractionMap).map(escapeRegExp).join("");
-    const fractionTokenRegex = new RegExp(`^[${fractionChars}]`);
-    const routeNumeralRegex = /^\d+(?:[A-Za-z](?![A-Za-z]))?(?:(?:\s*-\s*[A-Za-z](?![A-Za-z]))+|\s+[A-Za-z](?![A-Za-z])(?:\s*-\s*[A-Za-z](?![A-Za-z]))*)?/;
+    const fractionTokenRegex = new RegExp("^[" + fractionChars + "]");
+    // A suffix is a single letter, including a chain such as A - B. The
+    // boundary protects words, including names such as O'Hare.
+    const routeNumeralRegex = /^\d+(?:[ \t]*[A-Za-z](?![\p{L}\p{N}]|['’]\p{L}))?(?:[ \t]*(?!\\[nt])[\p{P}−][ \t]*[A-Za-z](?![\p{L}\p{N}]|['’]\p{L}))*/u;
+
+    const tokenAt = (remaining) => {
+      const banner = bannerRegex && remaining.match(bannerRegex);
+      if (banner) return { type: "banner", value: banner[0] };
+      if (!numeralFormatting) return null;
+
+      const fraction = remaining.match(inputFractionRegex);
+      if (fraction && fractionMap[fraction[0]]) {
+        return {
+          type: "numeral",
+          value: preserveInput || usesClearviewFractions ? fraction[0] : fractionMap[fraction[0]],
+          inputLength: fraction[0].length,
+          isFraction: true,
+          ...(usesClearviewFractions && {
+            numeralKind: "clearviewFraction", numerator: fraction[1], denominator: fraction[2],
+          }),
+        };
+      }
+      const fractionGlyph = remaining.match(fractionTokenRegex);
+      if (fractionGlyph) return { type: "numeral", value: fractionGlyph[0], isFraction: true };
+      const number = remaining.match(routeNumeralRegex);
+      return number ? { type: "numeral", value: number[0] } : null;
+    };
 
     const tokens = [];
-    let index = 0;
+    let plainStart = 0;
+    for (let index = 0; index < text.length;) {
+      const token = tokenAt(text.slice(index));
+      if (!token) {
+        index++;
+        continue;
+      }
+      if (plainStart < index) tokens.push({ type: "text", value: text.slice(plainStart, index) });
+      const { inputLength, ...fragment } = token;
+      tokens.push(fragment);
+      index += inputLength ?? fragment.value.length;
+      plainStart = index;
+    }
+    if (plainStart < text.length) tokens.push({ type: "text", value: text.slice(plainStart) });
 
-    const pushTextToken = (value) => {
-      if (value) {
-        tokens.push({ type: "text", value });
+    const merged = [];
+    const append = (token) => {
+      if (!token.value) return;
+      const previous = merged.at(-1);
+      if (previous?.type === token.type && !previous.numeralKind && !token.numeralKind) {
+        previous.value += token.value;
+      } else {
+        merged.push(token);
       }
     };
 
-    while (index < textWithFractions.length) {
-      const remaining = textWithFractions.slice(index);
-
-      if (bannerRegex) {
-        const bannerMatch = remaining.match(bannerRegex);
-        if (bannerMatch && bannerMatch[0]) {
-          tokens.push({ type: "banner", value: bannerMatch[0] });
-          index += bannerMatch[0].length;
-          continue;
-        }
+    for (const [index, token] of tokens.entries()) {
+      const previousToken = tokens[index - 1];
+      const nextToken = tokens[index + 1];
+      const previous = previousToken?.type;
+      const next = nextToken?.type;
+      if (token.type !== "text" || previous !== "numeral" && next !== "numeral") {
+        append(token);
+        continue;
+      }
+      const value = token.value;
+      if (previous === "numeral" && next === "numeral" && /^[\t\p{Zs}\p{P}−]+$/u.test(value)) {
+        const mixedNumberGap = nextToken.isFraction && /^\d+$/.test(previousToken.value) &&
+          /^[\t\p{Zs}]+$/u.test(value);
+        append({ type: mixedNumberGap ? "fractionSpace" : "numeral", value });
+        continue;
       }
 
-      if (this.useNumeralFormatting) {
-        if (usesClearviewFractions) {
-          const clearviewFractionMatch = remaining.match(inputFractionRegex);
-          if (clearviewFractionMatch && fractionMap[clearviewFractionMatch[0]]) {
-            tokens.push({
-              type: "numeral",
-              value: clearviewFractionMatch[0],
-              numeralKind: "clearviewFraction",
-              numerator: clearviewFractionMatch[1],
-              denominator: clearviewFractionMatch[2],
-            });
-            index += clearviewFractionMatch[0].length;
-            continue;
-          }
-        }
-
-        const fractionMatch = remaining.match(fractionTokenRegex);
-        if (fractionMatch && fractionMatch[0]) {
-          tokens.push({ type: "numeral", value: fractionMatch[0], numeralKind: "fraction" });
-          index += fractionMatch[0].length;
-          continue;
-        }
-
-        const routeNumeralMatch = remaining.match(routeNumeralRegex);
-        if (routeNumeralMatch && routeNumeralMatch[0]) {
-          tokens.push({ type: "numeral", value: routeNumeralMatch[0], numeralKind: "route" });
-          index += routeNumeralMatch[0].length;
-          continue;
-        }
+      // Keep the adjoining words and punctuation at their own size. Only
+      // enlarge the separating space on the same line as the numeral.
+      if (/^[\t\p{Zs}]+$/u.test(value)) {
+        const betweenBannerAndNumber = previous === "banner" || next === "banner";
+        append(betweenBannerAndNumber ? { type: "numeralSpace", value } : token);
+        continue;
       }
-
-      let nextSpecialIndex = remaining.length;
-
-      if (bannerRegex) {
-        for (let offset = 1; offset < remaining.length; offset++) {
-          if (remaining.slice(offset).match(bannerRegex)) {
-            nextSpecialIndex = Math.min(nextSpecialIndex, offset);
-            break;
-          }
-        }
-      }
-
-      if (this.useNumeralFormatting) {
-        for (let offset = 1; offset < remaining.length; offset++) {
-          const slice = remaining.slice(offset);
-          const clearviewFractionMatch = usesClearviewFractions
-            ? slice.match(inputFractionRegex)
-            : null;
-          const hasClearviewFraction =
-            !!(clearviewFractionMatch && fractionMap[clearviewFractionMatch[0]]);
-
-          if (
-            hasClearviewFraction ||
-            slice.match(fractionTokenRegex) ||
-            slice.match(routeNumeralRegex)
-          ) {
-            nextSpecialIndex = Math.min(nextSpecialIndex, offset);
-            break;
-          }
-        }
-      }
-
-      if (nextSpecialIndex <= 0 || nextSpecialIndex === remaining.length) {
-        pushTextToken(remaining.charAt(0));
-        index += 1;
-      } else {
-        pushTextToken(remaining.slice(0, nextSpecialIndex));
-        index += nextSpecialIndex;
-      }
+      const startSpace = previous === "numeral" ? value.match(/^[\t\p{Zs}]+(?=\S)/u)?.[0] || "" : "";
+      const endSpace = next === "numeral" ? value.match(/(?<=\S)[\t\p{Zs}]+$/u)?.[0] || "" : "";
+      const start = preserveInput && value.slice(startSpace.length).startsWith("\\n") ? "" : startSpace;
+      const end = preserveInput && value.slice(0, value.length - endSpace.length).endsWith("\\n") ? "" : endSpace;
+      append({ type: "numeralSpace", value: start });
+      append({ type: "text", value: value.slice(start.length, value.length - end.length) });
+      append({ type: "numeralSpace", value: end });
     }
-
-    const isPlainSpaceToken = (token) =>
-      token && token.type === "text" && /^[ \t]+$/.test(String(token.value || ""));
-
-    const isNumeralToken = (token) => token && token.type === "numeral";
-    const isFractionNumeralToken = (token) =>
-      isNumeralToken(token) &&
-      (token.numeralKind === "fraction" ||
-        token.numeralKind === "clearviewFraction" ||
-        /^[\u00BC-\u00BE\u2150-\u215E]+$/.test(String(token.value || "")));
-    const endsWithInputNumber = (token) => /\d$/.test(String(token?.value || ""));
-
-    const spacedTokens = tokens.map((token, tokenIndex) => {
-      if (!this.useNumeralFormatting || !isPlainSpaceToken(token)) {
-        return token;
-      }
-
-      const previousToken = tokens[tokenIndex - 1];
-      const nextToken = tokens[tokenIndex + 1];
-
-      if (
-        endsWithInputNumber(previousToken) &&
-        isFractionNumeralToken(nextToken)
-      ) {
-        return {
-          ...token,
-          type: "tightNumeralSpace",
-          clearviewFractionSpace: nextToken?.numeralKind === "clearviewFraction",
-        };
-      }
-
-      return token;
-    });
-
-    return spacedTokens.reduce((mergedTokens, token) => {
-      const previousToken = mergedTokens[mergedTokens.length - 1];
-
-      if (
-        previousToken &&
-        previousToken.type === "text" &&
-        token.type === "text"
-      ) {
-        previousToken.value += token.value;
-      } else {
-        mergedTokens.push(token);
-      }
-
-      return mergedTokens;
-    }, []);
+    return merged;
   }
 
   createElement(panel) {
@@ -651,28 +574,6 @@ class TextElement {
       }
     };
 
-    const appendNumeralTextWithTightSpaces = (fragment, value) => {
-      const textValue = String(value ?? "");
-      const parts = textValue.split(/([ \t]+)/);
-
-      for (const part of parts) {
-        if (!part) {
-          continue;
-        }
-
-        if (/^[ \t]+$/.test(part)) {
-          const tightSpace = document.createElement("span");
-          tightSpace.className = "bE-tightNumeralSpace bE-tightInternalNumeralSpace";
-          tightSpace.textContent = part;
-          fragment.appendChild(tightSpace);
-        } else if (usesSeriesDSpacingFix) {
-          appendTextWithSeriesDSpacingFix(fragment, part);
-        } else {
-          fragment.appendChild(document.createTextNode(part));
-        }
-      }
-    };
-
     const appendClearviewFraction = (fragment, text) => {
       fragment.classList.add("bE-clearviewFractionNumeral");
       fragment.dataset.rawFraction = String(text.value || "");
@@ -743,22 +644,22 @@ class TextElement {
 
     const createTextFragment = (text) => {
       const newTextFragment = document.createElement("span");
-      newTextFragment.className = "bE-" + text.type;
+      newTextFragment.className = text.type === "numeralSpace" ? "bE-numeral" : "bE-" + text.type;
 
       if (text.type === "banner" && this.useBannerFormatting) {
         appendTextWithRealFirstLetter(newTextFragment, text.value);
+      } else if (text.numeralKind === "clearviewFraction") {
+        appendClearviewFraction(newTextFragment, text);
+      } else if (text.type === "fractionSpace") {
+        // Halve the advance of the space, including any tracking on the text block.
+        newTextFragment.style.fontSize = "calc(var(--fontSize) * var(--numeralSize) / 200)";
+        if (normalizedLetterSpacing) {
+          newTextFragment.style.letterSpacing = `calc(var(--fontSize) * ${normalizedLetterSpacing / 2})`;
+        }
+        newTextFragment.textContent = text.value;
       } else if (text.type === "numeral") {
-        if (text.numeralKind === "clearviewFraction") {
-          appendClearviewFraction(newTextFragment, text);
-        } else {
-          appendNumeralTextWithTightSpaces(newTextFragment, text.value);
-        }
-      } else if (text.type === "tightNumeralSpace") {
-        newTextFragment.classList.add("bE-tightSpace");
-        if (text.clearviewFractionSpace) {
-          newTextFragment.classList.add("bE-tightClearviewFractionSpace");
-        }
-        newTextFragment.textContent = text.value || " ";
+        if (usesSeriesDSpacingFix) appendTextWithSeriesDSpacingFix(newTextFragment, text.value);
+        else newTextFragment.textContent = text.value;
       } else if (this.smallCapitals === true) {
         appendTextWithSmallLetters(newTextFragment, text.value);
       } else if (usesSeriesDSpacingFix) {
@@ -2133,6 +2034,19 @@ class ShieldElement extends Shield {
       );
     }
     shieldEl.appendChild(img);
+
+    const hasCountyBacking = shieldBacksEnabled && (
+      normalizedShieldCode === "C" ||
+      normalizedShieldCode === "NVCC" ||
+      config?.preserveShieldBacks === true
+    );
+    if (hasCountyBacking) {
+      const backing = document.createElement("span");
+      backing.className = "countyShieldBacking";
+      backing.setAttribute("aria-hidden", "true");
+      shieldEl.classList.add("hasCountyShieldBacking");
+      shieldEl.appendChild(backing);
+    }
 
     let variableGuideContour = null;
     let variableGuideContourRect = null;
@@ -5153,7 +5067,7 @@ class DividerElement {
   constructor({
     dividerWidth = 100,
     dividerMeasurement = "%",
-    dividerHeight = 0.2,
+    dividerHeight = Panel.defaultBorderThickness,
     orientation = DividerElement.prototype.defaultOrientation,
     alignment = "Center",
     visible = true,
@@ -7343,6 +7257,11 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
         "--masterBlockBgColor",
         resolvedBackgroundColor
       );
+      // A colored row overrides its enclosing group's or panel's arrow color.
+      const backgroundBrightness = resolvedBackgroundColor && getColorBrightness(properties.backgroundColor);
+      if (backgroundBrightness) {
+        flexRow.style.setProperty("--arrowElementFilter", backgroundBrightness === "light" ? "invert(1)" : "none");
+      }
 
       const usesLightBleedBackground =
         properties.backgroundColor == "Orange" ||
@@ -7531,10 +7450,6 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
         flexRow.dataset.fullBleedBorderColor = normalizedDividerColor;
       }
 
-      flexRow.dataset.lightBackground = usesLightBleedBackground
-        ? "true"
-        : "false";
-
       for (const alignmentGroup of alignmentGroups) {
         applyAlignmentGroupStretch(alignmentGroup);
         flexRow.appendChild(alignmentGroup);
@@ -7601,8 +7516,9 @@ class GroupedBlockElement {
       wrapper.style.backgroundColor = (
         lib.colors[this.backgroundColor] || this.backgroundColor
       ).toLowerCase();
-      wrapper.style.color =
-        getColorBrightness(this.backgroundColor) === "light" ? "black" : "white";
+      const lightBackground = getColorBrightness(this.backgroundColor) === "light";
+      wrapper.style.color = lightBackground ? "black" : "white";
+      wrapper.style.setProperty("--arrowElementFilter", lightBackground ? "invert(1)" : "none");
     }
 
     const padding = GroupedBlockElement.normalizeLength(this.padding);

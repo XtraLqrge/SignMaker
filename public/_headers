@@ -26,13 +26,13 @@
 /js/Shield.f5178a5830cb822f.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/Sign.fa891e6bbf44b899.js
+/js/Sign.9a3cc15219b5c146.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/ExitTab.d95626a2604279ab.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/Panel.c00136e4d13f22b1.js
+/js/Panel.a4d6f65e12d3d625.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/PanelBorders.03be3246cd4f0a04.js
@@ -44,7 +44,7 @@
 /js/VmsPanel.f3ed5e6f0748d59f.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/Post.2153e4638da18499.js
+/js/Post.ee38d80bc36d8ac8.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/Arrows.40ab7892bc2c752b.js
@@ -53,7 +53,7 @@
 /js/IconFallbacks.d438a3a04387fedd.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/Control.fc2d56a581006ef6.js
+/js/Control.51972afa05138231.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/SubPanels.d4d392b29959e7d4.js
@@ -71,10 +71,13 @@
 /js/VectorExport.9ecfa42c8889b6fe.js
   Cache-Control: public, max-age=31536000, immutable
 
+/js/vendor/webp/encoder.08db999b98fd611d.js
+  Cache-Control: public, max-age=31536000, immutable
+
 /js/PresetTemplates.15d2fea454f67c3f.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/main.b5ca2bf0ac735dd2.js
+/js/main.5075a384dda17057.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/AlignmentButtons.f1278edc85d1f9aa.js
@@ -113,7 +116,7 @@
 /js/ShieldPickerSettings.ba5aff1fb8408a92.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/form.7f593412f9e16450.js
+/js/form.5b89837026a44951.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/IndexDB.ed3f5570a8a35ea9.js
@@ -125,7 +128,7 @@
 /js/SignDocument.80d6283176c6b87c.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/SignMigrations.b2fa30175c714ab4.js
+/js/SignMigrations.44299faad8c47dc6.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/BannerExport.756f25b1d01bf526.js
@@ -149,7 +152,7 @@
 /js/CopyPanelMenu.1e988b6fa65dbf39.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/BlockProperties.819cde37945fd777.js
+/js/BlockProperties.6f2db5dd157979d1.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/MobileGestures.7a19b39ba2013f29.js
@@ -167,7 +170,7 @@
 /js/MobileShieldMaker.d31ee9360c8ed540.js
   Cache-Control: public, max-age=31536000, immutable
 
-/js/MobileUI.c7b872efb443d970.js
+/js/MobileUI.cf581b866fe9ddbf.js
   Cache-Control: public, max-age=31536000, immutable
 
 /js/MobileDropdowns.82efb2293f24f97e.js
@@ -182,10 +185,10 @@
 /js/DropdownTheme.483f02b41085e153.js
   Cache-Control: public, max-age=31536000, immutable
 
-/css/app.532ac423a66ba932.css
+/css/app.0025dccba12b571c.css
   Cache-Control: public, max-age=31536000, immutable
 
-/css/sign.7bf4ac21b09bd138.css
+/css/sign.cc20aa00c112012e.css
   Cache-Control: public, max-age=31536000, immutable
 
 /js/Startup.212e125217efeff6.js

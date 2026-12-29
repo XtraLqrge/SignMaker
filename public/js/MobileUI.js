@@ -15,6 +15,15 @@ window.SignMakerMobile = (() => {
   const getApp = () => typeof app !== 'undefined' ? app : null;
   const currentIndex = () => getApp()?.exposeToFormHandler.vars.currentlySelectedPanelIndex ?? 0;
 
+  const isIPad = () => {
+    const { userAgent = '', maxTouchPoints = 0 } = window.navigator || {};
+    const { width, height } = window.screen || {};
+    // Desktop-class iPad Safari identifies as a Mac. The physical screen
+    // distinguishes it from a phone requesting the desktop site.
+    return /\biPad\b/i.test(userAgent) ||
+      (/\bMacintosh\b/i.test(userAgent) && maxTouchPoints > 1 && Math.min(width, height) >= 600);
+  };
+
   const wantsMobileWorkspace = () => {
     const navigator = window.navigator || {};
     const userAgent = navigator.userAgent || '';
@@ -25,11 +34,7 @@ window.SignMakerMobile = (() => {
     const coarsePointer = touchPoints > 0 && window.matchMedia('(pointer: coarse)').matches;
     const android = /\bAndroid\b/i.test(userAgent);
     const androidTablet = android && !(mobileHint ?? /\bMobile\b/i.test(userAgent));
-    // iPadOS can identify as a Mac. Use the screen, so a narrow split view
-    // or a change of orientation doesn't switch the tablet to phone mode.
-    const desktopIPad = /\bMacintosh\b/i.test(userAgent) && touchPoints > 1 &&
-      !(shortScreenSide > 0 && shortScreenSide < 600);
-    if (/\b(?:iPad|Tablet|Kindle)\b/i.test(userAgent) || desktopIPad ||
+    if (isIPad() || /\b(?:Tablet|Kindle)\b/i.test(userAgent) ||
         androidTablet || (coarsePointer && shortScreenSide >= 600)) return false;
 
     if (new URLSearchParams(window.location.search).get('mobile') === '1') return true;
@@ -411,6 +416,19 @@ window.SignMakerMobile = (() => {
   const init = () => {
     if (initialized) return;
     initialized = true;
+    if (isIPad()) {
+      const sign = document.getElementById('downloadPNG');
+      sign?.setAttribute('aria-label', 'Download WebP');
+      const signLabel = sign?.querySelector('.downloadActionLabel');
+      if (signLabel) signLabel.textContent = 'WebP';
+      const shield = document.getElementById('customShieldMakerExportPNGButton');
+      if (shield) {
+        shield.setAttribute('aria-label', 'Export shield WebP');
+        shield.title = 'Export shield WebP';
+        shield.lastElementChild.textContent = 'Export WebP';
+      }
+      document.getElementById('downloadResolution')?.setAttribute('aria-label', 'WebP export resolution scale');
+    }
     const update = () => {
       const enabled = wantsMobileWorkspace();
       if (!workspace) {
@@ -441,6 +459,6 @@ window.SignMakerMobile = (() => {
     readyObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-app-ready'] });
   };
   return { init, connect, get active() { return active; }, get showingWholePost() { return active && wholePost; },
-    schedule, prepareEditor, mountPanelPicker, withFullLayout, previewMetrics, wantsMobileWorkspace };
+    schedule, prepareEditor, mountPanelPicker, withFullLayout, previewMetrics, wantsMobileWorkspace, isIPad };
 })();
 window.SignMakerMobile.connect();

@@ -1285,13 +1285,12 @@ const formHandler = (function () {
         : Math.max(-3, Math.min(3, resolvedFallback));
     };
 
-    const formatExitTabDecimalValue = (value) => {
+    const formatExitTabDecimalValue = (value, digits = 1) => {
       const parsed = typeof value === "string" ? parseFloat(value) : Number(value);
-      return Number.isFinite(parsed) ? parsed.toFixed(1) : "0.0";
+      return (Number.isFinite(parsed) ? parsed : 0).toFixed(digits);
     };
 
     const EXIT_TAB_DECIMAL_VALUE_IDS = new Set([
-      "borderValue",
       "minValue",
       "nestedSpacingValue",
       "exitTabHorizontalPaddingValue",
@@ -1299,7 +1298,9 @@ const formHandler = (function () {
     ]);
 
     const formatExitTabSliderDisplayValue = (valueId, value) =>
-      valueId === "exitTabCornerRadiusValue"
+      valueId === "borderValue"
+        ? formatExitTabDecimalValue(value, 2)
+        : valueId === "exitTabCornerRadiusValue"
         ? Number(value).toFixed(2)
         : EXIT_TAB_DECIMAL_VALUE_IDS.has(valueId)
         ? formatExitTabDecimalValue(value)
@@ -8556,7 +8557,7 @@ const formHandler = (function () {
       try {
         await exposed.downloadCustomShieldPNG(previewImg.closest(".customShieldMakerPreviewStage"), filename);
       } catch (error) {
-        window.alert("Unable to export shield PNG: " + error.message);
+        window.alert("Unable to export the shield image. " + error.message);
       } finally {
         exportingShieldPNG = false;
         syncShieldPNGButton();
@@ -15692,7 +15693,9 @@ const formHandler = (function () {
         "borderReset",
         "borderThickness",
         "borderValue",
-        () => getExitTabProfileContextSettings()?.borderThickness ?? 0.2
+        () => exitTabEditorMode === "default"
+          ? getExitTabProfileContextSettings().borderThickness
+          : Panel.getBorderThickness(exposed.getCurrentPanel() || undefined)
       );
 
       bindExitTabSliderReset(
@@ -21051,7 +21054,11 @@ const formHandler = (function () {
     const nextPanelBorderThickness = Panel.getBorderThickness({ borderThickness: form["panelBorderThickness"].value });
     if (nextPanelBorderThickness !== Panel.getBorderThickness(currentPanel)) {
       Panel.setBorderThickness(currentPanel, nextPanelBorderThickness);
-      if (form["borderThickness"]) form["borderThickness"].value = String(nextPanelBorderThickness);
+      if (form["borderThickness"]) {
+        form["borderThickness"].value = String(nextPanelBorderThickness);
+        document.getElementById("borderValue").textContent =
+          formatExitTabSliderDisplayValue("borderValue", nextPanelBorderThickness);
+      }
     }
     const outerBorderEnabled = form["panelOuterBorder"].checked;
     const firstOuterBorderEnable = outerBorderEnabled && currentPanel.outerBorderThickness == null;
@@ -21369,10 +21376,9 @@ const formHandler = (function () {
         setStoredItem(STORAGE_KEYS.exitTabSquareCorners, String(!!exitTab.squareCorners));
         setStoredItem(STORAGE_KEYS.exitTabTopOffset, String(!!exitTab.topOffset));
 
-        const borderThicknessInput = parseFloat(form["borderThickness"].value);
-        exitTab.borderThickness = Number.isFinite(borderThicknessInput)
-          ? Math.max(0, borderThicknessInput)
-          : ExitTab.prototype.defaultBorderThickness;
+        exitTab.borderThickness = Panel.getExitTabBorderThickness(currentPanel, {
+          borderThickness: form["borderThickness"].value,
+        });
 
         exitTab.minHeight = form["minHeight"].value;
         const isAssetExitTabForPadding = isExitTabAssetVariantValue(exitTab.variant);
@@ -25336,17 +25342,10 @@ const formHandler = (function () {
     }
 
     const borderThickness = document.getElementById("borderThickness");
-    const resolvedBorderThickness = (() => {
-      const parsedValue = parseFloat(exitTab.borderThickness);
-      if (Number.isFinite(parsedValue) && parsedValue >= 0) {
-        return parsedValue;
-      }
-      return ExitTab.prototype.defaultBorderThickness;
-    })();
-    exitTab.borderThickness = resolvedBorderThickness;
-    setExitTabRangeControlValue(borderThickness, resolvedBorderThickness);
-    document.getElementById("borderValue").innerHTML =
-      formatExitTabDecimalValue(resolvedBorderThickness);
+    const resolvedBorderThickness = Panel.getExitTabBorderThickness(panel, exitTab);
+    const displayedBorderThickness = setExitTabRangeControlValue(borderThickness, resolvedBorderThickness);
+    document.getElementById("borderValue").textContent =
+      formatExitTabSliderDisplayValue("borderValue", displayedBorderThickness);
 
     const minHeight = document.getElementById("minHeight");
     const resolvedMinHeight = (() => {

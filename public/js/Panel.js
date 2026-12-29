@@ -74,6 +74,11 @@ class Panel {
     return Number.isFinite(value) ? Math.round(Math.max(0, Math.min(0.4, value)) * 100) / 100 : Panel.defaultBorderThickness;
   }
 
+  static getExitTabBorderThickness(panel, tab) {
+    const value = parseFloat(tab?.borderThickness);
+    return Number.isFinite(value) && value >= 0 ? value : Panel.getBorderThickness(panel);
+  }
+
   static getOuterBorderThickness(panel = {}) {
     return panel.outerBorderThickness == null
       ? Panel.defaultBorderThickness

@@ -1282,8 +1282,8 @@
               <div class="exitTabSliderStack">
                 <div class="exitTabSliderGroup" data-exit-slider="borderThickness">
                   <label for="borderThickness">Border Thickness (rem):</label>
-                  <input type="range" id="borderThickness" min="0" max="0.2" step="0.01" value="0.2" oninput="document.getElementById('borderValue').innerHTML = Number(this.value).toFixed(1);" onchange="formHandler.readForm();">
-                  <label for="borderThickness" id="borderValue" class="exitTabSliderValue">0.2</label>
+                  <input type="range" id="borderThickness" min="0" max="0.4" step="0.01" value="0.18" oninput="document.getElementById('borderValue').textContent = Number(this.value).toFixed(2);" onchange="formHandler.readForm();">
+                  <label for="borderThickness" id="borderValue" class="exitTabSliderValue">0.18</label>
                   <button type="button" class="resetBtn clear exitTabSliderReset" id="borderReset" aria-label="Reset border thickness">
                     <span class="material-symbols-outlined">refresh</span>
                   </button>

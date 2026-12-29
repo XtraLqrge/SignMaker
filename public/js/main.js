@@ -2374,25 +2374,17 @@ const ungroupSelectedBlockElement = () => {
             panelData.borderRadius
           );
 
+          const restoreExitTab = (tabData) => {
+            const tab = Object.assign(new ExitTab(tabData), tabData);
+            tab.borderThickness = Panel.getExitTabBorderThickness(panelData, tabData);
+            normalizeExitTabLegacyFields(tab);
+            if (Array.isArray(tabData.nestedExitTabs)) {
+              tab.nestedExitTabs = tabData.nestedExitTabs.map(restoreExitTab);
+            }
+            return tab;
+          };
           const normalizedExitTabs = Array.isArray(panelData.exitTabs)
-            ? panelData.exitTabs.map((exitTabData) => {
-              const exitTab = new ExitTab(exitTabData);
-              Object.assign(exitTab, exitTabData);
-              normalizeExitTabLegacyFields(exitTab);
-
-              if (Array.isArray(exitTabData.nestedExitTabs)) {
-                exitTab.nestedExitTabs = exitTabData.nestedExitTabs.map(
-                  (nestedData) => {
-                    const nested = new ExitTab(nestedData);
-                    Object.assign(nested, nestedData);
-                    normalizeExitTabLegacyFields(nested);
-                    return nested;
-                  }
-                );
-              }
-
-              return exitTab;
-            })
+            ? panelData.exitTabs.map(restoreExitTab)
             : panel.exitTabs;
 
           Object.assign(panel, panelData);
@@ -2400,7 +2392,7 @@ const ungroupSelectedBlockElement = () => {
           panel.borderThickness = Panel.getBorderThickness(panelData);
           delete panel.hideBorder;
           Object.assign(panel, VmsPanel.settings(panelData));
-          panel.exitTabs = QuebecExitMarker.migrate(sign, normalizedExitTabs);
+          panel.exitTabs = QuebecExitMarker.migrate(sign, normalizedExitTabs, panel.borderThickness);
           panel.sign = sign;
           newPost.panels.push(panel);
         }
@@ -6900,6 +6892,7 @@ const ungroupSelectedBlockElement = () => {
         }
 
         copyExitTabFormatting(parentExitTab, createdNested);
+        createdNested.borderThickness = Panel.getBorderThickness(panel);
         createdNested.number = "";
         createdNested.bilingualTopText = "EXIT";
         createdNested.nestedExitTabs = [];
@@ -10596,55 +10589,68 @@ const ungroupSelectedBlockElement = () => {
     };
   };
 
-  const renderMobilePNG = async (svg, width, height, trimRows) => {
+  const shouldUseVectorPNG = () => {
+    const { userAgent = "", maxTouchPoints = 0 } = window.navigator || {};
+    return window.SignMakerMobile?.active === true ||
+      /\b(?:iPhone|iPad|iPod)\b/i.test(userAgent) ||
+      (maxTouchPoints > 1 && /\bMacintosh\b/i.test(userAgent));
+  };
+
+  const rasterizeVectorArtwork = async (svg, width, height, trimRows) => {
     const imageURL = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
     try {
       const image = new Image();
       image.src = imageURL;
       await image.decode();
 
-      // Paint only the sign artwork. Capturing HTML can pick up a matte
-      // behind the artwork on mobile browsers.
+      // Paint the sign artwork onto an alpha-enabled canvas, without the
+      // HTML capture path that can introduce a matte on iOS.
       const pixelRatio = getExportPixelRatio();
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.ceil(width * pixelRatio));
       canvas.height = Math.max(1, Math.ceil(height * pixelRatio));
       const context = canvas.getContext("2d", { alpha: true });
-      if (!context) throw new Error("Unable to create a canvas for PNG export.");
+      if (!context) throw new Error("Unable to create a canvas for image export.");
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-      const output = trimRows ? trimTransparentExportRows(canvas) : canvas;
-      return await new Promise((resolve, reject) => {
-        output.toBlob(blob => {
-          if (blob) resolve(blob);
-          else reject(new Error("Unable to encode the sign as PNG."));
-        }, "image/png");
-      });
+      return trimRows ? trimTransparentExportRows(canvas) : canvas;
     } finally {
       URL.revokeObjectURL(imageURL);
     }
   };
 
-  let vectorExportPromise;
-  const loadVectorExport = () => {
-    if (!vectorExportPromise) {
-      vectorExportPromise = new Promise((resolve, reject) => {
+  const encodePNG = canvas => new Promise((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (blob) resolve(blob);
+      else reject(new Error("Unable to encode the sign as PNG."));
+    }, "image/png");
+  });
+
+  const lazyExportScript = (source, exportName, label) => {
+    let loaded;
+    return () => {
+      if (loaded) return loaded;
+      loaded = new Promise((resolve, reject) => {
         const script = document.createElement("script");
         const finish = error => {
           clearTimeout(timer);
           script.remove();
           if (error) reject(error);
-          else resolve(window.SignMakerVectorExport);
+          else resolve(window[exportName]);
         };
-        const timer = setTimeout(() => finish(new Error("Loading SVG export timed out. Please retry.")), 20000);
-        script.src = new URL("js/VectorExport.js", document.baseURI).href;
-        script.onload = () => finish(window.SignMakerVectorExport ? null : new Error("SVG export did not initialize."));
-        script.onerror = () => finish(new Error("Unable to load SVG export. Please retry."));
+        const timer = setTimeout(() => finish(new Error(`Loading ${label} timed out. Please retry.`)), 20000);
+        script.src = new URL(source, document.baseURI).href;
+        script.onload = () => finish(window[exportName] ? null : new Error(`${label} did not initialize.`));
+        script.onerror = () => finish(new Error(`Unable to load ${label}. Please retry.`));
         document.head.appendChild(script);
-      }).catch(error => { vectorExportPromise = null; throw error; });
-    }
-    return vectorExportPromise;
+      }).catch(error => { loaded = null; throw error; });
+      return loaded;
+    };
   };
+  const loadVectorExport = lazyExportScript("js/VectorExport.js", "SignMakerVectorExport", "SVG export");
+  const loadWebPEncoder = lazyExportScript("js/vendor/webp/encoder.js", "SignMakerWebPEncoder", "WebP export");
+
+  const rasterDownloadFormat = () => window.SignMakerMobile?.isIPad?.() ? "WebP" : "PNG";
 
   let copyButtonRestoreTimer=null,copySignInProgress=false;
   const setCopyButtonState = (state) => {
@@ -10705,10 +10711,46 @@ const ungroupSelectedBlockElement = () => {
     restore();
   };
 
-const downloadBlob = function (blob, ending) {
+const downloadBlob = function (blob, ending, name) {
     const url = URL.createObjectURL(blob);
-    downloadFile(url, ending);
+    downloadFile(url, ending, name);
     setTimeout(() => URL.revokeObjectURL(url), 30000);
+  };
+
+  const decodeRasterBlob = async blob => {
+    const url = URL.createObjectURL(blob);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d", { alpha: true });
+      if (!context) throw new Error("Unable to create a canvas for WebP export.");
+      context.drawImage(image, 0, 0);
+      return canvas;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const downloadRasterImage = async (source, name) => {
+    const isBlob = source instanceof Blob;
+    if (rasterDownloadFormat() === "PNG") {
+      downloadBlob(isBlob ? source : await encodePNG(source), ".png", name);
+      return;
+    }
+
+    const encode = await loadWebPEncoder();
+    const canvas = isBlob ? await decodeRasterBlob(source) : source;
+    if (canvas.width > 16383 || canvas.height > 16383) {
+      throw new Error("WebP supports up to 16,383 pixels per side. Lower the export resolution and try again.");
+    }
+    const context = canvas.getContext("2d", { alpha: true });
+    const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+    const bytes = await encode(imageData);
+    downloadBlob(new Blob([bytes], { type: "image/webp" }), ".webp", name);
   };
 
 const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet) {
@@ -10745,18 +10787,18 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       } catch (clipboardError) {
         console.error("Clipboard image write failed", clipboardError);
         const blob = await getRenderedBlob();
-        downloadBlob(blob, ".png");
+        await downloadRasterImage(blob);
         alert(
-          "This browser blocked image clipboard access, so the PNG was downloaded instead."
+          `This browser blocked image clipboard access, so the ${rasterDownloadFormat()} was downloaded instead.`
         );
         return "downloaded";
       }
     }
 
     const blob = await getRenderedBlob();
-    downloadBlob(blob, ".png");
+    await downloadRasterImage(blob);
     alert(
-      "This browser does not support copying images directly, so the PNG was downloaded instead."
+      `This browser does not support copying images directly, so the ${rasterDownloadFormat()} was downloaded instead.`
     );
     return "downloaded";
   };
@@ -11602,6 +11644,49 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
     return clone;
   };
 
+  const appendLegacyPostExportSupports = (wrapper, sourcePanels, clone, bounds, layoutScale) => {
+    const centered = clone.classList.contains("polePositionCenter");
+    const cantileverOrOverhead = clone.matches(".polePositionLeft, .polePositionRight, .polePositionOverhead");
+    if (!centered && !cantileverOrOverhead) return;
+
+    const panelStyle = window.getComputedStyle(sourcePanels);
+    if (!panelStyle.backgroundImage || panelStyle.backgroundImage === "none") return;
+
+    const panelRect = sourcePanels.getBoundingClientRect();
+    const localPixels = length => length / layoutScale + "px";
+    const supportLayer = document.createElement("div");
+    Object.assign(supportLayer.style, {
+      position: "absolute",
+      left: localPixels(panelRect.left - bounds.left),
+      top: localPixels(panelRect.top - bounds.top),
+      width: localPixels(panelRect.width),
+      height: localPixels(panelRect.height),
+      overflow: "hidden",
+      pointerEvents: "none",
+    });
+
+    const property = name => panelStyle.getPropertyValue(name).trim();
+    const thickness = property("--postThickness") || "1rem";
+    const gradient = property(centered ? "--postGradient" : "--post-arm-gradient");
+    const positions = centered ? [{
+      width: thickness, height: property("--post-upright-height"),
+      left: "calc(50% - " + thickness + " / 2)", bottom: "0",
+    }] : ["--post-arm-upper", "--post-arm-lower"].map(name => ({
+      width: "100%", height: thickness, left: "0",
+      top: "calc(" + property(name) + " - " + thickness + " / 2)",
+    }));
+    for (const position of positions) {
+      const support = document.createElement("div");
+      Object.assign(support.style, { position: "absolute", backgroundImage: gradient }, position);
+      supportLayer.append(support);
+    }
+
+    // Paint each beam as a bounded shape. This keeps multi-layer CSS
+    // background sizing out of both the SVG and HTML export renderers.
+    clone.querySelector("#panelContainer").style.background = "none";
+    wrapper.append(supportLayer);
+  };
+
   const createFullPostStaticExportClone = (element, vector) => {
     if (!element || element.id !== "postContainer" || !element.isConnected) {
       return null;
@@ -11698,6 +11783,9 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
     clone.style.pointerEvents = "none";
     clone.style.overflow = "visible";
 
+    if (panelContainerHasPaintedBackground) {
+      appendLegacyPostExportSupports(wrapper, panelContainerElmt, clone, bounds, layoutScale);
+    }
     wrapper.appendChild(clone);
     host.appendChild(wrapper);
     document.body.appendChild(host);
@@ -12069,7 +12157,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         throw new Error("No export target found");
       }
 
-      const useVectorArtwork = isSVG || window.SignMakerMobile?.active;
+      const useVectorArtwork = isSVG || shouldUseVectorPNG();
       const vectorExport = useVectorArtwork ? await loadVectorExport() : null;
       return await withTemporaryExportStyles(file, async ({ width, height }, exportElement, signDocumentJSON) => {
         const trimRows = !selectedPanelIndexSet;
@@ -12086,9 +12174,9 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
             if (isPreview) return svg;
             downloadBlob(new Blob([svg], { type: "image/svg+xml" }), ".svg");
           } else {
-            const png = await renderMobilePNG(svg, width, height, trimRows);
-            if (isPreview) return png;
-            downloadBlob(png, ".png");
+            const canvas = await rasterizeVectorArtwork(svg, width, height, trimRows);
+            if (isPreview) return encodePNG(canvas);
+            await downloadRasterImage(canvas);
           }
           return true;
         }
@@ -12107,7 +12195,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         const image = await renderExportImage(exportElement, exportOptions, trimRows);
         const png = await dataUrlToBlob(image.pngDataUrl, "image/png");
         if (isPreview) return png;
-        downloadBlob(png, ".png");
+        await downloadRasterImage(png);
         return true;
       }, selectedPanelIndexSet, { vector: useVectorArtwork, embedSignDocument: isSVG });
     } catch (error) {
@@ -12379,7 +12467,11 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         return;
       }
 
-      await saveSign(file, false, false);
+      try {
+        await saveSign(file, false, false);
+      } catch (error) {
+        alert("Unable to download the sign image. " + error.message);
+      }
     };
 
     const downloadSVGSign = async function () {
@@ -13274,15 +13366,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                        if (exitTab.squareCorners) {
                            exitTabElmt.className += " squareCorners";
                        }
-                       const numericBorderThickness =
-                       typeof exitTab.borderThickness === "number"
-                       ? exitTab.borderThickness
-                       : parseFloat(exitTab.borderThickness);
-                       const normalizedBorderThickness =
-                       Number.isFinite(numericBorderThickness) && numericBorderThickness >= 0
-                       ? numericBorderThickness
-                       : ExitTab.prototype.defaultBorderThickness;
-                       exitTab.borderThickness = normalizedBorderThickness;
+                       const normalizedBorderThickness = Panel.getExitTabBorderThickness(panel, exitTab);
                        const isBorderlessTab =
                          normalizedBorderThickness <= 0 || isTransparentAssetExitTab;
                        const borderThicknessRem = normalizedBorderThickness.toString() + "rem";
@@ -17937,7 +18021,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         backgroundColor: "transparent",
         fontEmbedCSS: fontsCSS,
       }, false);
-      downloadFile(pngDataUrl, ".png", name);
+      await downloadRasterImage(await dataUrlToBlob(pngDataUrl, "image/png"), name);
     } finally {
       host.remove();
     }

@@ -823,6 +823,7 @@ test('production HTML references existing, content-addressed assets',()=>{
     if(asset.source==='js/main.js')source=source.replace('js/HtmlToImage.js',manifest.assets.find(a=>a.source==='js/HtmlToImage.js').output);
     if(asset.source==='js/main.js')source=source.replace('js/ExportAssets.js',manifest.assets.find(a=>a.source==='js/ExportAssets.js').output);
     if(asset.source==='js/main.js')source=source.replace('js/VectorExport.js',manifest.assets.find(a=>a.source==='js/VectorExport.js').output);
+    if(asset.source==='js/main.js')source=source.replace('js/vendor/webp/encoder.js',manifest.assets.find(a=>a.source==='js/vendor/webp/encoder.js').output);
     if(asset.source==='js/VectorExport.js')source=source.replace('js/VectorFontIndex.js',manifest.assets.find(a=>a.source==='js/VectorFontIndex.js').output);
     if(asset.source==='js/main.js')source=source.replace('js/PresetTemplates.js',manifest.assets.find(a=>a.source==='js/PresetTemplates.js').output);
     if(asset.source==='js/Control.js')source=source.replace('IconFallbacks.js?v=773d7c4b80c1',path.basename(manifest.assets.find(a=>a.source==='js/IconFallbacks.js').output));
@@ -1358,6 +1359,84 @@ test('phone export restores its isolated preview even if creating an export fail
   assert.equal(schedules,2);
 });
 
+test('PNG export uses the alpha-preserving vector path on iPad even with the desktop editor', () => {
+  const c = context({window: {}});
+  vm.runInContext(declaration('public/js/main.js', 'shouldUseVectorPNG') + 'this.useVector=shouldUseVectorPNG;', c);
+  for (const [navigator, active, expected] of [
+    [{userAgent: 'Mozilla/5.0 (iPad)', maxTouchPoints: 5}, false, true],
+    [{userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)', maxTouchPoints: 5}, false, true],
+    [{userAgent: 'Mozilla/5.0 (iPhone)', maxTouchPoints: 5}, false, true],
+    [{userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)', maxTouchPoints: 0}, false, false],
+    [{userAgent: 'Android Mobile'}, true, true],
+    [{userAgent: 'Android Tablet'}, false, false],
+  ]) {
+    c.window.navigator = navigator;
+    c.window.SignMakerMobile = {active};
+    assert.equal(c.useVector(), expected);
+  }
+});
+
+test('legacy post exports bound each support beam independently of the panel background', () => {
+  const properties = {
+    '--postThickness': '1.25rem',
+    '--post-arm-gradient': 'linear-gradient(180deg, silver, gray)',
+    '--postGradient': 'linear-gradient(90deg, silver, gray)',
+    '--post-upright-height': 'calc(30rem - 6rem)',
+    '--post-arm-upper': '7.425rem',
+    '--post-arm-lower': '9.975rem',
+  };
+  const style = {backgroundImage: 'linear-gradient(silver, gray)',
+    getPropertyValue: name => properties[name]};
+  const element = () => ({
+    style: {}, children: [],
+    append(child) { this.children.push(child); },
+  });
+  const c = context({document: {createElement: element}, window: {getComputedStyle: () => style}});
+  vm.runInContext(declaration('public/js/main.js', 'appendLegacyPostExportSupports') + 'this.append=appendLegacyPostExportSupports;', c);
+  const panels = {
+    getBoundingClientRect: () => ({left: 80, top: 90, width: 160, height: 128}),
+    style: {},
+  };
+  const bounds = {left: 60, top: 70};
+  const makeClone = position => {
+    const clonePanels = element();
+    return {
+      panels: clonePanels,
+      classList: {contains: name => name === 'polePosition' + position},
+      matches: selector => selector.split(', ').includes('.polePosition' + position),
+      querySelector: () => clonePanels,
+    };
+  };
+
+  for (const position of ['Right', 'Left', 'Overhead']) {
+    const wrapper = element(), clone = makeClone(position);
+    c.append(wrapper, panels, clone, bounds, 0.5);
+    assert.equal(clone.panels.style.background, 'none');
+    const [layer] = wrapper.children;
+    assert.equal(layer.style.left, '40px');
+    assert.equal(layer.style.width, '320px');
+    assert.equal(layer.style.height, '256px');
+    assert.deepEqual(layer.children.map(beam => beam.style.height), ['1.25rem', '1.25rem']);
+    assert.deepEqual(layer.children.map(beam => beam.style.top), [
+      'calc(7.425rem - 1.25rem / 2)', 'calc(9.975rem - 1.25rem / 2)',
+    ]);
+    assert.ok(layer.children.every(beam => beam.style.backgroundImage === properties['--post-arm-gradient']));
+  }
+  assert.equal(panels.style.background, undefined);
+
+  const centered = element();
+  c.append(centered, panels, makeClone('Center'), bounds, 1);
+  const [upright] = centered.children[0].children;
+  assert.equal(upright.style.width, '1.25rem');
+  assert.equal(upright.style.left, 'calc(50% - 1.25rem / 2)');
+  assert.equal(upright.style.height, 'calc(30rem - 6rem)');
+  const ignored = element();
+  c.append(ignored, panels, makeClone('Rural'), bounds, 1);
+  style.backgroundImage = 'none';
+  c.append(ignored, panels, makeClone('Overhead'), bounds, 1);
+  assert.equal(ignored.children.length, 0);
+});
+
 test('phone export selects the current stacked group without discarding other document panels',()=>{
   const document={getElementById:()=>({checked:true})};
   const fileInfo={panel:-1,selectedPanelIndices:[]};
@@ -1574,8 +1653,56 @@ test('tablets stay desktop while phones keep the mobile workspace', () => {
         location: {search: input.forced ? '?mobile=1' : ''},
       },
     });
-    vm.runInContext(declaration('public/js/MobileUI.js','wantsMobileWorkspace') + 'this.wants=wantsMobileWorkspace;', c);
+    vm.runInContext(declaration('public/js/MobileUI.js','isIPad') +
+      declaration('public/js/MobileUI.js','wantsMobileWorkspace') + 'this.wants=wantsMobileWorkspace;', c);
     assert.equal(c.wants(), input.expected, JSON.stringify(input));
+  }
+});
+
+test('only iPads download lossless WebP with alpha, including when Safari requests the desktop site', async () => {
+  const main = 'public/js/main.js';
+  const downloads = [];
+  const window = { SignMakerMobile: {} };
+  const c = context({
+    atob, Blob, Uint8ClampedArray, window,
+    document: {currentScript: {src: 'file:///signmaker/public/js/vendor/webp/encoder.js'}},
+    downloadBlob: (...args) => downloads.push(args),
+    loadWebPEncoder: async () => window.SignMakerWebPEncoder,
+    encodePNG: async () => new Blob([], {type: 'image/png'}),
+  });
+  vm.runInContext(read('public/js/vendor/webp/encoder.js'), c);
+  vm.runInContext(declaration('public/js/MobileUI.js', 'isIPad') +
+    declaration(main, 'rasterDownloadFormat') +
+    declaration(main, 'downloadRasterImage') +
+    'window.SignMakerMobile.isIPad = isIPad; this.download = downloadRasterImage;', c);
+  const image = {
+    width: 2, height: 1,
+    getContext: () => ({
+      getImageData: () => ({width: 2, height: 1, data: new Uint8ClampedArray([0, 0, 0, 0, 0, 90, 62, 255])}),
+    }),
+  };
+  for (const [userAgent, maxTouchPoints, width, webp] of [
+    ['iPad', 5, 820, true],
+    ['Macintosh', 5, 820, true],
+    ['Macintosh', 0, 1440, false],
+    ['Macintosh', 5, 393, false],
+    ['iPhone', 5, 393, false],
+    ['Android Tablet', 5, 800, false],
+  ]) {
+    window.navigator = {userAgent, maxTouchPoints};
+    window.screen = {width, height: 1080};
+    await c.download(image, 'SignMaker test');
+    const [blob, extension, name] = downloads.at(-1);
+    assert.equal(name, 'SignMaker test');
+    assert.equal(extension, webp ? '.webp' : '.png');
+    assert.equal(blob.type, webp ? 'image/webp' : 'image/png');
+    if (webp) {
+      const bytes = Buffer.from(await blob.arrayBuffer());
+      assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+      assert.equal(bytes.toString('ascii', 8, 16), 'WEBPVP8L');
+      // VP8L header carries the width, height and alpha channel flag.
+      assert.equal(bytes.readUInt32LE(21), 1 | (1 << 28));
+    }
   }
 });
 
@@ -2155,6 +2282,7 @@ test('SVG metadata embeds the shared versioned document and escapes XML text', (
 
 test('panel border settings keep precise widths and initialize the outer rim only once', () => {
   const c = context({lib: {colors: {Green: '#005f4d'}}});
+  vm.runInContext(read('public/js/ExitTab.js'), c);
   vm.runInContext(read('public/js/Panel.js') + ';this.PanelClass=Panel;', c);
   const PanelClass = c.PanelClass, panel = new PanelClass({});
   assert.equal(panel.borderThickness, 0.18);
@@ -2163,6 +2291,11 @@ test('panel border settings keep precise widths and initialize the outer rim onl
   assert.equal(panel.outerBorderThickness, null);
   PanelClass.setBorderThickness(panel, 0.27);
   assert.equal(panel.borderThickness, 0.27);
+  panel.newExitTab();
+  assert.equal(panel.exitTabs[0].borderThickness, 0.27);
+  assert.equal(PanelClass.getExitTabBorderThickness(panel, {}), 0.27);
+  assert.equal(PanelClass.getExitTabBorderThickness(panel, {borderThickness: 0}), 0);
+  assert.equal(PanelClass.getExitTabBorderThickness({hideBorder: true}, {}), 0);
   PanelClass.setOuterBorderEnabled(panel, true);
   assert.equal(panel.outerBorderThickness, 0.18);
   panel.outerBorderThickness = 0.13;

@@ -83,11 +83,7 @@ class Post {
 
 
     const newPanel = new Panel(newSign, undefined);
-    const exitTab = new ExitTab();
-    if (exitTab.borderThickness === Panel.legacyBorderThickness) {
-      exitTab.borderThickness = newPanel.borderThickness;
-    }
-    newPanel.exitTabs.push(exitTab);
+    newPanel.newExitTab();
 
     this.panels.push(newPanel);
   }

@@ -33,7 +33,7 @@
     "js/MobileExitTabs.f8fda87d6dcf29ef.js",
     "js/MobileForms.a305d801a38e642f.js",
     "js/MobileShieldMaker.d31ee9360c8ed540.js",
-    "js/MobileUI.1987eb00a21a13e2.js",
+    "js/MobileUI.f8696c6a45498586.js",
     "js/MobileDropdowns.82efb2293f24f97e.js",
     "js/MergeUI.4936fb8cce48c546.js",
     "js/Settings22.48c17b23414cdb7b.js",
@@ -1051,16 +1051,16 @@
     },
     {
       "source": "js/MobileUI.js",
-      "output": "js/MobileUI.1987eb00a21a13e2.js",
+      "output": "js/MobileUI.f8696c6a45498586.js",
       "original": {
-        "bytes": 21303,
-        "gzipBytes": 5933,
-        "brotliBytes": 5148
+        "bytes": 21792,
+        "gzipBytes": 6088,
+        "brotliBytes": 5270
       },
       "optimized": {
-        "bytes": 13060,
-        "gzipBytes": 4697,
-        "brotliBytes": 4140
+        "bytes": 13473,
+        "gzipBytes": 4851,
+        "brotliBytes": 4258
       }
     },
     {

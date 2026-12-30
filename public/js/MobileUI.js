@@ -15,17 +15,27 @@ window.SignMakerMobile = (() => {
   const getApp = () => typeof app !== 'undefined' ? app : null;
   const currentIndex = () => getApp()?.exposeToFormHandler.vars.currentlySelectedPanelIndex ?? 0;
 
+  const hasIPadIdentity = () => {
+    const { userAgent = '', platform = '' } = window.navigator || {};
+    return /\biPad\b/i.test(userAgent) || /^iPad$/i.test(platform);
+  };
+
+  const hasDesktopAppleTouch = () => {
+    const { userAgent = '', platform = '', maxTouchPoints = 0 } = window.navigator || {};
+    return maxTouchPoints > 1 && (/\bMacintosh\b/i.test(userAgent) || /^Mac/i.test(platform));
+  };
+
   const isIPad = () => {
-    const { userAgent = '', maxTouchPoints = 0 } = window.navigator || {};
     const { width, height } = window.screen || {};
-    // Desktop-class iPad Safari identifies as a Mac. The physical screen
-    // distinguishes it from a phone requesting the desktop site.
-    return /\biPad\b/i.test(userAgent) ||
-      (/\bMacintosh\b/i.test(userAgent) && maxTouchPoints > 1 && Math.min(width, height) >= 600);
+    // Desktop-mode iPhones can also look like Macs. Use screen size here to
+    // distinguish which devices get the iPad-specific WebP download format.
+    return hasIPadIdentity() || (hasDesktopAppleTouch() && Math.min(width, height) >= 600);
   };
 
   const wantsMobileWorkspace = () => {
-    if (isIPad()) return true;
+    // Keep the touch editor when iPadOS reports a desktop browser, even if
+    // split view changes the reported screen size or a trackpad is connected.
+    if (hasIPadIdentity() || hasDesktopAppleTouch()) return true;
 
     const navigator = window.navigator || {};
     const userAgent = navigator.userAgent || '';

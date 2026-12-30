@@ -322,7 +322,10 @@ window.SignMakerVectorExport = (() => {
         return;
       }
       const {container, svg: art} = embeddedArtwork(artwork.root, uid());
-      const w = intrinsicWidth || artwork.width || rect.width, h = intrinsicHeight || artwork.height || rect.height;
+      // WebKit can report the rendered <img> size as the natural size of an
+      // SVG. Use the source dimensions so its paths stay in their own space.
+      const w = artwork.width || intrinsicWidth || rect.width;
+      const h = artwork.height || intrinsicHeight || rect.height;
       const viewport = create("svg", {...rect, viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: alignment, overflow: "hidden"}, parent);
       art.setAttribute("x", "0");
       art.setAttribute("y", "0");
@@ -516,6 +519,44 @@ window.SignMakerVectorExport = (() => {
       });
     };
 
+    const joinedGuideFaces = new Set();
+    const paintJoinedGuideBand = (parent, container) => {
+      if (!container.matches(".signContainer.hasBottomGuideArrows")) return;
+      const face = container.querySelector(":scope > .sign");
+      const band = container.querySelector(":scope > .guideArrows, :scope > .aplArrows");
+      if (!face || !band || transforms.has(face) || transforms.has(band)) return;
+      const upper = getComputedStyle(face), lower = getComputedStyle(band);
+      if (lower.display === "none" || upper.visibility !== "visible" || lower.visibility !== "visible" ||
+          upper.opacity !== "1" || lower.opacity !== "1" ||
+          upper.clipPath !== "none" || lower.clipPath !== "none" ||
+          upper.backgroundClip !== "border-box" || lower.backgroundClip !== "border-box" ||
+          upper.backgroundImage !== "none" || lower.backgroundImage !== "none" ||
+          upper.backgroundColor !== lower.backgroundColor || !painted(upper.backgroundColor) ||
+          number(upper.borderBottomWidth) || number(lower.borderTopWidth)) return;
+      if (["Left", "Right"].some(side => upper["border" + side + "Width"] !== lower["border" + side + "Width"] ||
+          upper["border" + side + "Color"] !== lower["border" + side + "Color"])) return;
+
+      const top = relative(face.getBoundingClientRect()), bottom = relative(band.getBoundingClientRect());
+      if (!top.height || !bottom.height || !top.width ||
+          Math.abs(top.x - bottom.x) > 0.02 || Math.abs(top.width - bottom.width) > 0.02 ||
+          bottom.y > top.y + top.height + 0.02 || bottom.y + bottom.height < top.y + top.height) return;
+      const topRadii = radiiFor(top, upper), bottomRadii = radiiFor(bottom, lower);
+      if ([...topRadii.slice(2), ...bottomRadii.slice(0, 2)].some(([x, y]) => x || y)) return;
+
+      // Rasterizers can blend two separately drawn edges at a fractional
+      // join. Paint one face and rim before drawing each section's content.
+      const joined = box(top.x, top.y, top.width, bottom.y + bottom.height - top.y);
+      const radii = [...topRadii.slice(0, 2), ...bottomRadii.slice(2)];
+      const border = [upper.borderTopWidth, upper.borderRightWidth, lower.borderBottomWidth, upper.borderLeftWidth].map(number);
+      paintBox(parent, joined, radii, upper.backgroundColor);
+      paintBorder(parent, joined, {
+        borderTopColor: upper.borderTopColor, borderRightColor: upper.borderRightColor,
+        borderBottomColor: lower.borderBottomColor, borderLeftColor: upper.borderLeftColor,
+      }, border, radii);
+      joinedGuideFaces.add(face);
+      joinedGuideFaces.add(band);
+    };
+
     const paintLed = (parent, samples, rect, preserveTransparency) => {
       // Cached panel samples are decoded images, while LED blocks keep the
       // sample canvas itself. Read the native LED cells in either case.
@@ -574,6 +615,18 @@ window.SignMakerVectorExport = (() => {
       if (mode === "capitalize") return text.replace(/(^|\s)(\p{L})/gu, (_, space, letter) => space + letter.toUpperCase());
       return text;
     };
+    const measureGlyphRect = (node, start, end) => {
+      range.setStart(node, start);
+      range.setEnd(node, end);
+      const rect = range.getBoundingClientRect();
+      // WebKit can expose the banner's first letter through its inline span
+      // while returning an empty rectangle for the span's text node.
+      if (!rect.width && start === 0 && end === node.length &&
+          node.parentElement.matches(".exportBannerFirstLetter, .bE-bannerFirstLetter")) {
+        return relative(node.parentElement.getBoundingClientRect());
+      }
+      return relative(rect);
+    };
     const paintText = (parent, node, style) => {
       const value = node.nodeValue;
       if (!value.trim() || !painted(style.color) || style.visibility !== "visible") return;
@@ -599,9 +652,7 @@ window.SignMakerVectorExport = (() => {
         for (const char of transformed) {
           const next = offset + char.length;
           if (font[1][char]) {
-            range.setStart(node, offset);
-            range.setEnd(node, next);
-            const rect = relative(range.getBoundingClientRect());
+            const rect = measureGlyphRect(node, offset, next);
             const scale = size / font[0];
             if (rect.width) create("path", {d: font[1][char],
               transform: `translate(${round(rect.x)} ${round(baselineAt(rect.y))}) scale(${round(scale * 100000) / 100000} ${-round(scale * 100000) / 100000})`}, label);
@@ -614,10 +665,9 @@ window.SignMakerVectorExport = (() => {
       const lines = new Map();
       let offset = 0;
       for (const char of value) {
-        range.setStart(node, offset);
-        offset += char.length;
-        range.setEnd(node, offset);
-        const rect = relative(range.getBoundingClientRect());
+        const next = offset + char.length;
+        const rect = measureGlyphRect(node, offset, next);
+        offset = next;
         if (!rect.width || !rect.height || /[\r\n]/.test(char)) continue;
         const line = lines.get(rect.y);
         if (!line) lines.set(rect.y, {x: rect.x, text: char});
@@ -664,14 +714,15 @@ window.SignMakerVectorExport = (() => {
       if (isVisible && rect.width && rect.height) {
         if (node.classList.contains("modernExitArrowShape") && await paintExitArrow(parent, rect, style)) return;
         paintShadows(parent, rect, radii, style.boxShadow, false);
-        await paintBackground(parent, rect, style, border, radii);
+        if (!joinedGuideFaces.has(node)) await paintBackground(parent, rect, style, border, radii);
         paintShadows(parent, rect, radii, style.boxShadow, true);
-        paintBorder(parent, rect, style, border, radii);
+        if (!joinedGuideFaces.has(node)) paintBorder(parent, rect, style, border, radii);
       }
       const hiddenOverflow = ["hidden", "clip", "scroll", "auto"].some(value => style.overflowX === value || style.overflowY === value);
       if (hiddenOverflow && rect.width && rect.height) {
         parent = clip(parent, create("path", {d: outline(inset(rect, border), insetRadii(radii, border))}));
       }
+      if (isVisible) paintJoinedGuideBand(parent, node);
       if (node instanceof HTMLImageElement || node instanceof HTMLObjectElement) {
         if (!isVisible || !rect.width || !rect.height) return;
         const source = node.currentSrc || node.src || node.data;

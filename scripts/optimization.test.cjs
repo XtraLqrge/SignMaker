@@ -1376,6 +1376,88 @@ test('PNG export uses the alpha-preserving vector path on iPad even with the des
   }
 });
 
+test('vector artwork uses SVG source dimensions when WebKit reports the displayed image size', () => {
+  const attributes = new Map([['width', '1080'], ['height', '1080']]);
+  const art = {setAttribute: (name, value) => attributes.set(name, String(value)), hasAttribute: name => attributes.has(name)};
+  const viewports = [];
+  const c = context({
+    uid: () => 'shield',
+    embeddedArtwork: () => ({container: {}, svg: art}),
+    create: (tag, attrs) => {
+      viewports.push({tag, attrs});
+      return {append() {}};
+    },
+  });
+  const source = 'public/js/VectorExport.js';
+  vm.runInContext(declaration(source, 'placement') +
+    declaration(source, 'paintAsset') + 'this.paint = paintAsset;', c);
+  c.paint({}, {width: 1080, height: 1080}, {x: 20, y: 30, width: 54, height: 54}, 'contain', 54, 54);
+  assert.equal(viewports[0].tag, 'svg');
+  assert.equal(viewports[0].attrs.viewBox, '0 0 1080 1080');
+  assert.equal(viewports[0].attrs.width, 54);
+  assert.equal(attributes.get('viewBox'), '0 0 1080 1080');
+});
+
+test('vector text can recover the first letter from its inline span when WebKit gives an empty range', () => {
+  const empty = {x: 0, y: 0, width: 0, height: 0};
+  const firstLetter = {x: 20, y: 30, width: 28, height: 38};
+  let bounds = empty;
+  const c = context({
+    range: {setStart() {}, setEnd() {}, getBoundingClientRect: () => bounds},
+    relative: rect => rect,
+  });
+  vm.runInContext(declaration('public/js/VectorExport.js', 'measureGlyphRect') +
+    'this.measure = measureGlyphRect;', c);
+  const node = {length: 1, parentElement: {
+    matches: selector => selector.includes('.exportBannerFirstLetter'),
+    getBoundingClientRect: () => firstLetter,
+  }};
+  assert.equal(c.measure(node, 0, 1), firstLetter);
+  assert.equal(c.measure({...node, length: 3}, 0, 1), empty);
+  assert.equal(c.measure({length: 1, parentElement: {matches: () => false}}, 0, 1), empty);
+  bounds = {x: 21, y: 31, width: 27, height: 37};
+  assert.equal(c.measure(node, 0, 1), bounds);
+});
+
+test('matching guide-arrow faces export one fill and border across a fractional seam', () => {
+  const makeFace = (y, height, top, bottom, radii) => ({
+    getBoundingClientRect: () => ({x: 0, y, width: 250, height}),
+    style: {
+      display: 'block', visibility: 'visible', opacity: '1', clipPath: 'none',
+      backgroundClip: 'border-box', backgroundImage: 'none', backgroundColor: '#005f4d',
+      borderTopWidth: top, borderBottomWidth: bottom, borderLeftWidth: '3.6px', borderRightWidth: '3.6px',
+      borderTopColor: '#fff', borderBottomColor: '#fff', borderLeftColor: '#fff', borderRightColor: '#fff',
+      radii,
+    },
+  });
+  const face = makeFace(0, 153.828125, '3.6px', '0px', [[12,12], [12,12], [0,0], [0,0]]);
+  const band = makeFace(147.828125, 54, '0px', '3.6px', [[0,0], [0,0], [12,12], [12,12]]);
+  const container = {
+    matches: selector => selector === '.signContainer.hasBottomGuideArrows',
+    querySelector: selector => selector === ':scope > .sign' ? face : band,
+  };
+  const surfaces = new Set(), fills = [], borders = [];
+  const c = context({
+    joinedGuideFaces: surfaces, transforms: new Map(), getComputedStyle: node => node.style,
+    number: value => parseFloat(value) || 0, painted: () => true, relative: rect => rect,
+    box: (x,y,width,height) => ({x,y,width,height}), radiiFor: (_, style) => style.radii,
+    paintBox: (_, rect) => fills.push(rect), paintBorder: (_, rect, style, widths) => borders.push([rect, ...widths]),
+  });
+  vm.runInContext(declaration('public/js/VectorExport.js', 'paintJoinedGuideBand') +
+    'this.paint = paintJoinedGuideBand;', c);
+  c.paint({}, container);
+  assert.equal(fills.length, 1);
+  assert.equal(fills[0].height, 201.828125);
+  assert.deepEqual(borders[0], [fills[0], 3.6, 3.6, 3.6, 3.6]);
+  assert.deepEqual([...surfaces], [face, band]);
+  band.style.backgroundColor = '#fccf34';
+  c.paint({}, container);
+  band.style.backgroundColor = face.style.backgroundColor;
+  band.style.borderTopWidth = '3.6px';
+  c.paint({}, container);
+  assert.equal(fills.length, 1, 'A color change or an intentional divider keeps its own paint');
+});
+
 test('legacy post exports bound each support beam independently of the panel background', () => {
   const properties = {
     '--postThickness': '1.25rem',
@@ -1649,6 +1731,7 @@ test('iPads and phones use the mobile workspace while other tablets stay desktop
         visualViewport: {width: input.visual},
         navigator: {
           maxTouchPoints: input.touch || 0,
+          platform: input.platform,
           userAgent: input.ua || 'Desktop',
           userAgentData: {mobile: input.mobileHint},
         },
@@ -1656,7 +1739,8 @@ test('iPads and phones use the mobile workspace while other tablets stay desktop
         location: {search: input.forced ? '?mobile=1' : ''},
       },
     });
-    vm.runInContext(declaration('public/js/MobileUI.js','isIPad') +
+    vm.runInContext(declaration('public/js/MobileUI.js','hasIPadIdentity') +
+      declaration('public/js/MobileUI.js','hasDesktopAppleTouch') +
       declaration('public/js/MobileUI.js','wantsMobileWorkspace') + 'this.wants=wantsMobileWorkspace;', c);
     assert.equal(c.wants(), input.expected, JSON.stringify(input));
   }
@@ -1674,7 +1758,9 @@ test('only iPads download lossless WebP with alpha, including when Safari reques
     encodePNG: async () => new Blob([], {type: 'image/png'}),
   });
   vm.runInContext(read('public/js/vendor/webp/encoder.js'), c);
-  vm.runInContext(declaration('public/js/MobileUI.js', 'isIPad') +
+  vm.runInContext(declaration('public/js/MobileUI.js', 'hasIPadIdentity') +
+    declaration('public/js/MobileUI.js', 'hasDesktopAppleTouch') +
+    declaration('public/js/MobileUI.js', 'isIPad') +
     declaration(main, 'rasterDownloadFormat') +
     declaration(main, 'downloadRasterImage') +
     'window.SignMakerMobile.isIPad = isIPad; this.download = downloadRasterImage;', c);
@@ -1684,15 +1770,17 @@ test('only iPads download lossless WebP with alpha, including when Safari reques
       getImageData: () => ({width: 2, height: 1, data: new Uint8ClampedArray([0, 0, 0, 0, 0, 90, 62, 255])}),
     }),
   };
-  for (const [userAgent, maxTouchPoints, width, webp] of [
+  for (const [userAgent, maxTouchPoints, width, webp, platform] of [
     ['iPad', 5, 820, true],
     ['Macintosh', 5, 820, true],
+    ['Desktop', 5, 820, true, 'MacIntel'],
+    ['Desktop', 0, 820, true, 'iPad'],
     ['Macintosh', 0, 1440, false],
     ['Macintosh', 5, 393, false],
     ['iPhone', 5, 393, false],
     ['Android Tablet', 5, 800, false],
   ]) {
-    window.navigator = {userAgent, maxTouchPoints};
+    window.navigator = {userAgent, maxTouchPoints, platform};
     window.screen = {width, height: 1080};
     await c.download(image, 'SignMaker test');
     const [blob, extension, name] = downloads.at(-1);

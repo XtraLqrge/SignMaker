@@ -7237,6 +7237,7 @@ createBlockWithNeighborBackground(row, sourceRowIndex) {
 
       const flexRow = document.createElement("div");
       flexRow.className = "blockElementRow";
+      if (fullBleedDividerRow) flexRow.classList.add("fullBleedDividerRow");
       if (warningDiamond) flexRow.dataset.signRow = String(i);
       flexRow.dataset.edgePlacement = edgePlacements[i];
       flexRow.style.order = String(rowOrder(i));

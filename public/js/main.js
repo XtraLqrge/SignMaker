@@ -2956,12 +2956,13 @@ const ungroupSelectedBlockElement = () => {
 
     const fullBleedRows = Array.from(
       signElmt.querySelectorAll(
-        ".blockElementRow[data-full-bleed-background-color], .blockElementRow[data-full-bleed-border-color], .blockElementRow.fullBleed[data-row-full-border]"
+        ".blockElementRow[data-full-bleed-background-color], .blockElementRow[data-full-bleed-border-color], .blockElementRow.fullBleed[data-row-full-border], .blockElementRow.fullBleedDividerRow"
       )
     ).filter(
       (row, index, rows) =>
         rows.indexOf(row) === index &&
-        (row.dataset.fullBleedBackgroundColor || row.dataset.fullBleedBorderColor || row.dataset.rowFullBorder)
+          (row.dataset.fullBleedBackgroundColor || row.dataset.fullBleedBorderColor || row.dataset.rowFullBorder ||
+            row.classList.contains("fullBleedDividerRow"))
     );
 
     if (!fullBleedRows.length) {
@@ -3397,6 +3398,7 @@ const ungroupSelectedBlockElement = () => {
 
     const contentLayers = [];
     const fullBleedDividerLayers = [];
+    const dividerJoins = [];
     const rowBorderLayers = [];
     const fillInfos = [];
     const resolvedBackdropRows = [];
@@ -3459,12 +3461,16 @@ const ungroupSelectedBlockElement = () => {
         const style = window.getComputedStyle(divider);
         const bounds = divider.getBoundingClientRect();
         if (style.visibility === "hidden" || style.display === "none" || !bounds.height) continue;
-        fullBleedDividerLayers.push(makeRectLayer(style.backgroundColor, {
+        const line = {
           left: rect.left,
           width: rect.width,
           top: snapCssValue(toSignCssY(bounds.top - signRect.top)),
           height: snapCssValue(toSignCssY(bounds.height)),
-        }));
+        };
+        fullBleedDividerLayers.push(makeRectLayer(style.backgroundColor, line));
+        if (rowEl.classList.contains("fullBleedDividerRow") && !rowEl.closest(".bE-groupedBlockElement")) {
+          dividerJoins.push({ row: rect, line });
+        }
         divider.classList.add("fullBleedDividerPainted");
       }
       const fullRowBorder =
@@ -3564,8 +3570,26 @@ const ungroupSelectedBlockElement = () => {
       }
     });
 
+    // Continue adjacent row colors under a dedicated divider so its paint
+    // covers the color boundary, including fractional edges and row padding.
+    for (const { row, line } of dividerJoins) {
+      const seam = line.top + line.height / 2;
+      for (const { rect, color } of fillInfos) {
+        const bottom = rect.top + rect.height;
+        const left = Math.max(rect.left, line.left);
+        const right = Math.min(rect.left + rect.width, line.left + line.width);
+        if (right <= left) continue;
+        if (Math.abs(bottom - row.top) < 0.05 && bottom < seam) {
+          const top = Math.max(rect.top, bottom - 1);
+          contentLayers.push(makeRectLayer(color, { left, top, width: right - left, height: seam - top }));
+        } else if (Math.abs(rect.top - row.top - row.height) < 0.05 && rect.top > seam) {
+          const bottom = Math.min(rect.top + 1, rect.top + rect.height);
+          contentLayers.push(makeRectLayer(color, { left, top: seam, width: right - left, height: bottom - seam }));
+        }
+      }
+    }
     PanelBorders.recordFills(signElmt, fillInfos);
-    if (!contentLayers.length && !rowInfos.length) {
+    if (!contentLayers.length && !rowInfos.length && !fullBleedDividerLayers.length) {
       clearDynamicPanelBackground();
       return;
     }

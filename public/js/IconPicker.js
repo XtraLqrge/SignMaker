@@ -192,7 +192,7 @@ class IconPickerController {
       empty.textContent = this.search.value.trim()
         ? "No matching icons on this page."
         : this.preferences.page === "uploaded"
-          ? "No uploaded icons yet. Use Upload Icon to add an SVG or PNG."
+          ? "No uploaded icons yet. Use Upload Icon to add an SVG, PNG, or WebP."
           : "No built-in icons available.";
       this.grid.appendChild(empty);
     }
@@ -428,7 +428,10 @@ class IconPickerController {
   readUpload(event) {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!["image/svg+xml", "image/png"].includes(file.type) && !/\.(svg|png)$/i.test(file.name)) {
+    const types = { svg: "image/svg+xml", png: "image/png", webp: "image/webp" };
+    const extension = file.name.match(/\.(svg|png|webp)$/i)?.[1].toLowerCase();
+    const type = Object.values(types).includes(file.type) ? file.type : types[extension];
+    if (!type) {
       this.fileInput.value = "";
       return;
     }
@@ -440,7 +443,7 @@ class IconPickerController {
       this.search.value = "";
       this.setPage("uploaded");
     });
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(type === file.type ? file : file.slice(0, file.size, type));
   }
 
   scheduleLabelFit() {

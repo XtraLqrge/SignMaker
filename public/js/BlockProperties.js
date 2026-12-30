@@ -49,7 +49,7 @@ window.SignMakerBlockProperties = (() => {
       paint.style.color = light(properties.backgroundColor) ? 'black' : 'white';
     }
     if (hasBackground || properties.borderColor !== 'Match BG') {
-      paint.style.border = 'var(--panelBorderWidth, 0.2rem) solid ' +
+      paint.style.border = 'var(--panelBorderWidth, 0.18rem) solid ' +
         color(properties.borderColor === 'Match BG' ? light(properties.backgroundColor) ? 'Black' : 'White' : properties.borderColor);
     }
     paint.append(node); frame.append(paint);

@@ -360,22 +360,18 @@
 }
 
 
-/* County-style shield backs use one shared square backing size. The extra
-   outer margin reserves layout space for the visible backing. */
-.bannerShieldContainer.C.shieldBacks .shield,
-.bannerShieldContainer.NVCC.shieldBacks .shield,
-.bannerShieldContainer.customShieldMakerCountyBackSource.shieldBacks .shield {
-  background: var(--yellow);
-  box-shadow:
-    0 0 0 calc(0.20rem * var(--shieldScale, 1)) var(--yellow);
+/* Reserve room for the backing and paint it as one rectangle. */
+.bannerShieldContainer > .shield.hasCountyShieldBacking {
+  isolation: isolate;
   margin: calc(0.27rem * var(--shieldScale, 1));
 }
 
-.bannerShieldContainer.C:not(.shieldBacks) .shield,
-.bannerShieldContainer.NVCC:not(.shieldBacks) .shield,
-.bannerShieldContainer.customShieldMakerCountyBackSource:not(.shieldBacks) .shield {
-  background: transparent;
-  box-shadow: none;
+.countyShieldBacking {
+  position: absolute;
+  inset: calc(-0.20rem * var(--shieldScale, 1));
+  z-index: -1;
+  background-color: var(--yellow);
+  pointer-events: none;
 }
 
 /* ALABAMA */
@@ -1650,7 +1646,7 @@
 
 /* QUEBEC */
 .bannerShieldContainer.QC .routeNumber {
-    font-size: 1.75rem;
+    font-size: calc(1.75rem * var(--shieldScale, 1));
     top: 0.3em;
     color: var(--white);
 }
@@ -1664,7 +1660,7 @@
     font-family: "Series D";
 }
 .bannerShieldContainer.QC2 .routeNumber {
-    font-size: 1.75rem;
+    font-size: calc(1.75rem * var(--shieldScale, 1));
     color: var(--white);
     top: 0.35em;
     font-family: "Series C";

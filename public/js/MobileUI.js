@@ -1,7 +1,6 @@
-/* The phone workspace reuses the editors and leaves the sign document intact. */
+/* The mobile workspace reuses the editors and leaves the sign document intact. */
 window.SignMakerMobile = (() => {
-  const query = '(max-width: 900px), (pointer: coarse) and (max-width: 1280px)';
-  const media = window.matchMedia(query);
+  const media = window.matchMedia('(max-width: 900px), (pointer: coarse) and (max-width: 1280px)');
   const titles = {
     panelSelector: 'Panels', panelStyleConfig: 'Panel style', exitTabConfig: 'Exit tabs',
     subPanelConfig: 'Subpanels', guideArrowConfig: 'Guide arrows', postStyleConfig: 'Post style',
@@ -16,18 +15,47 @@ window.SignMakerMobile = (() => {
   const getApp = () => typeof app !== 'undefined' ? app : null;
   const currentIndex = () => getApp()?.exposeToFormHandler.vars.currentlySelectedPanelIndex ?? 0;
 
+  const hasIPadIdentity = () => {
+    const { userAgent = '', platform = '' } = window.navigator || {};
+    return /\biPad\b/i.test(userAgent) || /^iPad$/i.test(platform);
+  };
+
+  const hasDesktopAppleTouch = () => {
+    const { userAgent = '', platform = '', maxTouchPoints = 0 } = window.navigator || {};
+    return maxTouchPoints > 1 && (/\bMacintosh\b/i.test(userAgent) || /^Mac/i.test(platform));
+  };
+
+  const isIPad = () => {
+    const { width, height } = window.screen || {};
+    // Desktop-mode iPhones can also look like Macs. Use screen size here to
+    // distinguish which devices get the iPad-specific WebP download format.
+    return hasIPadIdentity() || (hasDesktopAppleTouch() && Math.min(width, height) >= 600);
+  };
+
   const wantsMobileWorkspace = () => {
-    if (new URLSearchParams(window.location.search).get('mobile') === '1') return true;
+    if (isIPad()) return true;
+
     const navigator = window.navigator || {};
-    const touchScreen = navigator.maxTouchPoints > 0 && window.screen?.width > 0 && window.screen.width <= 1280;
-    const mobileDevice = navigator.userAgentData?.mobile === true || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
-      (touchScreen && window.matchMedia('(pointer: coarse)').matches);
+    const userAgent = navigator.userAgent || '';
+    const mobileHint = navigator.userAgentData?.mobile;
+    const touchPoints = navigator.maxTouchPoints || 0;
+    const { width: screenWidth, height: screenHeight } = window.screen || {};
+    const shortScreenSide = Math.min(screenWidth, screenHeight);
+    const coarsePointer = touchPoints > 0 && window.matchMedia('(pointer: coarse)').matches;
+    const android = /\bAndroid\b/i.test(userAgent);
+    const androidTablet = android && !(mobileHint ?? /\bMobile\b/i.test(userAgent));
+    if (/\b(?:Tablet|Kindle)\b/i.test(userAgent) ||
+        androidTablet || (coarsePointer && shortScreenSide >= 600)) return false;
+
+    if (new URLSearchParams(window.location.search).get('mobile') === '1') return true;
+    const touchScreen = touchPoints > 0 && screenWidth > 0 && screenWidth <= 1280;
+    const mobileDevice = mobileHint === true || android || /\b(?:iPhone|iPod)\b/i.test(userAgent) ||
+      (touchScreen && coarsePointer);
     if (!mobileDevice) return false;
     const visual = window.visualViewport;
     const widths = [window.innerWidth, document.documentElement.clientWidth, visual?.scale > 1 ? undefined : visual?.width]
       .filter(value => Number.isFinite(value) && value > 0);
-    return media.matches || (widths.length > 0 && Math.min(...widths) <= 900) || (touchScreen && window.screen.width <= 900);
-
+    return media.matches || (widths.length > 0 && Math.min(...widths) <= 900) || (touchScreen && screenWidth <= 900);
   };
 
   const previewMetrics = (width, height, availableWidth, availableHeight) => {
@@ -398,6 +426,19 @@ window.SignMakerMobile = (() => {
   const init = () => {
     if (initialized) return;
     initialized = true;
+    if (isIPad()) {
+      const sign = document.getElementById('downloadPNG');
+      sign?.setAttribute('aria-label', 'Download WebP');
+      const signLabel = sign?.querySelector('.downloadActionLabel');
+      if (signLabel) signLabel.textContent = 'WebP';
+      const shield = document.getElementById('customShieldMakerExportPNGButton');
+      if (shield) {
+        shield.setAttribute('aria-label', 'Export shield WebP');
+        shield.title = 'Export shield WebP';
+        shield.lastElementChild.textContent = 'Export WebP';
+      }
+      document.getElementById('downloadResolution')?.setAttribute('aria-label', 'WebP export resolution scale');
+    }
     const update = () => {
       const enabled = wantsMobileWorkspace();
       if (!workspace) {
@@ -428,6 +469,6 @@ window.SignMakerMobile = (() => {
     readyObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-app-ready'] });
   };
   return { init, connect, get active() { return active; }, get showingWholePost() { return active && wholePost; },
-    schedule, prepareEditor, mountPanelPicker, withFullLayout, previewMetrics, wantsMobileWorkspace };
+    schedule, prepareEditor, mountPanelPicker, withFullLayout, previewMetrics, wantsMobileWorkspace, isIPad };
 })();
 window.SignMakerMobile.connect();

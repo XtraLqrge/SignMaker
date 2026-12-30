@@ -140,6 +140,15 @@ for (const source of sources) {
     h.document.activeElement = input; input.value = '2.1'; h.fire(input, 'input');
     assert.equal(h.calls.at(-1).values.minHeight, '2.1'); h.fire(input, 'blur'); assert.equal(h.historyEnds(), 1);
   });
+  test(`${name}: exit tab borders can step above 0.20 rem and the readout uses hundredths`, () => {
+    const h = ui(source), input = h.byId('borderThickness');
+    input.value = '0.29';
+    h.api.sync();
+    h.fire(h.up(input.id), 'click');
+    assert.equal(Number(input.value), 0.30);
+    assert.equal(h.byId('borderValue').textContent, '0.30');
+    assert.equal(input.max, '0.4');
+  });
   test(`${name}: changing to an icon or logo uses live bounds, labels, and decimal steps`, () => {
     const h = ui(source), input = h.byId('fontSize');
     input.min = '1'; input.max = '6'; input.step = '0.1'; input.value = '3';

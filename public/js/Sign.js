@@ -69,12 +69,13 @@ const QuebecExitMarker = {
     return null;
   },
 
-  migrate(sign, tabs) {
+  migrate(sign, tabs, borderThickness) {
     const legacySymbol = ["Quebec-Style Exit Marker", "Quebec-Left"].includes(sign.otherSymbol);
     if (!this.find(tabs) && (sign.quebecExitMarkerEnabled === true || (legacySymbol && String(sign.oSNum ?? "").trim()))) {
       const position = String(sign.quebecExitMarkerPosition || "Center").replace(/^Bottom\s+/i, "").trim();
       const marker = new ExitTab({
         variant: "Quebec Exit Marker",
+        borderThickness,
         number: this.number(sign.quebecExitMarkerNumber ?? (legacySymbol ? sign.oSNum : "1")),
         position,
         quebecMarkerSizeRem: this.size(sign.quebecExitMarkerSizeRem),

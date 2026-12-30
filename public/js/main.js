@@ -19,6 +19,7 @@ const app = (function () {
 
   let currentlySelectedAPLArrowIndex = 0;
   let downloadPreviewRequestId = 0;
+  let downloadPreviewImageURL = null;
   const DEFAULT_POST_POSITION = "Right";
   const FIRST_RUN_POST_TYPE = "FDOTCantileverRight";
   const DEFAULT_PANEL_SPACING = 1;
@@ -2373,25 +2374,17 @@ const ungroupSelectedBlockElement = () => {
             panelData.borderRadius
           );
 
+          const restoreExitTab = (tabData) => {
+            const tab = Object.assign(new ExitTab(tabData), tabData);
+            tab.borderThickness = Panel.getExitTabBorderThickness(panelData, tabData);
+            normalizeExitTabLegacyFields(tab);
+            if (Array.isArray(tabData.nestedExitTabs)) {
+              tab.nestedExitTabs = tabData.nestedExitTabs.map(restoreExitTab);
+            }
+            return tab;
+          };
           const normalizedExitTabs = Array.isArray(panelData.exitTabs)
-            ? panelData.exitTabs.map((exitTabData) => {
-              const exitTab = new ExitTab(exitTabData);
-              Object.assign(exitTab, exitTabData);
-              normalizeExitTabLegacyFields(exitTab);
-
-              if (Array.isArray(exitTabData.nestedExitTabs)) {
-                exitTab.nestedExitTabs = exitTabData.nestedExitTabs.map(
-                  (nestedData) => {
-                    const nested = new ExitTab(nestedData);
-                    Object.assign(nested, nestedData);
-                    normalizeExitTabLegacyFields(nested);
-                    return nested;
-                  }
-                );
-              }
-
-              return exitTab;
-            })
+            ? panelData.exitTabs.map(restoreExitTab)
             : panel.exitTabs;
 
           Object.assign(panel, panelData);
@@ -2399,7 +2392,7 @@ const ungroupSelectedBlockElement = () => {
           panel.borderThickness = Panel.getBorderThickness(panelData);
           delete panel.hideBorder;
           Object.assign(panel, VmsPanel.settings(panelData));
-          panel.exitTabs = QuebecExitMarker.migrate(sign, normalizedExitTabs);
+          panel.exitTabs = QuebecExitMarker.migrate(sign, normalizedExitTabs, panel.borderThickness);
           panel.sign = sign;
           newPost.panels.push(panel);
         }
@@ -2963,12 +2956,13 @@ const ungroupSelectedBlockElement = () => {
 
     const fullBleedRows = Array.from(
       signElmt.querySelectorAll(
-        ".blockElementRow[data-full-bleed-background-color], .blockElementRow[data-full-bleed-border-color], .blockElementRow.fullBleed[data-row-full-border]"
+        ".blockElementRow[data-full-bleed-background-color], .blockElementRow[data-full-bleed-border-color], .blockElementRow.fullBleed[data-row-full-border], .blockElementRow.fullBleedDividerRow"
       )
     ).filter(
       (row, index, rows) =>
         rows.indexOf(row) === index &&
-        (row.dataset.fullBleedBackgroundColor || row.dataset.fullBleedBorderColor || row.dataset.rowFullBorder)
+          (row.dataset.fullBleedBackgroundColor || row.dataset.fullBleedBorderColor || row.dataset.rowFullBorder ||
+            row.classList.contains("fullBleedDividerRow"))
     );
 
     if (!fullBleedRows.length) {
@@ -3404,6 +3398,7 @@ const ungroupSelectedBlockElement = () => {
 
     const contentLayers = [];
     const fullBleedDividerLayers = [];
+    const dividerJoins = [];
     const rowBorderLayers = [];
     const fillInfos = [];
     const resolvedBackdropRows = [];
@@ -3466,15 +3461,18 @@ const ungroupSelectedBlockElement = () => {
         const style = window.getComputedStyle(divider);
         const bounds = divider.getBoundingClientRect();
         if (style.visibility === "hidden" || style.display === "none" || !bounds.height) continue;
-        const paintedLineRect = {
+        const line = {
           left: rect.left,
           width: rect.width,
           top: snapCssValue(toSignCssY(bounds.top - signRect.top)),
           height: snapCssValue(toSignCssY(bounds.height)),
         };
-        fullBleedDividerLayers.push(makeRectLayer(style.backgroundColor, paintedLineRect));
+        fullBleedDividerLayers.push(makeRectLayer(style.backgroundColor, line));
         // Round Adjacent Corners draws from the painted line, not the hidden element.
-        divider._paintedLineRect = paintedLineRect;
+        divider._paintedLineRect = line;
+        if (rowEl.classList.contains("fullBleedDividerRow") && !rowEl.closest(".bE-groupedBlockElement")) {
+          dividerJoins.push({ row: rect, line });
+        }
         divider.classList.add("fullBleedDividerPainted");
       }
       const fullRowBorder =
@@ -3574,8 +3572,26 @@ const ungroupSelectedBlockElement = () => {
       }
     });
 
+    // Continue adjacent row colors under a dedicated divider so its paint
+    // covers the color boundary, including fractional edges and row padding.
+    for (const { row, line } of dividerJoins) {
+      const seam = line.top + line.height / 2;
+      for (const { rect, color } of fillInfos) {
+        const bottom = rect.top + rect.height;
+        const left = Math.max(rect.left, line.left);
+        const right = Math.min(rect.left + rect.width, line.left + line.width);
+        if (right <= left) continue;
+        if (Math.abs(bottom - row.top) < 0.05 && bottom < seam) {
+          const top = Math.max(rect.top, bottom - 1);
+          contentLayers.push(makeRectLayer(color, { left, top, width: right - left, height: seam - top }));
+        } else if (Math.abs(rect.top - row.top - row.height) < 0.05 && rect.top > seam) {
+          const bottom = Math.min(rect.top + 1, rect.top + rect.height);
+          contentLayers.push(makeRectLayer(color, { left, top: seam, width: right - left, height: bottom - seam }));
+        }
+      }
+    }
     PanelBorders.recordFills(signElmt, fillInfos);
-    if (!contentLayers.length && !rowInfos.length) {
+    if (!contentLayers.length && !rowInfos.length && !fullBleedDividerLayers.length) {
       clearDynamicPanelBackground();
       return;
     }
@@ -3589,8 +3605,8 @@ const ungroupSelectedBlockElement = () => {
         return;
       }
 
-      // The expanded face already supplies all material outside these corners.
-      if (signElmt.closest(".panel")?.classList.contains("hasPanelOuterBorder")) return;
+      // Only sharp material without a separate rim needs paint outside the face.
+      if (!signElmt.closest(".panel.sharp:not(.hasPanelOuterBorder)")) return;
 
       const signContainerRect = signContainerElmt.getBoundingClientRect();
       const containerScaleX = signContainerRect.width
@@ -4782,12 +4798,32 @@ const ungroupSelectedBlockElement = () => {
   // Initialize the application, and populates dropdowns and the default post.
 
 
-    const migrateSavedSignTypographyOnce = () =>
+    const migrateSavedSignTypographyOnce = (readSnapshot = readSavedAppStateSnapshot) =>
       window.SignMakerMigrations?.runOnce({
-        readSnapshot: readSavedAppStateSnapshot, readPersistent: getPersistentValue,
+        readSnapshot, readPersistent: getPersistentValue,
         writePersistent: setPersistentValue, migratePreferences: formHandler.migrateSavedTypographyPreferences,
         getTemplates: initTemplateDB, snapshotKey: APP_STORAGE_KEY,
       }) ?? null;
+
+    const migrateSavedSignLayoutOnce = async (snapshot, existingPreferences) => {
+      const chooseBorder = () => new Promise(resolve => {
+        const dialog = document.getElementById("panelBorderUpgrade");
+        dialog.addEventListener("cancel", event => event.preventDefault());
+        dialog.addEventListener("close", () => resolve(dialog.returnValue), { once: true });
+        dialog.showModal();
+      });
+
+      const upgrade = await window.SignMakerMigrations?.runSignLayoutOnce({
+        readSnapshot: () => snapshot, readPersistent: getPersistentValue,
+        writePersistent: setPersistentValue, getTemplates: initTemplateDB,
+        snapshotKey: APP_STORAGE_KEY, existingPreferences, chooseBorder,
+      });
+      if (upgrade?.choice === "legacy") {
+        Panel.defaultBorderThickness = Panel.legacyBorderThickness;
+        Panel.setBorderThickness(post.panels[0], Panel.defaultBorderThickness);
+      }
+      return upgrade?.snapshot;
+    };
 
     let initializationStarted = false;
     const init = async function () {
@@ -4803,8 +4839,8 @@ const ungroupSelectedBlockElement = () => {
       bindDownloadResolutionControl();
 
       // A fresh sign needs no editor registries. Paint it before loading them.
-      let savedSnapshot = getRestoreOnRefreshMode() === "never"
-        ? null : await readSavedAppStateSnapshot();
+      const storedSnapshot = await readSavedAppStateSnapshot();
+      let savedSnapshot = getRestoreOnRefreshMode() === "never" ? null : storedSnapshot;
       let restored = false;
       const paintSign = async ({ withPostSupports = false } = {}) => {
         await Promise.all([
@@ -4833,7 +4869,11 @@ const ungroupSelectedBlockElement = () => {
       }
       await window.SignMakerBoot?.loadEditor();
       initializeVmsRendering();
-      savedSnapshot = await migrateSavedSignTypographyOnce() ?? savedSnapshot;
+      const typographySnapshot = await migrateSavedSignTypographyOnce(() => storedSnapshot) ?? storedSnapshot;
+      let existingPreferences = hasStoredPostPreferences;
+      try { existingPreferences ||= window.localStorage.getItem("closedWelcome") !== null; } catch {}
+      const layoutSnapshot = await migrateSavedSignLayoutOnce(typographySnapshot, existingPreferences);
+      if (getRestoreOnRefreshMode() !== "never") savedSnapshot = layoutSnapshot ?? typographySnapshot;
       window.customShields = new CustomShields();
       await formHandler.init(exposeToFormHandler, {
         beforeUI: async () => {
@@ -6879,6 +6919,7 @@ const ungroupSelectedBlockElement = () => {
         }
 
         copyExitTabFormatting(parentExitTab, createdNested);
+        createdNested.borderThickness = Panel.getBorderThickness(panel);
         createdNested.number = "";
         createdNested.bilingualTopText = "EXIT";
         createdNested.nestedExitTabs = [];
@@ -7360,6 +7401,7 @@ const ungroupSelectedBlockElement = () => {
   };
   
     const getNewControlElemOptions = (type) =>
+      type === "DividerElement" ? { dividerHeight: Panel.getBorderThickness(getCurrentPanel()) } :
       type === "ElectronicSignElement" && getCurrentPanel()?.isVms === true ? { glow: false } : {};
 
     const addControlRow = (blockElems, index, type) =>
@@ -10489,7 +10531,13 @@ const ungroupSelectedBlockElement = () => {
     const link = document.createElement("a");
     link.href = url;
     link.download = `${baseName} - ${timestamp}${ending}`;
-    link.click();
+    link.hidden = true;
+    document.body.appendChild(link);
+    try {
+      link.click();
+    } finally {
+      link.remove();
+    }
   };
 
   const dataUrlToBlob = async (dataURL, fallbackMimeType = "application/octet-stream") => {
@@ -10577,26 +10625,68 @@ const ungroupSelectedBlockElement = () => {
     };
   };
 
-  let vectorExportPromise;
-  const loadVectorExport = () => {
-    if (!vectorExportPromise) {
-      vectorExportPromise = new Promise((resolve, reject) => {
+  const shouldUseVectorPNG = () => {
+    const { userAgent = "", maxTouchPoints = 0 } = window.navigator || {};
+    return window.SignMakerMobile?.active === true ||
+      /\b(?:iPhone|iPad|iPod)\b/i.test(userAgent) ||
+      (maxTouchPoints > 1 && /\bMacintosh\b/i.test(userAgent));
+  };
+
+  const rasterizeVectorArtwork = async (svg, width, height, trimRows) => {
+    const imageURL = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    try {
+      const image = new Image();
+      image.src = imageURL;
+      await image.decode();
+
+      // Paint the sign artwork onto an alpha-enabled canvas, without the
+      // HTML capture path that can introduce a matte on iOS.
+      const pixelRatio = getExportPixelRatio();
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.ceil(width * pixelRatio));
+      canvas.height = Math.max(1, Math.ceil(height * pixelRatio));
+      const context = canvas.getContext("2d", { alpha: true });
+      if (!context) throw new Error("Unable to create a canvas for image export.");
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+      return trimRows ? trimTransparentExportRows(canvas) : canvas;
+    } finally {
+      URL.revokeObjectURL(imageURL);
+    }
+  };
+
+  const encodePNG = canvas => new Promise((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (blob) resolve(blob);
+      else reject(new Error("Unable to encode the sign as PNG."));
+    }, "image/png");
+  });
+
+  const lazyExportScript = (source, exportName, label) => {
+    let loaded;
+    return () => {
+      if (loaded) return loaded;
+      loaded = new Promise((resolve, reject) => {
         const script = document.createElement("script");
         const finish = error => {
           clearTimeout(timer);
           script.remove();
           if (error) reject(error);
-          else resolve(window.SignMakerVectorExport);
+          else resolve(window[exportName]);
         };
-        const timer = setTimeout(() => finish(new Error("Loading SVG export timed out. Please retry.")), 20000);
-        script.src = new URL("js/VectorExport.js", document.baseURI).href;
-        script.onload = () => finish(window.SignMakerVectorExport ? null : new Error("SVG export did not initialize."));
-        script.onerror = () => finish(new Error("Unable to load SVG export. Please retry."));
+        const timer = setTimeout(() => finish(new Error(`Loading ${label} timed out. Please retry.`)), 20000);
+        script.src = new URL(source, document.baseURI).href;
+        script.onload = () => finish(window[exportName] ? null : new Error(`${label} did not initialize.`));
+        script.onerror = () => finish(new Error(`Unable to load ${label}. Please retry.`));
         document.head.appendChild(script);
-      }).catch(error => { vectorExportPromise = null; throw error; });
-    }
-    return vectorExportPromise;
+      }).catch(error => { loaded = null; throw error; });
+      return loaded;
+    };
   };
+  const loadVectorExport = lazyExportScript("js/VectorExport.js", "SignMakerVectorExport", "SVG export");
+  const loadWebPEncoder = lazyExportScript("js/vendor/webp/encoder.js", "SignMakerWebPEncoder", "WebP export");
+
+  const rasterDownloadFormat = () => window.SignMakerMobile?.isIPad?.() ? "WebP" : "PNG";
 
   let copyButtonRestoreTimer=null,copySignInProgress=false;
   const setCopyButtonState = (state) => {
@@ -10657,10 +10747,46 @@ const ungroupSelectedBlockElement = () => {
     restore();
   };
 
-const downloadBlob = function (blob, ending) {
+const downloadBlob = function (blob, ending, name) {
     const url = URL.createObjectURL(blob);
-    downloadFile(url, ending);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadFile(url, ending, name);
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  };
+
+  const decodeRasterBlob = async blob => {
+    const url = URL.createObjectURL(blob);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d", { alpha: true });
+      if (!context) throw new Error("Unable to create a canvas for WebP export.");
+      context.drawImage(image, 0, 0);
+      return canvas;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const downloadRasterImage = async (source, name) => {
+    const isBlob = source instanceof Blob;
+    if (rasterDownloadFormat() === "PNG") {
+      downloadBlob(isBlob ? source : await encodePNG(source), ".png", name);
+      return;
+    }
+
+    const encode = await loadWebPEncoder();
+    const canvas = isBlob ? await decodeRasterBlob(source) : source;
+    if (canvas.width > 16383 || canvas.height > 16383) {
+      throw new Error("WebP supports up to 16,383 pixels per side. Lower the export resolution and try again.");
+    }
+    const context = canvas.getContext("2d", { alpha: true });
+    const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+    const bytes = await encode(imageData);
+    downloadBlob(new Blob([bytes], { type: "image/webp" }), ".webp", name);
   };
 
 const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet) {
@@ -10668,7 +10794,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       throw new Error("No export target found");
     }
 
-    const blobPromise = Promise.resolve(saveSign(file, true, false, selectedPanelIndexSet)).then(data => dataUrlToBlob(data, "image/png"));
+    const blobPromise = saveSign(file, true, false, selectedPanelIndexSet);
     let renderedBlob = null;
     const getRenderedBlob = async () => {
       if (!renderedBlob) {
@@ -10697,18 +10823,18 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       } catch (clipboardError) {
         console.error("Clipboard image write failed", clipboardError);
         const blob = await getRenderedBlob();
-        downloadBlob(blob, ".png");
+        await downloadRasterImage(blob);
         alert(
-          "This browser blocked image clipboard access, so the PNG was downloaded instead."
+          `This browser blocked image clipboard access, so the ${rasterDownloadFormat()} was downloaded instead.`
         );
         return "downloaded";
       }
     }
 
     const blob = await getRenderedBlob();
-    downloadBlob(blob, ".png");
+    await downloadRasterImage(blob);
     alert(
-      "This browser does not support copying images directly, so the PNG was downloaded instead."
+      `This browser does not support copying images directly, so the ${rasterDownloadFormat()} was downloaded instead.`
     );
     return "downloaded";
   };
@@ -11554,6 +11680,49 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
     return clone;
   };
 
+  const appendLegacyPostExportSupports = (wrapper, sourcePanels, clone, bounds, layoutScale) => {
+    const centered = clone.classList.contains("polePositionCenter");
+    const cantileverOrOverhead = clone.matches(".polePositionLeft, .polePositionRight, .polePositionOverhead");
+    if (!centered && !cantileverOrOverhead) return;
+
+    const panelStyle = window.getComputedStyle(sourcePanels);
+    if (!panelStyle.backgroundImage || panelStyle.backgroundImage === "none") return;
+
+    const panelRect = sourcePanels.getBoundingClientRect();
+    const localPixels = length => length / layoutScale + "px";
+    const supportLayer = document.createElement("div");
+    Object.assign(supportLayer.style, {
+      position: "absolute",
+      left: localPixels(panelRect.left - bounds.left),
+      top: localPixels(panelRect.top - bounds.top),
+      width: localPixels(panelRect.width),
+      height: localPixels(panelRect.height),
+      overflow: "hidden",
+      pointerEvents: "none",
+    });
+
+    const property = name => panelStyle.getPropertyValue(name).trim();
+    const thickness = property("--postThickness") || "1rem";
+    const gradient = property(centered ? "--postGradient" : "--post-arm-gradient");
+    const positions = centered ? [{
+      width: thickness, height: property("--post-upright-height"),
+      left: "calc(50% - " + thickness + " / 2)", bottom: "0",
+    }] : ["--post-arm-upper", "--post-arm-lower"].map(name => ({
+      width: "100%", height: thickness, left: "0",
+      top: "calc(" + property(name) + " - " + thickness + " / 2)",
+    }));
+    for (const position of positions) {
+      const support = document.createElement("div");
+      Object.assign(support.style, { position: "absolute", backgroundImage: gradient }, position);
+      supportLayer.append(support);
+    }
+
+    // Paint each beam as a bounded shape. This keeps multi-layer CSS
+    // background sizing out of both the SVG and HTML export renderers.
+    clone.querySelector("#panelContainer").style.background = "none";
+    wrapper.append(supportLayer);
+  };
+
   const createFullPostStaticExportClone = (element, vector) => {
     if (!element || element.id !== "postContainer" || !element.isConnected) {
       return null;
@@ -11650,6 +11819,9 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
     clone.style.pointerEvents = "none";
     clone.style.overflow = "visible";
 
+    if (panelContainerHasPaintedBackground) {
+      appendLegacyPostExportSupports(wrapper, panelContainerElmt, clone, bounds, layoutScale);
+    }
     wrapper.appendChild(clone);
     host.appendChild(wrapper);
     document.body.appendChild(host);
@@ -11907,7 +12079,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
     };
   };
 
-  const withTemporaryExportStyles = async (element, callback, selectedPanelIndexSet = getSelectedExportPanelIndexSet(), { vector = false } = {}) => {
+  const withTemporaryExportStyles = async (element, callback, selectedPanelIndexSet = getSelectedExportPanelIndexSet(), { vector = false, embedSignDocument = false } = {}) => {
     const exportFontCSS = await prepareExportFonts(element);
     await waitForPendingRenderedArrows(element);
     const prepareElementDisplays = () => {
@@ -11927,7 +12099,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       : createStaticExportClone(element, selectedPanelIndexSet, vector);
     // Snapshot at the same time as the artwork clone, before asynchronous asset
     // preparation. Later edits must not change the document inside this export.
-    const signDocumentJSON = vector ? serializeSignJSON(selectedPanelIndexSet) : null;
+    const signDocumentJSON = embedSignDocument ? serializeSignJSON(selectedPanelIndexSet) : null;
     const exportElement = staticClone ? staticClone.node : element;
     exportElement._exportFontCSS = exportFontCSS;
     const oldInline = staticClone
@@ -12021,19 +12193,27 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         throw new Error("No export target found");
       }
 
-      const vectorExport = isSVG ? await loadVectorExport() : null;
+      const useVectorArtwork = isSVG || shouldUseVectorPNG();
+      const vectorExport = useVectorArtwork ? await loadVectorExport() : null;
       return await withTemporaryExportStyles(file, async ({ width, height }, exportElement, signDocumentJSON) => {
+        const trimRows = !selectedPanelIndexSet;
         if (vectorExport) {
           const svg = await vectorExport.render(exportElement, {
             width, height,
-            metadata: SignMakerSignDocument.svgMetadata(signDocumentJSON),
+            metadata: isSVG ? SignMakerSignDocument.svgMetadata(signDocumentJSON) : null,
             fontsCSS: exportElement._exportFontCSS,
             readResource: readExportResource,
             readDataURL: exportResourceDataURL,
             ledSamples: image => image._signMakerLedSamples,
           });
-          if (isPreview) return svg;
-          downloadBlob(new Blob([svg], {type: "image/svg+xml"}), ".svg");
+          if (isSVG) {
+            if (isPreview) return svg;
+            downloadBlob(new Blob([svg], { type: "image/svg+xml" }), ".svg");
+          } else {
+            const canvas = await rasterizeVectorArtwork(svg, width, height, trimRows);
+            if (isPreview) return encodePNG(canvas);
+            await downloadRasterImage(canvas);
+          }
           return true;
         }
         const exportOptions = {
@@ -12048,11 +12228,12 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           },
         };
 
-        const image = await renderExportImage(exportElement, exportOptions, !selectedPanelIndexSet);
-        if (isPreview) return image.pngDataUrl;
-        downloadFile(image.pngDataUrl, ".png");
+        const image = await renderExportImage(exportElement, exportOptions, trimRows);
+        const png = await dataUrlToBlob(image.pngDataUrl, "image/png");
+        if (isPreview) return png;
+        await downloadRasterImage(png);
         return true;
-      }, selectedPanelIndexSet, { vector: isSVG });
+      }, selectedPanelIndexSet, { vector: useVectorArtwork, embedSignDocument: isSVG });
     } catch (error) {
       console.error("Error Saving!", error);
       throw error;
@@ -12322,7 +12503,11 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         return;
       }
 
-      await saveSign(file, false, false);
+      try {
+        await saveSign(file, false, false);
+      } catch (error) {
+        alert("Unable to download the sign image. " + error.message);
+      }
     };
 
     const downloadSVGSign = async function () {
@@ -12353,9 +12538,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       setDownloadButtonsDisabled(true);
 
       try {
-        const pngBlob = Promise.resolve().then(async () =>
-          dataUrlToBlob(await saveSign(file, true, false), "image/png")
-        );
+        const pngBlob = saveSign(file, true, false);
         await copyBlobToClipboard(pngBlob, "image/png", "copiedSign.png");
         flashDownloadActionButton("copyPNG", "Copied");
       } catch (error) {
@@ -12405,9 +12588,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           return false;
         }
 
-        const pngBlob = Promise.resolve().then(async () =>
-          dataUrlToBlob(await saveSign(file, true, false), "image/png")
-        );
+        const pngBlob = saveSign(file, true, false);
         await copyBlobToClipboard(
           pngBlob,
           "image/png",
@@ -12478,6 +12659,10 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
       while (downloadPreview.firstChild) {
         downloadPreview.removeChild(downloadPreview.lastChild);
       }
+      if (downloadPreviewImageURL) {
+        URL.revokeObjectURL(downloadPreviewImageURL);
+        downloadPreviewImageURL = null;
+      }
 
       if (!hasSelection) {
         const emptyBox = document.createElement("div");
@@ -12499,7 +12684,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           throw new Error("No export target found");
         }
 
-        const dataUrl = await saveSign(file, true, false);
+        const png = await saveSign(file, true, false);
 
         if (requestId !== downloadPreviewRequestId) {
           return;
@@ -12517,7 +12702,8 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         previewImg.addEventListener("load", () => {
           fitDownloadPreviewImage(previewImg, downloadPreview);
         });
-        previewImg.src = dataUrl;
+        downloadPreviewImageURL = URL.createObjectURL(png);
+        previewImg.src = downloadPreviewImageURL;
 
         downloadPreview.appendChild(previewImg);
         fitDownloadPreviewImage(previewImg, downloadPreview);
@@ -13216,15 +13402,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                        if (exitTab.squareCorners) {
                            exitTabElmt.className += " squareCorners";
                        }
-                       const numericBorderThickness =
-                       typeof exitTab.borderThickness === "number"
-                       ? exitTab.borderThickness
-                       : parseFloat(exitTab.borderThickness);
-                       const normalizedBorderThickness =
-                       Number.isFinite(numericBorderThickness) && numericBorderThickness >= 0
-                       ? numericBorderThickness
-                       : ExitTab.prototype.defaultBorderThickness;
-                       exitTab.borderThickness = normalizedBorderThickness;
+                       const normalizedBorderThickness = Panel.getExitTabBorderThickness(panel, exitTab);
                        const isBorderlessTab =
                          normalizedBorderThickness <= 0 || isTransparentAssetExitTab;
                        const borderThicknessRem = normalizedBorderThickness.toString() + "rem";
@@ -17901,7 +18079,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         backgroundColor: "transparent",
         fontEmbedCSS: fontsCSS,
       }, false);
-      downloadFile(pngDataUrl, ".png", name);
+      await downloadRasterImage(await dataUrlToBlob(pngDataUrl, "image/png"), name);
     } finally {
       host.remove();
     }
@@ -18247,8 +18425,14 @@ const serializePostWithElementTypes = (space) => {
         for (const definition of DEFAULT_TEMPLATE_DEFINITIONS) {
           const existing = existingById.get(definition.id);
           if (existing && (!definition.document || existing.presetRevision === definition.presetRevision)) continue;
-          const snapshot = definition.document ? documents[definition.document]?.post : null;
-          if (definition.document && !snapshot?.panels?.length) throw new Error(`Invalid preset: ${definition.document}`);
+          const source = definition.document ? documents[definition.document]?.post : null;
+          if (definition.document && !source?.panels?.length) throw new Error(`Invalid preset: ${definition.document}`);
+          const snapshot = source && cloneTemplateValue(source);
+          if (snapshot) {
+            window.SignMakerMigrations.migrateSignLayout(snapshot,
+              Panel.defaultBorderThickness === Panel.legacyBorderThickness ? "legacy" : "current",
+              { preset: true });
+          }
           const presetPanel = (index) => {
             if (index === undefined) return JSON.stringify(snapshot);
             if (!snapshot.panels[index]) throw new Error(`Invalid preset panel: ${definition.document}[${index}]`);

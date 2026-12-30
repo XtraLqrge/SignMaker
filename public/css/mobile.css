@@ -131,12 +131,64 @@ html[data-mobile-ui] #mobileEditor fieldset { width: 100% !important; min-width:
 html[data-mobile-ui] #mobileEditor :is(#sMAppSettings, #sMDefaults, #defaultsFields fieldset, #sMPostSettings) { width: 100% !important; min-width: 0 !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
 html[data-mobile-ui] #settings22Modal .generalSettingRow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 8px; min-height: 44px; }
 html[data-mobile-ui] #settings22Modal .sMModalContent { overflow: visible !important; }
-html[data-mobile-ui] #mobileEditor #panelSelect { position: static !important; inset: auto !important; transform: none !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; max-height: none !important; margin: 0 !important; padding: 12px; box-shadow: none; box-sizing: border-box; }
-html[data-mobile-ui] #mobileEditor #panelList { max-height: none; width: 100%; }
-html[data-mobile-ui] #mobileEditor .panelListRow { width: 100%; min-width: 0; flex-wrap: nowrap; }
-html[data-mobile-ui] #mobileEditor .panelListButton { min-height: 52px; min-width: 0; flex: 1 1 0; }
-html[data-mobile-ui] #mobileEditor #panelSelect .panelSubpanelGapField { width: 3rem; }
-html[data-mobile-ui] #mobileEditor #panelSelect .panelSubpanelGap { min-height: 44px; }
+html[data-mobile-ui] #mobileEditor #panelSelect {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 0;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 4px 8px 8px;
+  gap: 6px;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+html[data-mobile-ui] #mobileEditor #panelSelect .panelPopoverHeader { display: none; }
+html[data-mobile-ui] #mobileEditor #panelSelect .panelActions { gap: 6px; }
+html[data-mobile-ui] #mobileEditor #panelSelect .panelActions button { flex: 1 1 0; margin: 0; }
+html[data-mobile-ui] #mobileEditor #panelList { max-height: none; width: 100%; gap: 6px; padding: 0; }
+html[data-mobile-ui] #mobileEditor #panelList .panelListRow {
+  width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: 3px;
+  margin: 0;
+}
+html[data-mobile-ui] #mobileEditor #panelList .panelListButton {
+  min-height: 44px;
+  min-width: 0;
+  flex: 1 1 0;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 14px;
+}
+html[data-mobile-ui] #mobileEditor #panelList :is(.panelCopyButton, .panelVisibilityButton, .panelDeleteButton) {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+}
+html[data-mobile-ui] #mobileEditor #panelSelect .panelSubpanelGapField {
+  flex-direction: row;
+  align-items: center;
+  gap: 3px;
+  width: auto;
+}
+html[data-mobile-ui] #mobileEditor #panelSelect .panelSubpanelGap {
+  flex: none;
+  width: 48px;
+  height: 44px;
+  margin: 0;
+  padding: 4px 3px;
+  text-align: center;
+  appearance: textfield;
+}
+html[data-mobile-ui] #mobileEditor #panelSelect .panelSubpanelGap::-webkit-inner-spin-button {
+  appearance: none;
+}
 
 html[data-mobile-ui] #mobileEditor #sMPanelAppearance > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 12px 8px; width: 100%; }
 html[data-mobile-ui] #mobileEditor #sMPanelAppearance > div > :is(br, h4) { display: none; }
@@ -174,7 +226,17 @@ html[data-mobile-ui] #downloadContent { flex-direction: column !important; gap: 
 html[data-mobile-ui] #downloadContent h3 { position: static; transform: none; width: 100%; min-height: 44px; margin: 0; padding: 0 52px 0 0; box-sizing: border-box; text-align: left; display: flex; align-items: center; flex: 0 0 auto; }
 html[data-mobile-ui] #downloadContent .downloadCloseButton { top: 16px; right: 16px; width: 44px; height: 44px; min-width: 44px; }
 html[data-mobile-ui] #downloadContents { display: flex !important; flex-direction: column; flex: 0 0 auto; gap: 16px; width: 100% !important; min-width: 0 !important; max-width: 100% !important; height: auto; max-height: none !important; overflow: visible !important; padding: 0 !important; z-index: auto; }
-html[data-mobile-ui] #downloadPreview { width: 100%; height: clamp(180px, 30dvh, 300px); min-height: 180px; max-height: none; flex: 0 0 auto; padding: 12px; overflow: hidden; border: 1px solid rgba(128,128,128,0.3); }
+:root[data-mobile-ui] #downloadPreview {
+  width: 100%;
+  height: clamp(180px, 30dvh, 300px);
+  min-height: 180px;
+  max-height: none;
+  flex: 0 0 auto;
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(128,128,128,0.3);
+  background: conic-gradient(rgba(128,128,128,0.25) 25%, transparent 0 50%, rgba(128,128,128,0.25) 0 75%, transparent 0) 0 0 / 20px 20px var(--backgroundColor);
+}
 html[data-mobile-ui] #downloadPreview .downloadPreviewImage { width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; object-fit: contain; }
 html[data-mobile-ui] #downloadContent .downloadActionButtons { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
 html[data-mobile-ui] #downloadContent .downloadActionButtons button { min-width: 0; min-height: 76px; padding: 12px 4px; font-size: 16px; }
@@ -205,8 +267,9 @@ html[data-mobile-ui] .toolTip { display: none !important; }
 
 /* Whole-post navigation keeps the original support and panel geometry. */
 .mobileWholePostOption, .mobilePanelReorderHint { display: none; }
-html[data-mobile-ui] #mobileEditor .mobilePanelReorderHint { display: block; margin: 0 0 12px; opacity: 0.75; }
-html[data-mobile-ui] #mobileEditor .mobileWholePostOption { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0 0 12px; cursor: pointer; pointer-events: auto; }
+html[data-mobile-ui] #mobileEditor .mobilePanelReorderHint { display: block; margin: 0; opacity: 0.75; }
+html[data-mobile-ui] #mobileEditor .mobileWholePostOption { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; cursor: pointer; pointer-events: auto; }
+html[data-mobile-ui] #mobileEditor #mobileShowWholePost { margin: 0 !important; }
 html[data-mobile-ui] main.mobileCanvas #postContainer { position: absolute !important; left: calc(50% - var(--mobile-post-width, 0px) / 2) !important; right: auto !important; top: 20px !important; bottom: auto !important; margin: 0 !important; transform: scale(var(--mobile-sign-scale, 1)) translate(var(--mobile-post-x, 0px), var(--mobile-post-y, 0px)) !important; transform-origin: top left !important; transition: none !important; }
 html[data-mobile-ui] main.mobileCanvas.mobileWholePost #panelContainer { flex-shrink: 0; }
 html[data-mobile-ui] main.mobileCanvas.mobileWholePost .panel { visibility: visible; pointer-events: auto; }

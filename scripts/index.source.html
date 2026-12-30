@@ -21,6 +21,7 @@
   <title>Highway Sign Maker | SignMaker</title>
   <link rel="canonical" href="https://hwysignmaker.com/">
   <meta property="og:title" content="Highway Sign Maker | SignMaker">
+  <meta property="og:site_name" content="Highway Sign Maker">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://hwysignmaker.com/">
   <meta property="og:image" content="https://hwysignmaker.com/img/other-symbols/Banner.png">
@@ -34,6 +35,15 @@
       "@type": "WebPage",
       "url": "https://hwysignmaker.com/",
       "primaryImageOfPage": "https://hwysignmaker.com/img/other-symbols/Banner.png"
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Highway Sign Maker",
+      "alternateName": "SignMaker",
+      "url": "https://hwysignmaker.com/"
     }
   </script>
   <script data-interface-scale>
@@ -1106,8 +1116,8 @@
               <br>
               <label for="panelBorderThickness">Border Thickness (rem): </label>
               <div class="panelStyleSliderControl">
-                <input type="range" id="panelBorderThickness" min="0" max="0.4" step="0.01" value="0.2" aria-label="Border thickness">
-                <input type="number" id="panelBorderThicknessValue" min="0" max="0.4" step="0.01" value="0.2" aria-label="Border thickness in rem">
+                <input type="range" id="panelBorderThickness" min="0" max="0.4" step="0.01" value="0.18" aria-label="Border thickness">
+                <input type="number" id="panelBorderThicknessValue" min="0" max="0.4" step="0.01" value="0.18" aria-label="Border thickness in rem">
               </div>
               <br>
               <label for="panelOuterBorder">Outer Border: </label>
@@ -1115,8 +1125,8 @@
               <br>
               <label for="panelOuterBorderThickness" id="panelOuterBorderThicknessLabel" hidden>Outer Thickness (rem): </label>
               <div class="panelStyleSliderControl" id="panelOuterBorderThicknessControl" hidden>
-                <input type="range" id="panelOuterBorderThickness" min="0" max="0.4" step="0.01" value="0.2" aria-label="Outer border thickness">
-                <input type="number" id="panelOuterBorderThicknessValue" min="0" max="0.4" step="0.01" value="0.2" aria-label="Outer border thickness in rem">
+                <input type="range" id="panelOuterBorderThickness" min="0" max="0.4" step="0.01" value="0.18" aria-label="Outer border thickness">
+                <input type="number" id="panelOuterBorderThicknessValue" min="0" max="0.4" step="0.01" value="0.18" aria-label="Outer border thickness in rem">
               </div>
               <br>
               <label for="vmsPanel">VMS Panel: </label>
@@ -1299,8 +1309,8 @@
               <div class="exitTabSliderStack">
                 <div class="exitTabSliderGroup" data-exit-slider="borderThickness">
                   <label for="borderThickness">Border Thickness (rem):</label>
-                  <input type="range" id="borderThickness" min="0" max="0.2" step="0.01" value="0.2" oninput="document.getElementById('borderValue').innerHTML = Number(this.value).toFixed(1);" onchange="formHandler.readForm();">
-                  <label for="borderThickness" id="borderValue" class="exitTabSliderValue">0.2</label>
+                  <input type="range" id="borderThickness" min="0" max="0.4" step="0.01" value="0.18" oninput="document.getElementById('borderValue').textContent = Number(this.value).toFixed(2);" onchange="formHandler.readForm();">
+                  <label for="borderThickness" id="borderValue" class="exitTabSliderValue">0.18</label>
                   <button type="button" class="resetBtn clear exitTabSliderReset" id="borderReset" aria-label="Reset border thickness">
                     <span class="material-symbols-outlined">refresh</span>
                   </button>
@@ -1761,7 +1771,7 @@
                   <select id="sdBlocker_dividerColor" class="sdTextEditorSmall"></select>
                   <label for="sdBlocker_dividerHeight">Divider Height (rem):
                   </label>
-                  <input type="number" id="sdBlocker_dividerHeight" placeholder=".5" max="2" min="0" value=".5" step=".1">
+                  <input type="number" id="sdBlocker_dividerHeight" placeholder="0.18" max="2" min="0" value="0.18" step="0.01">
                   <br>
                   <label for="sdBlocker_orientation">Orientation:</label>
                   <select id="sdBlocker_orientation" class="sdTextEditorSmall"></select>
@@ -2009,7 +2019,7 @@ letter"><span class="sdShieldBigA">A</span><span>A</span></button>
 
                     <div class="sdIconControlRow sdIconSizeRow">
                       <label for="sdIcon_iconSizeSlider">Size:</label>
-                      <input type="range" id="sdIcon_iconSizeSlider" min="0.5" max="10" step="0.5" value="3">
+                      <input type="range" id="sdIcon_iconSizeSlider" min="0.5" max="10" step="0.1" value="3">
                       <input type="number" id="sdIcon_iconSize" class="sdIconSizeInput" placeholder="3" min="0.5" max="10" step="any" value="3">
                       <button type="button" id="sdIcon_sizeReset" class="sdIconResetButton" aria-label="Reset icon size">
                         <span class="material-symbols-outlined">restart_alt</span>
@@ -2947,13 +2957,21 @@ letter"><span class="sdShieldBigA">A</span><span>A</span></button>
       </div>
     </nav>
   </form>
-  <dialog id="welcomeToSignMaker" aria-labelledby="welcomeTitle" aria-describedby="welcomeDescription">
+  <dialog id="welcomeToSignMaker" class="welcomeDialog" aria-labelledby="welcomeTitle" aria-describedby="welcomeDescription">
     <h2 id="welcomeTitle">Welcome to SignMaker</h2>
     <p id="welcomeDescription">Visit Help to learn how to build and export your first sign.</p>
     <div class="welcomeActions">
       <button id="closeWelcome" type="button">Not now</button>
       <a id="welcomeHelpLink" href="help.html" autofocus>Open Help</a>
     </div>
+  </dialog>
+  <dialog class="welcomeDialog" id="panelBorderUpgrade" aria-labelledby="panelBorderUpgradeTitle" aria-describedby="panelBorderUpgradeDescription">
+    <h2 id="panelBorderUpgradeTitle">Update your panel borders?</h2>
+    <p id="panelBorderUpgradeDescription">Use 0.18 rem for a more accurate border on every panel in your workspace and saved templates, including hidden panels and template variants. Keep 0.20 rem to retain your existing borders. Divider thickness will match the border on each panel.</p>
+    <form method="dialog" class="welcomeActions">
+      <button value="legacy">Keep 0.20 rem</button>
+      <button value="current" autofocus>Switch to 0.18 rem</button>
+    </form>
   </dialog>
   <footer>
     <section class="site-introduction" aria-label="About SignMaker">

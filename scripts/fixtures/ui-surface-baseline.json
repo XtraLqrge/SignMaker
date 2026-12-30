@@ -1227,7 +1227,7 @@
       },
       "#downloadPreview": {
         "display": "flex",
-        "background": null,
+        "background": "conic-gradient(rgba(128,128,128,0.25) 25%,transparent 0 50%,rgba(128,128,128,0.25)0 75%,transparent 0)0 0/20px 20px var(--backgroundColor)",
         "background-color": null,
         "color": null,
         "font": null,
@@ -1775,7 +1775,7 @@
       },
       "#downloadPreview": {
         "display": "flex",
-        "background": "transparent",
+        "background": "conic-gradient(rgba(128,128,128,0.25) 25%,transparent 0 50%,rgba(128,128,128,0.25)0 75%,transparent 0)0 0/20px 20px var(--backgroundColor)",
         "background-color": null,
         "color": null,
         "font": null,
@@ -2201,8 +2201,8 @@
     "MobileGestures.js": "5b43dea84892f32255c8fd4e6a72e4521821787c261bb0145831de481ac3aeeb",
     "MobileSubpanels.js": "04519a80f3974942372d10fd715ac31b86ed19d5ba105271cbccf391fa16a58b",
     "MobileDropdowns.js": "52c7aa6943eea4dadaee4495ce542541fc78a11c6b810d861bee1705fb82623d",
-    "Control.js": "e93b1db2c29ad61c6f5d37d218b99f8fd295d326bad97166643dcae5499da730",
-    "main.js": "77bf6261d36f9e803485af4d8b67c96ed41b540499d05dd504f52d6348802bce",
-    "form.js": "7d151525918e92add1231613dc83d3079e792968f74641039c53a99148ba2f35"
+    "Control.js": "600566f11a87e0ea18994072b7658f073d0c94795de21ab4857328f2e92fe807",
+    "main.js": "3274e1efd038041a8f07289b7edf13566a3abae1e6ab59dc4588237bbc409f7c",
+    "form.js": "4f064475e9344fd238c2dbb6ee56e735ef655485331794ba5a91c5526d7153f8"
   }
 }

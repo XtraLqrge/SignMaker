@@ -83,8 +83,7 @@ class Post {
 
 
     const newPanel = new Panel(newSign, undefined);
-    const exitTab = new ExitTab();
-    newPanel.exitTabs.push(exitTab);
+    newPanel.newExitTab();
 
     this.panels.push(newPanel);
   }

@@ -1626,8 +1626,9 @@ test('mobile workspace starts without a desktop init call, follows emulated devi
   events.get('resize')();flush();
   assert.equal(api.active,true,'A portrait iPad uses the mobile workspace');
   assert.equal(canvas.parentElement.id,'mobileWorkspace');
-  window.navigator.userAgent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)';
-  window.screen={width:1180,height:820};
+  window.navigator={maxTouchPoints:5,userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)',platform:'MacIntel'};
+  window.screen={width:400,height:820};
+  media.matches=false;
   root.clientWidth=400;window.innerWidth=400;
   Object.assign(window.visualViewport,{width:200,scale:2});
   events.get('visual-resize')();flush();
@@ -1708,10 +1709,15 @@ test('iPads and phones use the mobile workspace while other tablets stay desktop
     {width:980,visual:393,ua:'iPhone',expected:true},
     {width:980,screen:[393,852],touch:5,coarse:true,expected:true},
     {width:820,screen:[820,1180],ua:'iPad',touch:5,coarse:true,matched:true,expected:true},
+    {width:1366,platform:'iPad',expected:true},
     {width:820,screen:[820,1180],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:true},
     {width:400,screen:[1180,820],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:true},
+    {width:400,screen:[400,820],ua:'Macintosh',touch:5,coarse:false,expected:true},
+    {width:1366,ua:'Macintosh',touch:5,coarse:false,expected:true},
+    {width:1366,platform:'MacIntel',touch:5,coarse:false,expected:true},
     {width:1366,screen:[1366,1024],ua:'Macintosh',touch:5,coarse:false,expected:true},
     {width:1366,screen:[1366,1024],ua:'Macintosh',touch:0,coarse:false,expected:false},
+    {width:400,platform:'MacIntel',coarse:false,matched:true,expected:false},
     {width:540,screen:[540,960],ua:'Android',mobileHint:false,touch:5,coarse:true,expected:false},
     {width:540,screen:[540,960],ua:'Android',touch:5,coarse:true,expected:false},
     {width:540,screen:[540,960],ua:'Android Tablet',mobileHint:true,touch:5,coarse:true,expected:false},
@@ -1731,6 +1737,7 @@ test('iPads and phones use the mobile workspace while other tablets stay desktop
         visualViewport: {width: input.visual},
         navigator: {
           maxTouchPoints: input.touch || 0,
+          platform: input.platform,
           userAgent: input.ua || 'Desktop',
           userAgentData: {mobile: input.mobileHint},
         },
@@ -1738,7 +1745,8 @@ test('iPads and phones use the mobile workspace while other tablets stay desktop
         location: {search: input.forced ? '?mobile=1' : ''},
       },
     });
-    vm.runInContext(declaration('public/js/MobileUI.js','isIPad') +
+    vm.runInContext(declaration('public/js/MobileUI.js','hasIPadIdentity') +
+      declaration('public/js/MobileUI.js','hasDesktopAppleTouch') +
       declaration('public/js/MobileUI.js','wantsMobileWorkspace') + 'this.wants=wantsMobileWorkspace;', c);
     assert.equal(c.wants(), input.expected, JSON.stringify(input));
   }
@@ -1756,7 +1764,9 @@ test('only iPads download lossless WebP with alpha, including when Safari reques
     encodePNG: async () => new Blob([], {type: 'image/png'}),
   });
   vm.runInContext(read('public/js/vendor/webp/encoder.js'), c);
-  vm.runInContext(declaration('public/js/MobileUI.js', 'isIPad') +
+  vm.runInContext(declaration('public/js/MobileUI.js', 'hasIPadIdentity') +
+    declaration('public/js/MobileUI.js', 'hasDesktopAppleTouch') +
+    declaration('public/js/MobileUI.js', 'isIPad') +
     declaration(main, 'rasterDownloadFormat') +
     declaration(main, 'downloadRasterImage') +
     'window.SignMakerMobile.isIPad = isIPad; this.download = downloadRasterImage;', c);
@@ -1766,15 +1776,17 @@ test('only iPads download lossless WebP with alpha, including when Safari reques
       getImageData: () => ({width: 2, height: 1, data: new Uint8ClampedArray([0, 0, 0, 0, 0, 90, 62, 255])}),
     }),
   };
-  for (const [userAgent, maxTouchPoints, width, webp] of [
+  for (const [userAgent, maxTouchPoints, width, webp, platform] of [
     ['iPad', 5, 820, true],
     ['Macintosh', 5, 820, true],
+    ['Desktop', 5, 820, true, 'MacIntel'],
+    ['Desktop', 0, 820, true, 'iPad'],
     ['Macintosh', 0, 1440, false],
     ['Macintosh', 5, 393, false],
     ['iPhone', 5, 393, false],
     ['Android Tablet', 5, 800, false],
   ]) {
-    window.navigator = {userAgent, maxTouchPoints};
+    window.navigator = {userAgent, maxTouchPoints, platform};
     window.screen = {width, height: 1080};
     await c.download(image, 'SignMaker test');
     const [blob, extension, name] = downloads.at(-1);

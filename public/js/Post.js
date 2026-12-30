@@ -36,6 +36,7 @@ class Post {
    * @param {string} [color=Post.prototype.colors[0]] - Visual color treatment for the post.
    */
   constructor(polePosition = "Right", lanesWide = 1, color = Post.prototype.colors?.[0]) {
+    polePosition = Post.retiredPolePositions[polePosition] ?? polePosition;
     if (this.polePositions.includes(polePosition)) {
       this.polePosition = polePosition;
     } else {
@@ -196,6 +197,14 @@ class Post {
     return Number.isFinite(height) ? Math.min(60, Math.max(24, height)) : Post.defaultHeight;
   }
 }
+
+// Removed presets, and the standard position each one opens with now.
+Post.retiredPolePositions = {
+  FDOTStreetMastLeft: "Left",
+  FDOTStreetMastRight: "Right",
+  FDOTStreetBracketLeft: "Left",
+  FDOTStreetBracketRight: "Right",
+};
 
 Post.prototype.polePositions = [
   "Left",

@@ -28,6 +28,7 @@ window.SignMakerBlockMenu = (() => {
       {label:'Copy',run:()=>app.copySubpanelClipboard()},
       {label:'Paste after',disabled:!app.hasSubpanelClipboard(),run:()=>app.pasteSubpanelClipboard({pasteAfter:true})},
     ];
+    if(element instanceof TableElement)items.push(null,{label:'Edit table cells',run:()=>app.enterGroupElement(row,block)});
     if(element instanceof GroupedBlockElement)items.push(null,{label:'Edit group contents',run:()=>app.enterGroupElement(row,block)},{label:'Ungroup',run:()=>app.ungroupSelectedBlockElement()});
     items.push(null,{label:'Delete',disabled:rows.reduce((n,r)=>n+r.length,0)<=1,run:()=>app.delControlElem(row,block)});
     menu.replaceChildren(...items.map(item=>{const li=document.createElement('li');li.role=item?'presentation':'separator';if(item){const button=document.createElement('button');button.type='button';button.role='menuitem';button.textContent=item.label;button.disabled=!!item.disabled;button.addEventListener('click',()=>{close(true);item.run();});li.append(button);}return li;}));

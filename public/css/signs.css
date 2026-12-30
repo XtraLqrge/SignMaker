@@ -578,11 +578,9 @@
 
 .exitTabContainer.out {
   margin-bottom: 0.25rem;
-  margin-right: var(--signBorderRadius,
-      0.75rem);
+  margin-right: var(--signTopRadius, var(--signBorderRadius, 0.75rem));
   /* Margin keeps the edge of the tab from going above the */
-  margin-left: var(--signBorderRadius,
-      0.75rem);
+  margin-left: var(--signTopRadius, var(--signBorderRadius, 0.75rem));
   /* curved corners of the panel below */
 }
 
@@ -592,11 +590,9 @@
 
 .exitTabContainer.wide,
 .exitTabContainer.narrow {
-  margin-right: var(--signBorderRadius,
-      0.75rem);
+  margin-right: var(--signTopRadius, var(--signBorderRadius, 0.75rem));
   /* Margin keeps the edge of the tab from going above the */
-  margin-left: var(--signBorderRadius,
-      0.75rem);
+  margin-left: var(--signTopRadius, var(--signBorderRadius, 0.75rem));
   /* curved corners of the panel below */
 }
 
@@ -658,7 +654,7 @@
   width: 100%;
   box-sizing: border-box;
   min-width: max-content;
-  border-radius: var(--signBorderRadius, 0.75rem) var(--signBorderRadius, 0.75rem) 0 0;
+  border-radius: var(--signTopRadius, var(--signBorderRadius, 0.75rem)) var(--signTopRadius, var(--signBorderRadius, 0.75rem)) 0 0;
 }
 
 .panel > .exitTabContainer.full {
@@ -681,7 +677,7 @@
 .sign.full.tabVisible,
 .sign.edge.right.tabVisible,
 .sign.edge.left.tabVisible {
-  border-radius: var(--signBorderRadius, 0.75rem);
+  border-radius: var(--signTopRadius, var(--signBorderRadius, 0.75rem)) var(--signTopRadius, var(--signBorderRadius, 0.75rem)) var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) var(--signBottomRadius, var(--signBorderRadius, 0.75rem));
 }
 
 .sign.tabVisible.exitTabCutsTopLeft,
@@ -708,7 +704,7 @@
 }
 
 .sign {
-  border-radius: var(--signBorderRadius, 0.75rem);
+  border-radius: var(--signTopRadius, var(--signBorderRadius, 0.75rem)) var(--signTopRadius, var(--signBorderRadius, 0.75rem)) var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) var(--signBottomRadius, var(--signBorderRadius, 0.75rem));
   border-style: solid;
   border-width: var(--panelBorderWidth, 0.18rem);
   display: block;
@@ -1003,7 +999,7 @@
   border-style: solid;
   border-width: var(--panelBorderWidth, 0.18rem);
   border-top-width: 0;
-  border-radius: 0 0 var(--signBorderRadius, 0.75rem) var(--signBorderRadius, 0.75rem);
+  border-radius: 0 0 var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) var(--signBottomRadius, var(--signBorderRadius, 0.75rem));
 
   display: none;
 }
@@ -2116,7 +2112,7 @@ img.exitOnlyArrow:last-child {
   border-style: solid;
   border-width: var(--panelBorderWidth, 0.18rem);
   border-top-width: 0;
-  border-radius: 0 0 var(--signBorderRadius, 0.75rem) var(--signBorderRadius, 0.75rem);
+  border-radius: 0 0 var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) var(--signBottomRadius, var(--signBorderRadius, 0.75rem));
   display: none;
   justify-content: center;
   align-items: flex-end;
@@ -2236,8 +2232,8 @@ img.exitOnlyArrow:last-child {
   content: "";
   position: absolute;
   bottom: 0;
-  width: var(--signBorderRadius, 0.75rem);
-  height: var(--signBorderRadius, 0.75rem);
+  width: var(--signBottomRadius, var(--signBorderRadius, 0.75rem));
+  height: var(--signBottomRadius, var(--signBorderRadius, 0.75rem));
   background-color: var(--yellow) !important;
   z-index: 1;
   pointer-events: none;
@@ -2267,8 +2263,8 @@ img.exitOnlyArrow:last-child {
   position: absolute;
   bottom: 0;
   left: 0;
-  width: var(--signBorderRadius, 0.75rem);
-  height: var(--signBorderRadius, 0.75rem);
+  width: var(--signBottomRadius, var(--signBorderRadius, 0.75rem));
+  height: var(--signBottomRadius, var(--signBorderRadius, 0.75rem));
   background-color: var(--yellow) !important;
   z-index: 1;
   pointer-events: none;
@@ -2281,8 +2277,8 @@ img.exitOnlyArrow:last-child {
   position: absolute;
   bottom: 0;
   right: 0;
-  width: var(--signBorderRadius, 0.75rem);
-  height: var(--signBorderRadius, 0.75rem);
+  width: var(--signBottomRadius, var(--signBorderRadius, 0.75rem));
+  height: var(--signBottomRadius, var(--signBorderRadius, 0.75rem));
   background-color: var(--yellow) !important;
   z-index: 1;
   pointer-events: none;
@@ -2349,7 +2345,7 @@ img.exitOnlyArrow:last-child {
   visibility: visible;
   border: var(--panelBorderWidth, 0.18rem) solid var(--panelBorderColor, currentColor);
   border-top: 0;
-  border-radius: 0 0 var(--signBorderRadius, 0.75rem) var(--signBorderRadius, 0.75rem);
+  border-radius: 0 0 var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) var(--signBottomRadius, var(--signBorderRadius, 0.75rem));
 }
 
 .sign.diagrammaticSign:has(+ .qcDiagrammaticFooter) {
@@ -2720,7 +2716,7 @@ img.exitOnlyArrow:last-child {
 
   background: transparent !important;
   border: 0 !important;
-  border-radius: 0 0 var(--signBorderRadius, 0.75rem) var(--signBorderRadius, 0.75rem) !important;
+  border-radius: 0 0 var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) !important;
 
   overflow: visible !important;
   box-sizing: border-box !important;
@@ -2771,7 +2767,7 @@ img.exitOnlyArrow:last-child {
 .guideArrows.half_exit.only.default .halfExitGuideLane.left {
   border-left-width: 0.2rem !important;
   border-right-width: 0 !important;
-  border-bottom-left-radius: var(--signBorderRadius, 0.75rem) !important;
+  border-bottom-left-radius: var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) !important;
   border-bottom-right-radius: 0 !important;
 }
 
@@ -2780,7 +2776,7 @@ img.exitOnlyArrow:last-child {
   border-left-width: 0 !important;
   border-right-width: 0.2rem !important;
   border-bottom-left-radius: 0 !important;
-  border-bottom-right-radius: var(--signBorderRadius, 0.75rem) !important;
+  border-bottom-right-radius: var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) !important;
 }
 
 .guideArrows.half_exit.only.default .halfExitGuideLane .halfarrow {
@@ -2824,7 +2820,7 @@ img.exitOnlyArrow:last-child {
 .guideArrows.half_exit.only.default .arrowContainer.half_exit.only.new2.left {
   border-left-width: 0.2rem !important;
   border-right-width: 0 !important;
-  border-bottom-left-radius: var(--signBorderRadius, 0.75rem) !important;
+  border-bottom-left-radius: var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) !important;
   border-bottom-right-radius: 0 !important;
 }
 
@@ -2833,7 +2829,7 @@ img.exitOnlyArrow:last-child {
   border-left-width: 0 !important;
   border-right-width: 0.2rem !important;
   border-bottom-left-radius: 0 !important;
-  border-bottom-right-radius: var(--signBorderRadius, 0.75rem) !important;
+  border-bottom-right-radius: var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) !important;
 }
 
 .guideArrows.half_exit.only.default .arrowContainer.half_exit.only.new2 .exitOnlyText {
@@ -4143,8 +4139,8 @@ img.exitOnlyArrow:last-child {
   box-sizing: border-box !important;
   background-color: var(--yellow) !important;
   border: 0 !important;
-  border-bottom-left-radius: calc(var(--signBorderRadius, 0.75rem) - 0.2rem) !important;
-  border-bottom-right-radius: calc(var(--signBorderRadius, 0.75rem) - 0.2rem) !important;
+  border-bottom-left-radius: calc(var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) - 0.2rem) !important;
+  border-bottom-right-radius: calc(var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) - 0.2rem) !important;
 }
 
 /* Arrow-block assets share one scalable, rotatable frame in both positions. */
@@ -4223,7 +4219,7 @@ img.exitOnlyArrow:last-child {
   margin-top: -0.3rem;
   padding: 0 !important;
   border: 0 !important;
-  border-radius: 0 0 var(--signBorderRadius, 0.75rem) var(--signBorderRadius, 0.75rem);
+  border-radius: 0 0 var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) var(--signBottomRadius, var(--signBorderRadius, 0.75rem));
   background: transparent !important;
   overflow: hidden;
   z-index: 4;
@@ -4243,7 +4239,7 @@ img.exitOnlyArrow:last-child {
   background-image: linear-gradient(var(--panelFillColor), var(--panelFillColor));
   background-position: top;
   background-repeat: no-repeat;
-  background-size: 100% min(var(--signBorderRadius), 50%);
+  background-size: 100% min(var(--signTopRadius, var(--signBorderRadius)), 50%);
 }
 .panel:not(.hasPanelOuterBorder) > .signContainer > .guideArrows.modernExitOnlyColoredEdges {
   border-radius: 0;
@@ -4429,6 +4425,19 @@ img.exitOnlyArrow:last-child {
   justify-content: flex-end;
   padding-left: 0;
 }
+/* Shift left/right: slide the text and arrows as one group. In a lane split,
+   moving toward the plain lane widens the colored lane by the same amount so
+   the group stays on its background. */
+.modernExitOnly .modernExitSequence {
+  position: relative;
+  left: var(--exitOnlyContentOffset, 0px);
+}
+.modernExitOnly-laneSplit .modernExitColoredLane.onLeft {
+  padding-right: calc(var(--exitOnlyHorizontalPadding) + var(--exitOnlyInnerGrowth, 0px));
+}
+.modernExitOnly-laneSplit .modernExitColoredLane.onRight {
+  padding-left: calc(var(--exitOnlyHorizontalPadding) + var(--exitOnlyInnerGrowth, 0px));
+}
 .modernExitOnly-laneSplit .modernExitColoredLane.onLeft {
   border-bottom-left-radius: var(--exitOnlyEdgeRadius);
   border-right-width: 0;
@@ -4478,10 +4487,10 @@ img.exitOnlyArrow:last-child {
   border-right-width: 0;
 }
 .modernExitOnlyTexasBorder .modernExitColoredLane:first-child {
-  border-bottom-left-radius: max(0px, calc(var(--signBorderRadius, 0.75rem) - 0.2rem));
+  border-bottom-left-radius: max(0px, calc(var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) - 0.2rem));
 }
 .modernExitOnlyTexasBorder .modernExitColoredLane:last-child {
-  border-bottom-right-radius: max(0px, calc(var(--signBorderRadius, 0.75rem) - 0.2rem));
+  border-bottom-right-radius: max(0px, calc(var(--signBottomRadius, var(--signBorderRadius, 0.75rem)) - 0.2rem));
 }
 .modernExitOnly-laneSplit.modernExitOnlyTexasBorder.modernExitOnlyTopBorder .modernExitColoredLane.onLeft {
   border-right-width: var(--panelBorderWidth, 0.18rem);
@@ -4692,6 +4701,18 @@ img.exitOnlyArrow:last-child {
 
 .bE-messageCapOnly.bE-multilineTextElement {
   row-gap: max(0em, calc((var(--lineHeight, 100) - 80) * 0.01em));
+}
+
+/* The cap trim discards the line box, so line height would otherwise have no
+   effect on a single all-caps line. Apply it as space above and below the
+   capitals instead: 100% is unchanged, and each 1% adds 0.01em split evenly.
+   Shrinking stops at the block's vertical padding so the capitals stay on
+   the background. */
+.bE-messageCapOnly:not(.bE-multilineTextElement) > span {
+  margin-block: max(
+    calc(-1 * var(--fontSize, 0px) * var(--vertPadding, 0)),
+    calc((var(--lineHeight, 100) - 100) * 0.005em)
+  );
 }
 
 /* The trimmed box already centers the capitals on the advisory background, so
@@ -4988,4 +5009,52 @@ html .exportWithoutPanelBackground :is(.signContainer, .sign, .exitTabContainer,
 /* Full-bleed horizontal dividers are normally drawn on the hidden sign layer. */
 html .exportWithoutPanelBackground .dividerElement.fullBleedDividerPainted {
   opacity: 1;
+}
+
+
+/* APL: "Extend dividers past arrows" paints the arrow row's divider cells (a
+   divider carrying an arrow stops above it), and "Divider above arrows" adds a
+   full-width bar between the subpanels and the arrow row. */
+.aplArrowDivider {
+  position: relative;
+  z-index: 3;
+  clear: both;
+  height: var(--panelBorderWidth, 0.2rem);
+  margin-left: calc(-1 * var(--aplArrowDividerBleedLeft, 0rem));
+  margin-right: calc(-1 * var(--aplArrowDividerBleedRight, 0rem));
+}
+
+.signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  top: 0;
+  bottom: var(--aplDividerStopOffset, 0rem);
+  left: 0;
+  right: 0;
+  width: auto;
+}
+
+.aplArrowDivider,
+.signHolder.aplBottomRow.aplExtendDividers > .subDivider:not(.hiddenDividerWithAplArrow):not(.hasArrow),
+.signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before {
+  background-color: var(--white) !important;
+}
+
+.panel.yellow .aplArrowDivider,
+.panel.yellow .signHolder.aplBottomRow.aplExtendDividers > .subDivider:not(.hiddenDividerWithAplArrow):not(.hasArrow),
+.panel.yellow .signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before,
+.panel.white .aplArrowDivider,
+.panel.white .signHolder.aplBottomRow.aplExtendDividers > .subDivider:not(.hiddenDividerWithAplArrow):not(.hasArrow),
+.panel.white .signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before,
+.panel.orange .aplArrowDivider,
+.panel.orange .signHolder.aplBottomRow.aplExtendDividers > .subDivider:not(.hiddenDividerWithAplArrow):not(.hasArrow),
+.panel.orange .signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before,
+.panel.fluorescent.yellow-green .aplArrowDivider,
+.panel.fluorescent.yellow-green .signHolder.aplBottomRow.aplExtendDividers > .subDivider:not(.hiddenDividerWithAplArrow):not(.hasArrow),
+.panel.fluorescent.yellow-green .signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before,
+.panel.fluorescent.pink .aplArrowDivider,
+.panel.fluorescent.pink .signHolder.aplBottomRow.aplExtendDividers > .subDivider:not(.hiddenDividerWithAplArrow):not(.hasArrow),
+.panel.fluorescent.pink .signHolder.aplBottomRow.aplExtendDividers > .subDivider.hasArrow:not(.hiddenDividerWithAplArrow)::before {
+  background-color: var(--black) !important;
 }

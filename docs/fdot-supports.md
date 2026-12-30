@@ -6,15 +6,38 @@ Changing positions selects the standard support for that position. Saved signs
 keep their existing preset IDs. The renderer loads with the editor and
 measures geometry when an FDOT preset is active.
 
-The 26 presets fall into ground, overhead, and street or wire supports.
+The 22 presets fall into ground, overhead, and wire supports. The 700-050
+mast arm presets were removed; signs saved with them open on the standard
+Left or Right post. TxDOT presets share this renderer (see
+[txdot-supports.md](txdot-supports.md)).
 The renderer builds an orthographic front elevation as an SVG behind the
 panels. Overhead trusses are the FDOT triangular three-chord truss seen head
 on: two front chords with verticals and one diagonal per panel, and a back
 chord at mid-depth. The Warren webs of the top and bottom inclined faces show
-through the front panels. They meet the back chord at panel points and the
-front chords at mid-panel. Depth shading is lightest on the front face, a
-middle tone on the inclined webs and uprights, and darkest on the back chord.
-Upright connections show the chord plates edge-on, with bolts and gussets.
+through the front panels. On spans (700-041 Section B-B) they meet the front
+chords at panel points and the back chord at mid-panel, so each panel reads
+as an X. On cantilevers (700-040 Section B-B) they meet the back chord at
+panel points and the front chords at mid-panel. Depth shading is lightest on
+the front face, a middle tone on the inclined webs and uprights, and darkest
+on the back chord.
+
+The upright pipe (drawn 18") stands between the front chords and the back
+chord (sheet 3). Its 45° gusset and stiffener plates, seen edge-on, reach
+(F OD + H OD)/2 + 10" above the top chord and below the bottom chord (1'-2"
+for trusses 7 ft or deeper), and the cap (¼" plate on a ½" neoprene gasket,
+sheet 5) sits just above. Each front chord bolts to the upright through a ½"
+plate with two rows of bolts. The base plate stands on leveling nuts with
+stiffener plates, over a drilled shaft 2'-0" above grade (sheet 2). Spans long
+enough to need more than one 40 ft mill length of pipe get standard chord
+splices, at least three panels from each upright and three panels apart
+(sheet 5).
+
+Michigan DOT's steel Type E truss
+([SIGN-360-C](https://mdotjboss.state.mi.us/TSSD/getCategoryDocuments.htm?categoryPrjNumbers=1403886,2028779,1797786,2612963,2668451,1403887,1403889,1403890,2612964,2668453,1403888&category=Traffic+Signing))
+uses the same section: front chords, a back chord at 30°, and the upright
+between them with 45° knee plates and a cap above the top chord. Its sheets
+corroborate the span web arrangement and the upright connection. Where the two
+agencies differ, the FDOT sheet governs.
 Catwalk floors and luminaires use the same projection.
 [FDOT Standard Plans, FY 2026–27](https://www.fdot.gov/design/standardplans/current)
 
@@ -30,11 +53,11 @@ Catwalk floors and luminaires use the same projection.
 | [700-040: Cantilever Sign Structure](https://fdotwww.blob.core.windows.net/sitefinity/docs/default-source/design/standardplans/2027/idx/700-040.pdf#page=4) | Left/right overhead cantilevers with front-plane diagonals rising toward the upright, per sheet 4. Upright connections and anchor bases follow sheets 2–3. |
 | [700-041: Span Sign Structure](https://fdotwww.blob.core.windows.net/sitefinity/docs/default-source/design/standardplans/2027/idx/700-041.pdf#page=4) | Two-upright span with front-plane diagonals reversing at midspan, per sheet 4. The renderer uses an even panel count to keep the elevation symmetric. Upright connections and anchor bases follow sheets 2–3. |
 | [700-090: Dynamic Message Sign Walk-In](https://fdotwww.blob.core.windows.net/sitefinity/docs/default-source/design/standardplans/2027/idx/700-090.pdf) and [700-091: Catwalk Details](https://fdotwww.blob.core.windows.net/sitefinity/docs/default-source/design/standardplans/2027/idx/700-091.pdf) | Left/right cantilever or span with adjacent grated access bay, hangers, and rails. 700-090 sheet 2 gives the layout; 700-091 sheets 1–3 give catwalk construction. DMS face styling is handled by Panel Style. |
-| [700-050: Free-Swinging, Internally-Illuminated Street Sign Assemblies](https://fdotwww.blob.core.windows.net/sitefinity/docs/default-source/design/standardplans/2027/idx/700-050.pdf) | Left/right mast arm attachment (option 1), separate cantilever arm (option 2), or span wire assembly with separate arm. The preset supplies the support hardware. Panel settings control the sign face. |
+| [700-050: Free-Swinging, Internally-Illuminated Street Sign Assemblies](https://fdotwww.blob.core.windows.net/sitefinity/docs/default-source/design/standardplans/2027/idx/700-050.pdf) | Span wire assembly with separate arm. The preset supplies the support hardware. Panel settings control the sign face. |
 | [659-010: Span Wire Mounted Sign Details](https://fdotwww.blob.core.windows.net/sitefinity/docs/default-source/design/standardplans/2027/idx/659-010.pdf) | Catenary and messenger wires with direct attachment (A), wind beams (B/C), or adjustable hangers (D). B and C share a preset. Placement along the span is project-specific. |
 
 The SVG follows the width of the sign faces. Ground supports are 24 rem tall
-and overhead trusses, mast arms, and wire supports are 30 rem tall. Panels are
+and overhead trusses and wire supports are 30 rem tall. Panels are
 bottom-aligned at a fixed mounting height so taller faces extend upward.
 Dragging a panel or stack changes its own vertical offset by up to 6 rem in
 either direction. Member sizes and clearances are illustrative. Whole-post

@@ -109,11 +109,13 @@ html:not([data-mobile-ui]) .sdTextEditorCheckRow > .sdTextEditorField {
 #smSPBlockProperties .sdBlockMarginControl input[type="number"] { width:3rem!important; min-width:3rem!important; max-width:3rem!important; padding:0.2rem; font-size:0.8rem; }
 
 /* Groups use the same pill layout as the other block labels. */
-#sMSPTextList .textEditorBlock.sdGroupedBlock { display:inline-grid!important; grid-template-columns:minmax(0,max-content) 1.2rem 1.8rem!important; align-items:center!important; justify-content:center!important; justify-items:center; gap:0.25rem!important; height:1.6rem!important; min-height:1.6rem!important; max-height:1.6rem!important; padding:0.08rem 0.5rem!important; max-width:100%; border-radius:2rem!important; background:var(--purple)!important; color:white!important; }
-#sMSPTextList .sdGroupedBlock .textEditorBlockLabel { min-width:0; overflow:hidden; text-overflow:ellipsis; text-align:center; white-space:nowrap; }
-#sMSPTextList .sdGroupedBlock>.mergeEditGroup { display:inline-flex!important; align-items:center; justify-content:center; width:1.2rem; height:1.2rem; min-width:1.2rem; margin:0; padding:0; border:0; border-radius:0; background:transparent!important; color:inherit; box-shadow:none!important; }
-#sMSPTextList .sdGroupedBlock>.mergeEditGroup .material-symbols-outlined { font-size:1rem; line-height:1; }
-#sMSPTextList .sdGroupedBlock>.blockTypeInlinePicker { grid-column:-2/-1; grid-row:1; width:1.5rem!important; min-width:1.5rem!important; max-width:1.5rem!important; }
+#sMSPTextList .textEditorBlock:is(.sdGroupedBlock,.sdTable) { display:inline-grid!important; grid-template-columns:minmax(0,max-content) 1.2rem 1.8rem!important; align-items:center!important; justify-content:center!important; justify-items:center; gap:0.25rem!important; height:1.6rem!important; min-height:1.6rem!important; max-height:1.6rem!important; padding:0.08rem 0.5rem!important; max-width:100%; border-radius:2rem!important; color:white!important; }
+#sMSPTextList .textEditorBlock.sdGroupedBlock { background:var(--purple)!important; }
+#sMSPTextList .textEditorBlock.sdTable { background:rgb(196, 18, 48)!important; }
+#sMSPTextList :is(.sdGroupedBlock,.sdTable) .textEditorBlockLabel { min-width:0; overflow:hidden; text-overflow:ellipsis; text-align:center; white-space:nowrap; }
+#sMSPTextList :is(.sdGroupedBlock,.sdTable)>.mergeEditGroup { display:inline-flex!important; align-items:center; justify-content:center; width:1.2rem; height:1.2rem; min-width:1.2rem; margin:0; padding:0; border:0; border-radius:0; background:transparent!important; color:inherit; box-shadow:none!important; }
+#sMSPTextList :is(.sdGroupedBlock,.sdTable)>.mergeEditGroup .material-symbols-outlined { font-size:1rem; line-height:1; }
+#sMSPTextList :is(.sdGroupedBlock,.sdTable)>.blockTypeInlinePicker { grid-column:-2/-1; grid-row:1; width:1.5rem!important; min-width:1.5rem!important; max-width:1.5rem!important; }
 
 #sMSPTextList .sMControlRow {
   padding-inline:2.8rem;
@@ -121,7 +123,7 @@ html:not([data-mobile-ui]) .sdTextEditorCheckRow > .sdTextEditorField {
 #sMSPTextList .textEditorBlock.hasBlockDelete {
   grid-template-columns:0.95rem max-content 1.12rem!important;
 }
-#sMSPTextList .textEditorBlock.sdGroupedBlock.hasBlockDelete {
+#sMSPTextList .textEditorBlock:is(.sdGroupedBlock,.sdTable).hasBlockDelete {
   grid-template-columns:0.95rem minmax(0,max-content) 1.2rem 1.8rem!important;
 }
 #sMSPTextList :is(.sMControlRowDeleteButton,.sMBlockDeleteButton) {
@@ -169,6 +171,10 @@ html:not([data-mobile-ui]) .sdTextEditorCheckRow > .sdTextEditorField {
   width:100%!important;
   grid-template-columns:4.3rem minmax(0,7.3rem) 7.25rem max-content 2.1rem max-content minmax(0,4rem) 2.15rem!important;
 }
+/* Road name Vertical Position sits on a second line under Letter Spacing. */
+#smSPProperties>[data-property="sdShield"] .sdShieldRoadNameRow>.sdShieldRoadNameOffsetLabel { grid-column:1/7; justify-self:end; }
+#smSPProperties>[data-property="sdShield"] .sdShieldRoadNameRow>#sdShield_roadNameOffset { grid-column:7; width:100%!important; min-width:0!important; max-width:100%!important; margin-inline:0!important; box-sizing:border-box; }
+#smSPProperties>[data-property="sdShield"] .sdShieldRoadNameRow>#sdShield_roadNameOffsetVal { grid-column:8; width:2.15rem!important; min-width:2.15rem!important; max-width:2.15rem!important; box-sizing:border-box; }
 #smSPProperties>[data-property="sdShield"] :is(#sdShield_bannerCustomText,#sdShield_bannerCustomText2,#sdShield_roadName,#sdShield_bannerLetterSpacing),
 #smSPProperties>[data-property="sdShield"] .sdShieldBannerBackgroundColorSelect+.colorPicker,
 #smSPProperties>[data-property="sdShield"] .sdShieldBannerBackgroundColorSelect+.colorPicker .colorPickerTrigger {
@@ -208,7 +214,7 @@ html:not([data-mobile-ui]) .sdTextEditorCheckRow > .sdTextEditorField {
 @media(max-width:650px) {
   #smSPBlockProperties .sdBlockMarginControl { grid-template-columns:max-content minmax(3rem,6rem) 3rem; }
   #smSPProperties>[data-property="sdShield"] :is(.sdShieldBannerRow,.sdShieldRoadNameRow) { display:flex!important; flex-wrap:wrap; }
-  #smSPProperties>[data-property="sdShield"] :is(#sdShield_bannerCustomText,#sdShield_bannerCustomText2,#sdShield_roadName,#sdShield_bannerLetterSpacing),
+  #smSPProperties>[data-property="sdShield"] :is(#sdShield_bannerCustomText,#sdShield_bannerCustomText2,#sdShield_roadName,#sdShield_bannerLetterSpacing,#sdShield_roadNameOffset),
   #smSPProperties>[data-property="sdShield"] .sdShieldBannerBackgroundColorSelect+.colorPicker { width:7rem!important; }
   #smSPProperties>[data-property="sdShield"] .sdShieldBannerBackgroundColorSelect+.colorPicker { --sm-color-width:7rem; }
   #smSPProperties>[data-property="sdShield"] .sdShieldTopRow { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 3rem!important; }

@@ -727,13 +727,13 @@ html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock.hasBlockDelete
 html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock.mobileFullLabel { width: max-content !important; }
 html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock .sMBlockDeleteButton { display: inline-flex !important; order: -1; flex: 0 0 24px; width: 24px !important; min-width: 24px !important; height: 32px !important; min-height: 32px !important; margin: 0 !important; padding: 2px !important; background: transparent !important; color: inherit; }
 html[data-mobile-ui] #mobileEditor #sMSPTextList .sMBlockDeleteButton .material-symbols-outlined { font-size: 19px !important; }
-html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock.sdGroupedBlock { display: inline-flex !important; width: 68px !important; min-width: 68px !important; height: 46px !important; min-height: 46px !important; border-radius: 12px !important; }
-html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock.sdGroupedBlock.hasBlockDelete { width: 94px !important; min-width: 94px !important; }
-html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock.sdGroupedBlock.mobileFullLabel { width: max-content !important; }
-html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock.sdGroupedBlock:not(.mobileFullLabel) > .mergeEditGroup { display: none !important; }
-html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock.sdGroupedBlock > .mergeEditGroup { display: inline-flex !important; order: 1; flex: 0 0 24px; width: 24px !important; min-width: 24px !important; height: 32px !important; margin: 0 !important; padding: 2px !important; }
+html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock:is(.sdGroupedBlock,.sdTable) { display: inline-flex !important; width: 68px !important; min-width: 68px !important; height: 46px !important; min-height: 46px !important; border-radius: 12px !important; }
+html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock:is(.sdGroupedBlock,.sdTable).hasBlockDelete { width: 94px !important; min-width: 94px !important; }
+html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock:is(.sdGroupedBlock,.sdTable).mobileFullLabel { width: max-content !important; }
+html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock:is(.sdGroupedBlock,.sdTable):not(.mobileFullLabel) > .mergeEditGroup { display: none !important; }
+html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock:is(.sdGroupedBlock,.sdTable) > .mergeEditGroup { display: inline-flex !important; order: 1; flex: 0 0 24px; width: 24px !important; min-width: 24px !important; height: 32px !important; margin: 0 !important; padding: 2px !important; }
 html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock > .blockTypeInlinePicker { order: 2; }
-html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock.sdArrow { background: #216475 !important; color: #fff !important; }
+html[data-mobile-ui] #mobileEditor #sMSPTextList .textEditorBlock.sdArrow { background: #000 !important; color: #fff !important; }
 html[data-mobile-ui] #mobileEditor[data-jiggle="blocks"] #sMSPTextList .textEditorBlock.hasBlockDelete { width: 116px !important; min-width: 116px !important; }
 html[data-mobile-ui] #mobileEditor #sMSPTextList .mobileJiggleCheck { order: -2; }
 

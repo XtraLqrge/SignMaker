@@ -1,7 +1,43 @@
 class Panel {
   static standardBorderThickness = 0.18;
   static legacyBorderThickness = 0.2;
+  static oldBorderWidthKey = "signMaker.oldBorderWidth";
   static defaultBorderThickness = Panel.standardBorderThickness;
+
+  /** The saved Old 0.2 rem borders setting, or null when it was never changed. */
+  static readOldBorderWidthSetting() {
+    try {
+      const saved = window.localStorage.getItem(Panel.oldBorderWidthKey);
+      return saved === "true" ? true : saved === "false" ? false : null;
+    } catch { return null; }
+  }
+
+  static useOldBorderWidth(enabled) {
+    Panel.defaultBorderThickness = enabled ? Panel.legacyBorderThickness : Panel.standardBorderThickness;
+  }
+
+  /**
+   * Width for a border or divider being added to a panel. It matches the panel,
+   * except that the old default also applies on panels with the standard border.
+   */
+  static getNewLineThickness(panel) {
+    const width = Panel.getBorderThickness(panel);
+    return width === Panel.standardBorderThickness ? Panel.defaultBorderThickness : width;
+  }
+
+  /** Give a built-in template the current default width; custom widths stay. */
+  static applyDefaultLineWidths(value) {
+    if (!value || typeof value !== "object") return;
+    for (const [name, child] of Object.entries(value)) {
+      if (["borderThickness", "outerBorderThickness", "dividerHeight", "dividerThickness"].includes(name)) {
+        if ([Panel.standardBorderThickness, Panel.legacyBorderThickness].includes(parseFloat(child))) {
+          value[name] = Panel.defaultBorderThickness;
+        }
+      } else {
+        Panel.applyDefaultLineWidths(child);
+      }
+    }
+  }
 
   /**
    * Creates a new Panel consisting of a sign and an exit tab.
@@ -40,11 +76,28 @@ class Panel {
     } else {
       this.borderRadius = Panel.prototype.defaultBorderRadius;
     }
+    this.roundedCorners = "All";
+  }
+
+  /** Which corners the border radius rounds: "All", "Top" or "Bottom". */
+  static normalizeRoundedCorners(value) {
+    return value === "Top" || value === "Bottom" ? value : "All";
+  }
+
+  /** The rem radius of the top and bottom corner pairs. */
+  static getCornerRadii(panel) {
+    const parsed = parseFloat(panel?.borderRadius);
+    const radius = Number.isFinite(parsed) ? Math.max(0, parsed) : Panel.prototype.defaultBorderRadius;
+    const rounded = Panel.normalizeRoundedCorners(panel?.roundedCorners);
+    return {
+      top: rounded === "Bottom" ? 0 : radius,
+      bottom: rounded === "Top" ? 0 : radius,
+    };
   }
 
   newExitTab() {
     const exitTab = new ExitTab();
-    exitTab.borderThickness = Panel.getBorderThickness(this);
+    exitTab.borderThickness = Panel.getNewLineThickness(this);
 
     this.exitTabs.push(exitTab);
   }
@@ -113,6 +166,24 @@ class Panel {
     // panel's upper material. Existing normal-border spacing is retained.
     return panel.outerBorder === true && !embedded && parseFloat(bottomBorder) > 0
       ? Panel.getOuterBorderThickness(panel) * 2 : 0;
+  }
+
+  // Button copy layers drawn over this panel, in drawing order. "glow" is a
+  // display mode for the other layers, so it only counts alongside one.
+  static getButtonCopyLayers(panel = {}) {
+    if (panel.isVms === true) return [];
+    const layers = Panel.buttonCopyLayers.filter(({ key }) => panel[key] === true).map(({ layer }) => layer);
+    return layers.some(layer => layer !== "glow") ? layers : [];
+  }
+
+  static get buttonCopyLayers() {
+    return [
+      { key: "buttonCopyBorders", layer: "borders" },
+      { key: "buttonCopyText", layer: "text" },
+      { key: "buttonCopyShields", layer: "shields" },
+      { key: "buttonCopyArrows", layer: "arrows" },
+      { key: "buttonCopyGlow", layer: "glow" },
+    ];
   }
 
   static setBorderThickness(panel, value) {
@@ -187,3 +258,6 @@ Panel.prototype.cornerType = ["Sharp", "Round"];
 /* ^^^ DO NOT CHANGE THIS, IDK WHY BUT THE ENTIRE PROGRAM BREAKS WITHOUT THIS LINE ^^^ */
 
 Panel.prototype.defaultBorderRadius = 0.75;
+
+// Apply the saved default before the first panel is made.
+Panel.useOldBorderWidth(Panel.readOldBorderWidthSetting() === true);

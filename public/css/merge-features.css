@@ -124,6 +124,11 @@
 }
 .bE-groupedBlockElement { display:inline-flex; flex-direction:column; min-width:0; box-sizing:border-box; }
 .bE-groupedBlockElementContent { width:100%; }
+/* Tables: borders on each cell draw the dividers (see TableElement). */
+.bE-tableElement { display:inline-grid; box-sizing:border-box; min-width:0; }
+.bE-tableElement.fullWidth { display:grid; flex:1 1 auto; }
+.bE-tableCell { display:flex; flex-direction:column; box-sizing:border-box; min-width:0; min-height:0; }
+.bE-tableCellContent { max-width:100%; }
 .mergeBlockTools, .mergeGroupNav { display:flex; align-items:center; flex-wrap:wrap; gap:0.4rem; padding:0.45rem 0; }
 .mergeGroupNav.hidden, .mergeGroupProperties.hidden { display:none; }
 .mergeBlockTools label { margin:0; }
@@ -149,3 +154,24 @@
 .blockElementMaster.hasEdgeRows::before { order:1; }
 .blockElementMaster.hasEdgeRows::after { order:3; }
 .legacyRouteNumberStyle { isolation:isolate; }
+
+/* Table editor: settings pane and the cell picker shown inside a table. */
+.tableSizeControls { display:flex; flex-wrap:wrap; align-items:center; gap:0.35rem; }
+.tableSizeControls #sdTableSizeText { min-width:3rem; font-variant-numeric:tabular-nums; }
+.tableSizeControls button, .tableStructureButtons button { padding:0.2rem 0.5rem; font-size:0.8rem; }
+.tableSizeControls button:disabled, .tableStructureButtons button:disabled { opacity:0.45; }
+.tableCellEditor { display:grid; gap:0.5rem; padding:0.5rem 0; border-bottom:1px solid rgba(var(--baseColor),0.2); }
+.tableCellEditor.hidden { display:none; }
+.tableCellEditorHeader { display:flex; justify-content:space-between; gap:0.5rem; font-size:0.85rem; }
+.tableCellEditorHeader #sMSPTableCellLabel { opacity:0.75; }
+.tableCellGrid { display:grid; gap:0; border:1px solid rgba(var(--baseColor),0.35); border-radius:0.3rem; overflow:hidden; }
+.tableCellButton { width:100%; min-width:0; min-height:2rem; margin:0; padding:0.3rem 0.4rem; border:0; border-radius:0;
+  box-shadow:inset 0 0 0 0.5px rgba(var(--baseColor),0.35); background:transparent; color:inherit;
+  font-size:0.75rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+.tableCellButton:hover { background:var(--hoverColor); }
+.tableCellButton.blank { font-style:italic; opacity:0.7; }
+#sMSPTableCellGrid .tableCellButton.selected { background:rgb(196, 18, 48); color:white; opacity:1; }
+.tableCellButton:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+.tableStructureButtons { display:flex; flex-wrap:wrap; gap:0.35rem; }
+.tableCellSettings { display:grid; grid-template-columns:max-content minmax(5rem,1fr); gap:0.45rem; align-items:center; }
+.tableCellSettings label { margin:0; }

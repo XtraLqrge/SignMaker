@@ -58,7 +58,7 @@ function harness({minified=false, snapshot=null, preferences=false} = {}) {
   const html = new Node('html');
   const make = tag => new Node(tag);
   const note = event => events.push(event);
-  const supportSource = manifest.assets.find(asset => asset.source === 'js/FDOTSupports.js').output;
+  const supportSources = manifest.assets.filter(asset => /^js\/(?:FDOT|TxDOT|Illinois)Supports\.js$/.test(asset.source)).map(asset => asset.output);
   const createPaintDom = () => {
     const panelElmt=make('div'),signElmt=make('div'),blockMasterElmt=make('div'),row=make('div'),block=make('div');
     panelElmt.className='panel';signElmt.className='sign';blockMasterElmt.className='blockElementMaster';row.className='blockElementRow';
@@ -75,7 +75,7 @@ function harness({minified=false, snapshot=null, preferences=false} = {}) {
   const document={currentScript:{dataset:{editorScripts:JSON.stringify(manifest.deferredEditor),editorCss:manifest.deferredStyles}},
     documentElement:html,visibilityState:'visible',fonts:{ready:Promise.resolve()},createElement:make,
     head:{appendChild:node=>{
-      if (node.src === supportSource) {
+      if (supportSources.includes(node.src)) {
         note('post-support-request');
         node.onload();
         return;

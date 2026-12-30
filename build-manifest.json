@@ -1,21 +1,23 @@
 {
   "format": 2,
-  "scriptCount": 15,
+  "scriptCount": 16,
   "localStylesheetCount": 1,
   "deferredEditor": [
-    "js/AlignmentButtons.f1278edc85d1f9aa.js",
+    "js/AlignmentButtons.9c8c1f9a7e3dd38d.js",
     "js/NativeSelect.0c2231dabf58425b.js",
     "js/DiagrammaticRoadEngine.ed376fca86256846.js",
     "js/Diagrammatics.54d7f24ea8e0ad8f.js",
     "js/Roundabout.08d36150961b04b3.js",
-    "js/SpecialPanelLayout.bffec97481445d10.js",
+    "js/SpecialPanelLayout.ff9586460b197e77.js",
     "js/DragFeedback.c8d142298bb8170a.js",
-    "js/FDOTSupports.e0f84e417f316e4b.js",
+    "js/FDOTSupports.aaed881247c8e085.js",
+    "js/TxDOTSupports.565dcc03accc7b48.js",
+    "js/IllinoisSupports.78260c19b8503e42.js",
     "js/IconPicker.9fc7b8f8437c4985.js",
     "js/HighwayVarFonts.a64ac12e2b96146a.js",
     "js/PickerSearch.c28526c28f803968.js",
     "js/ShieldPickerSettings.ba5aff1fb8408a92.js",
-    "js/form.aebbd9443267527c.js",
+    "js/form.13535ac590cc9a73.js",
     "js/IndexDB.ed3f5570a8a35ea9.js",
     "js/CustomShields.85049f03f2f32351.js",
     "js/SignDocument.80d6283176c6b87c.js",
@@ -23,36 +25,38 @@
     "js/BannerExport.756f25b1d01bf526.js",
     "js/VmsElement.1863b5aa41125839.js",
     "js/CaliforniaExit.0c392f8cf54132fb.js",
-    "js/GuideArrowDefaults.d03e7a287ff870d8.js",
+    "js/ButtonCopy.5d0e025f9273aa0d.js",
+    "js/GuideArrowDefaults.9888f9e80c391f5d.js",
     "js/AplSpacing.3c346fe25b12d0ef.js",
-    "js/BlockContextMenu.da04750cc8a3f445.js",
+    "js/BlockContextMenu.eaf05d2b62451b58.js",
     "js/CopyPanelMenu.1e988b6fa65dbf39.js",
     "js/BlockProperties.6f2db5dd157979d1.js",
     "js/MobileGestures.7a19b39ba2013f29.js",
-    "js/MobileSubpanels.ec1f161c2862c159.js",
+    "js/MobileSubpanels.6f070487f3042551.js",
     "js/MobileExitTabs.f8fda87d6dcf29ef.js",
-    "js/MobileForms.a305d801a38e642f.js",
+    "js/MobileForms.741657c9ea837610.js",
     "js/MobileShieldMaker.d31ee9360c8ed540.js",
-    "js/MobileUI.1987eb00a21a13e2.js",
+    "js/MobileUI.f244f9c1acb67162.js",
     "js/MobileDropdowns.82efb2293f24f97e.js",
-    "js/MergeUI.4936fb8cce48c546.js",
+    "js/TableUI.2c0c9826ead7c9f9.js",
+    "js/MergeUI.b29abb8ba83d0a8d.js",
     "js/Settings22.48c17b23414cdb7b.js",
     "js/DropdownTheme.483f02b41085e153.js"
   ],
-  "deferredStyles": "css/app.0025dccba12b571c.css",
+  "deferredStyles": "css/app.19ee2072ce5b0e24.css",
   "startupJS": {
-    "bytes": 645596,
-    "gzipBytes": 179244,
-    "brotliBytes": 148842
+    "bytes": 671809,
+    "gzipBytes": 187447,
+    "brotliBytes": 156206
   },
   "criticalCSS": {
-    "bytes": 292778,
-    "gzipBytes": 63472,
-    "brotliBytes": 54441
+    "bytes": 297164,
+    "gzipBytes": 64336,
+    "brotliBytes": 54807
   },
   "inlineFontHelper": {
     "bytes": 8594,
-    "gzipBytes": 2503,
+    "gzipBytes": 2504,
     "brotliBytes": 2185
   },
   "uiIconFont": {
@@ -62,276 +66,276 @@
   },
   "assets": [
     {
-      "output": "export-assets/724b3575eb79abc2.js",
+      "output": "export-assets/9fc05ff02987032f.js",
       "exportOnly": true,
-      "bytes": 1162871
+      "bytes": 1169483
     },
     {
-      "output": "export-assets/dd5d63e93ee18478.js",
+      "output": "export-assets/ff0db0bac6b5c7a0.js",
       "exportOnly": true,
-      "bytes": 807527
+      "bytes": 812187
     },
     {
-      "output": "export-assets/91397fadae7b3693.js",
+      "output": "export-assets/153c7eb86ecb8917.js",
       "exportOnly": true,
-      "bytes": 1399214
+      "bytes": 1407150
     },
     {
-      "output": "export-assets/7e863f96e7472f36.js",
+      "output": "export-assets/6d813d8be0900cef.js",
       "exportOnly": true,
-      "bytes": 62636
+      "bytes": 64812
     },
     {
-      "output": "export-assets/89e3038d979035c2.js",
+      "output": "export-assets/ee61bf53c833243c.js",
       "exportOnly": true,
-      "bytes": 1040239
+      "bytes": 1045239
     },
     {
-      "output": "export-assets/5445f9498989126a.js",
+      "output": "export-assets/082f11d96e257335.js",
       "exportOnly": true,
-      "bytes": 1040297
+      "bytes": 1045309
     },
     {
-      "output": "export-assets/b7eabccb164db691.js",
+      "output": "export-assets/85a4eb0ffbf3ad29.js",
       "exportOnly": true,
-      "bytes": 955
+      "bytes": 939
     },
     {
-      "output": "export-assets/9c89b6c51f1fc22f.js",
+      "output": "export-assets/93f4fff87521491c.js",
       "exportOnly": true,
-      "bytes": 5830
+      "bytes": 5822
     },
     {
-      "output": "export-assets/be05f0c8101e21b1.js",
+      "output": "export-assets/9888b72ed68d54ee.js",
       "exportOnly": true,
-      "bytes": 13079
+      "bytes": 12991
     },
     {
-      "output": "export-assets/b08bc1c3f2b58fee.js",
+      "output": "export-assets/45d16a4621920322.js",
       "exportOnly": true,
-      "bytes": 1822
+      "bytes": 1794
     },
     {
-      "output": "export-assets/d18996a5eda2c48e.js",
+      "output": "export-assets/4bdad975e05bce78.js",
       "exportOnly": true,
-      "bytes": 423343
+      "bytes": 428295
     },
     {
-      "output": "export-assets/77fd547087409310.js",
+      "output": "export-assets/f432e6655f6a5c99.js",
       "exportOnly": true,
-      "bytes": 951511
+      "bytes": 963307
     },
     {
-      "output": "export-assets/a94e0159a43889a1.js",
+      "output": "export-assets/a760ae81a7fb0329.js",
       "exportOnly": true,
-      "bytes": 503031
+      "bytes": 508711
     },
     {
-      "output": "export-assets/1855dea363ee9ddb.js",
+      "output": "export-assets/16d1a162c12d711b.js",
       "exportOnly": true,
-      "bytes": 305603
+      "bytes": 309007
     },
     {
-      "output": "export-assets/6893a113e08179b2.js",
+      "output": "export-assets/a058c44cb4401eec.js",
       "exportOnly": true,
-      "bytes": 450599
+      "bytes": 455611
     },
     {
-      "output": "export-assets/7454fd548ba04bb8.js",
+      "output": "export-assets/b1cb88db665b9a3b.js",
       "exportOnly": true,
-      "bytes": 161487
+      "bytes": 163019
     },
     {
-      "output": "export-assets/b36098ce6fcecb4d.js",
+      "output": "export-assets/f10036d3c4fbe804.js",
       "exportOnly": true,
-      "bytes": 1092151
+      "bytes": 1100707
     },
     {
-      "output": "export-assets/22d8fcf2f9bb38b0.js",
+      "output": "export-assets/4ee583241f9948f7.js",
       "exportOnly": true,
-      "bytes": 6448
+      "bytes": 6424
     },
     {
-      "output": "export-assets/eb81ca26df99c00c.js",
+      "output": "export-assets/fdccaba919aa2200.js",
       "exportOnly": true,
-      "bytes": 18151
+      "bytes": 18095
     },
     {
-      "output": "export-assets/a1a4b36841f51562.js",
+      "output": "export-assets/84e440ea9c61d3b4.js",
       "exportOnly": true,
-      "bytes": 674311
+      "bytes": 681999
     },
     {
-      "output": "export-assets/668fa5699d7897f7.js",
+      "output": "export-assets/0e7f91fc4c56c724.js",
       "exportOnly": true,
-      "bytes": 19600
+      "bytes": 19516
     },
     {
-      "output": "export-assets/155cc5a7e9e49168.js",
+      "output": "export-assets/c3a3f946f503482d.js",
       "exportOnly": true,
-      "bytes": 1409
+      "bytes": 1385
     },
     {
-      "output": "export-assets/18889fa47e79d0ed.js",
+      "output": "export-assets/76d5c5da7d108193.js",
       "exportOnly": true,
-      "bytes": 1348555
+      "bytes": 1363207
     },
     {
-      "output": "export-assets/5639c7da2531cd01.js",
+      "output": "export-assets/4112be7cb98df6a2.js",
       "exportOnly": true,
-      "bytes": 3246
+      "bytes": 3186
     },
     {
-      "output": "export-assets/192409a973483311.js",
+      "output": "export-assets/0d309e8dc29365f8.js",
       "exportOnly": true,
-      "bytes": 7902
+      "bytes": 7846
     },
     {
-      "output": "export-assets/1f4452438dad0257.js",
+      "output": "export-assets/69e60a42636bc1d2.js",
       "exportOnly": true,
-      "bytes": 10582
+      "bytes": 10526
     },
     {
-      "output": "export-assets/78b30050a01f0892.js",
+      "output": "export-assets/3f22fa3fbcbed942.js",
       "exportOnly": true,
-      "bytes": 39467
+      "bytes": 39475
     },
     {
-      "output": "export-assets/4328cbfabbdc47dc.js",
+      "output": "export-assets/9d8e2fefc248f856.js",
       "exportOnly": true,
-      "bytes": 1660070
+      "bytes": 1680142
     },
     {
-      "output": "export-assets/5d82f0510540fd84.js",
+      "output": "export-assets/a393e051c55c08f6.js",
       "exportOnly": true,
-      "bytes": 12047
+      "bytes": 11991
     },
     {
-      "output": "export-assets/e5dd31e8b93513a2.js",
+      "output": "export-assets/9ae494f4ba7abd11.js",
       "exportOnly": true,
-      "bytes": 99504
+      "bytes": 99516
     },
     {
-      "output": "export-assets/964e2a5ed208a02c.js",
+      "output": "export-assets/9ef69c98e2679220.js",
       "exportOnly": true,
-      "bytes": 2268575
+      "bytes": 2295847
     },
     {
-      "output": "export-assets/18e94407b780d36d.js",
+      "output": "export-assets/f42e8f8e4180c2b3.js",
       "exportOnly": true,
-      "bytes": 13490
+      "bytes": 13494
     },
     {
-      "output": "export-assets/4305e0caffee7c0c.js",
+      "output": "export-assets/0579b4107f530f3b.js",
       "exportOnly": true,
-      "bytes": 479662
+      "bytes": 482730
     },
     {
-      "output": "export-assets/db8a9655b1eb7eb4.js",
+      "output": "export-assets/a9bae82cb3772801.js",
       "exportOnly": true,
-      "bytes": 189390
+      "bytes": 189602
     },
     {
-      "output": "export-assets/6d54eb63fc1f462a.js",
+      "output": "export-assets/c0d0e7aa02bb2a58.js",
       "exportOnly": true,
-      "bytes": 304594
+      "bytes": 306502
     },
     {
-      "output": "export-assets/e7cc2452311986cb.js",
+      "output": "export-assets/f90bdf1a9d50c446.js",
       "exportOnly": true,
-      "bytes": 5035462
+      "bytes": 5069850
     },
     {
-      "output": "export-assets/8f60c2154b27de48.js",
+      "output": "export-assets/34a374af3696e92b.js",
       "exportOnly": true,
-      "bytes": 12562
+      "bytes": 12522
     },
     {
-      "output": "export-assets/6c41d24a3f2e228a.js",
+      "output": "export-assets/98c089437fef3196.js",
       "exportOnly": true,
-      "bytes": 117698
+      "bytes": 118330
     },
     {
-      "output": "export-assets/e4a3bda5174e40ac.js",
+      "output": "export-assets/cc2f4d522cd0209e.js",
       "exportOnly": true,
-      "bytes": 240286
+      "bytes": 241762
     },
     {
-      "output": "export-assets/d0c6156cf028e9c3.js",
+      "output": "export-assets/635bcbd39a473e51.js",
       "exportOnly": true,
-      "bytes": 17982
+      "bytes": 17926
     },
     {
-      "output": "export-assets/aeed16eb6d00bb0f.js",
+      "output": "export-assets/b154fd7fafdc688f.js",
       "exportOnly": true,
-      "bytes": 59382
+      "bytes": 59426
     },
     {
-      "output": "export-assets/9934749a8a0f00af.js",
+      "output": "export-assets/5c87f0541e88a186.js",
       "exportOnly": true,
-      "bytes": 547898
+      "bytes": 551410
     },
     {
-      "output": "export-assets/9f1d5045399ce619.js",
+      "output": "export-assets/e9f7263d15d1e501.js",
       "exportOnly": true,
-      "bytes": 25842
+      "bytes": 25798
     },
     {
-      "output": "export-assets/7ce812e37c0a0e25.js",
+      "output": "export-assets/42804b9f9592c3b8.js",
       "exportOnly": true,
-      "bytes": 808694
+      "bytes": 813902
     },
     {
-      "output": "export-assets/947ad252aaaab8cb.js",
+      "output": "export-assets/864106014905de69.js",
       "exportOnly": true,
-      "bytes": 198422
+      "bytes": 200070
     },
     {
-      "output": "export-assets/d0e8f22c62b235cf.js",
+      "output": "export-assets/b4893fa76b57e42f.js",
       "exportOnly": true,
-      "bytes": 1885130
+      "bytes": 1898342
     },
     {
-      "output": "export-assets/e49e82ca8e790ac7.js",
+      "output": "export-assets/d67f7a3647a75184.js",
       "exportOnly": true,
-      "bytes": 767330
+      "bytes": 776090
     },
     {
-      "output": "export-assets/092bbbc602dff87d.js",
+      "output": "export-assets/32bcdec3296f7a8f.js",
       "exportOnly": true,
-      "bytes": 507798
+      "bytes": 512662
     },
     {
-      "output": "export-assets/4a1b529d06e2d62a.js",
+      "output": "export-assets/88063ab8547dfec5.js",
       "exportOnly": true,
-      "bytes": 1961294
+      "bytes": 1974718
     },
     {
-      "output": "export-assets/427fd98ee85731fe.js",
+      "output": "export-assets/ab994c631f16bc09.js",
       "exportOnly": true,
-      "bytes": 195164
+      "bytes": 197180
     },
     {
-      "output": "export-assets/3a826f1affc71422.js",
+      "output": "export-assets/1b1367fec96502c0.js",
       "exportOnly": true,
-      "bytes": 45682
+      "bytes": 46050
     },
     {
-      "output": "export-assets/2a74f59bd222a3f2.js",
+      "output": "export-assets/59df7ede4e491559.js",
       "exportOnly": true,
-      "bytes": 7916939
+      "bytes": 8024291
     },
     {
       "source": "js/EditorRuntime.js",
       "output": "js/EditorRuntime.22e3b656e2676515.js",
       "original": {
         "bytes": 2683,
-        "gzipBytes": 1025,
+        "gzipBytes": 1026,
         "brotliBytes": 856
       },
       "optimized": {
         "bytes": 1708,
-        "gzipBytes": 865,
+        "gzipBytes": 867,
         "brotliBytes": 731
       }
     },
@@ -340,12 +344,12 @@
       "output": "js/lib.fe59e1d3b9e31c9f.js",
       "original": {
         "bytes": 1754,
-        "gzipBytes": 790,
+        "gzipBytes": 788,
         "brotliBytes": 645
       },
       "optimized": {
         "bytes": 746,
-        "gzipBytes": 472,
+        "gzipBytes": 473,
         "brotliBytes": 393
       }
     },
@@ -354,12 +358,12 @@
       "output": "js/ShieldFallbacks.2e935e76679a9d08.js",
       "original": {
         "bytes": 352349,
-        "gzipBytes": 190606,
+        "gzipBytes": 192463,
         "brotliBytes": 178139
       },
       "optimized": {
         "bytes": 352338,
-        "gzipBytes": 190592,
+        "gzipBytes": 192450,
         "brotliBytes": 178101
       }
     },
@@ -368,27 +372,27 @@
       "output": "js/Shield.f5178a5830cb822f.js",
       "original": {
         "bytes": 40107,
-        "gzipBytes": 9174,
+        "gzipBytes": 9035,
         "brotliBytes": 7871
       },
       "optimized": {
         "bytes": 29669,
-        "gzipBytes": 8262,
+        "gzipBytes": 8119,
         "brotliBytes": 7091
       }
     },
     {
       "source": "js/Sign.js",
-      "output": "js/Sign.9a3cc15219b5c146.js",
+      "output": "js/Sign.44a07f54fb85072f.js",
       "original": {
-        "bytes": 21045,
-        "gzipBytes": 5443,
-        "brotliBytes": 4755
+        "bytes": 21477,
+        "gzipBytes": 5530,
+        "brotliBytes": 4860
       },
       "optimized": {
-        "bytes": 12726,
-        "gzipBytes": 4477,
-        "brotliBytes": 3975
+        "bytes": 13059,
+        "gzipBytes": 4577,
+        "brotliBytes": 4072
       }
     },
     {
@@ -396,7 +400,7 @@
       "output": "js/ExitTab.d95626a2604279ab.js",
       "original": {
         "bytes": 18645,
-        "gzipBytes": 3828,
+        "gzipBytes": 3829,
         "brotliBytes": 3372
       },
       "optimized": {
@@ -407,16 +411,16 @@
     },
     {
       "source": "js/Panel.js",
-      "output": "js/Panel.a4d6f65e12d3d625.js",
+      "output": "js/Panel.7afb0602e66e2c67.js",
       "original": {
-        "bytes": 6199,
-        "gzipBytes": 1867,
-        "brotliBytes": 1594
+        "bytes": 9186,
+        "gzipBytes": 2837,
+        "brotliBytes": 2427
       },
       "optimized": {
-        "bytes": 4159,
-        "gzipBytes": 1569,
-        "brotliBytes": 1345
+        "bytes": 6430,
+        "gzipBytes": 2386,
+        "brotliBytes": 2049
       }
     },
     {
@@ -424,13 +428,27 @@
       "output": "js/PanelBorders.03be3246cd4f0a04.js",
       "original": {
         "bytes": 11638,
-        "gzipBytes": 3687,
+        "gzipBytes": 3673,
         "brotliBytes": 3231
       },
       "optimized": {
         "bytes": 7155,
-        "gzipBytes": 2960,
+        "gzipBytes": 2953,
         "brotliBytes": 2611
+      }
+    },
+    {
+      "source": "js/DividerCorners.js",
+      "output": "js/DividerCorners.0faf539fa6555c65.js",
+      "original": {
+        "bytes": 13239,
+        "gzipBytes": 4172,
+        "brotliBytes": 3658
+      },
+      "optimized": {
+        "bytes": 7291,
+        "gzipBytes": 3003,
+        "brotliBytes": 2655
       }
     },
     {
@@ -438,12 +456,12 @@
       "output": "js/PanelDrag.ab4bab4047ff9b6f.js",
       "original": {
         "bytes": 10587,
-        "gzipBytes": 3233,
+        "gzipBytes": 3245,
         "brotliBytes": 2823
       },
       "optimized": {
         "bytes": 6101,
-        "gzipBytes": 2542,
+        "gzipBytes": 2549,
         "brotliBytes": 2255
       }
     },
@@ -452,27 +470,27 @@
       "output": "js/VmsPanel.f3ed5e6f0748d59f.js",
       "original": {
         "bytes": 23632,
-        "gzipBytes": 6861,
+        "gzipBytes": 6859,
         "brotliBytes": 5955
       },
       "optimized": {
         "bytes": 14009,
-        "gzipBytes": 5452,
+        "gzipBytes": 5461,
         "brotliBytes": 4799
       }
     },
     {
       "source": "js/Post.js",
-      "output": "js/Post.ee38d80bc36d8ac8.js",
+      "output": "js/Post.667e2e15f311ec0c.js",
       "original": {
-        "bytes": 7299,
-        "gzipBytes": 2000,
-        "brotliBytes": 1715
+        "bytes": 7610,
+        "gzipBytes": 2100,
+        "brotliBytes": 1813
       },
       "optimized": {
-        "bytes": 4998,
-        "gzipBytes": 1638,
-        "brotliBytes": 1426
+        "bytes": 5246,
+        "gzipBytes": 1737,
+        "brotliBytes": 1498
       }
     },
     {
@@ -480,12 +498,12 @@
       "output": "js/Arrows.40ab7892bc2c752b.js",
       "original": {
         "bytes": 976,
-        "gzipBytes": 435,
+        "gzipBytes": 427,
         "brotliBytes": 342
       },
       "optimized": {
         "bytes": 828,
-        "gzipBytes": 409,
+        "gzipBytes": 406,
         "brotliBytes": 355
       }
     },
@@ -494,27 +512,27 @@
       "output": "js/IconFallbacks.d438a3a04387fedd.js",
       "original": {
         "bytes": 1759458,
-        "gzipBytes": 956695,
+        "gzipBytes": 962782,
         "brotliBytes": 895245
       },
       "optimized": {
         "bytes": 1759456,
-        "gzipBytes": 956697,
+        "gzipBytes": 962779,
         "brotliBytes": 895430
       }
     },
     {
       "source": "js/Control.js",
-      "output": "js/Control.bd1794e112ae5f14.js",
+      "output": "js/Control.05182b6b805004b5.js",
       "original": {
-        "bytes": 308615,
-        "gzipBytes": 63679,
-        "brotliBytes": 51915
+        "bytes": 320909,
+        "gzipBytes": 66155,
+        "brotliBytes": 54225
       },
       "optimized": {
-        "bytes": 200635,
-        "gzipBytes": 51484,
-        "brotliBytes": 42377
+        "bytes": 209409,
+        "gzipBytes": 53594,
+        "brotliBytes": 44399
       }
     },
     {
@@ -522,12 +540,12 @@
       "output": "js/SubPanels.d4d392b29959e7d4.js",
       "original": {
         "bytes": 1675,
-        "gzipBytes": 637,
+        "gzipBytes": 632,
         "brotliBytes": 531
       },
       "optimized": {
         "bytes": 882,
-        "gzipBytes": 448,
+        "gzipBytes": 446,
         "brotliBytes": 368
       }
     },
@@ -536,27 +554,27 @@
       "output": "js/HtmlToImage.27f73655f8a42531.js",
       "original": {
         "bytes": 17217,
-        "gzipBytes": 5612,
+        "gzipBytes": 5577,
         "brotliBytes": 4910
       },
       "optimized": {
         "bytes": 16918,
-        "gzipBytes": 5603,
+        "gzipBytes": 5565,
         "brotliBytes": 4902
       }
     },
     {
       "source": "js/ExportAssets.js",
-      "output": "js/ExportAssets.1921651b5104b9cf.js",
+      "output": "js/ExportAssets.9622654570d10e67.js",
       "original": {
-        "bytes": 156329,
-        "gzipBytes": 11939,
-        "brotliBytes": 9400
+        "bytes": 291203,
+        "gzipBytes": 60486,
+        "brotliBytes": 32218
       },
       "optimized": {
-        "bytes": 154019,
-        "gzipBytes": 11722,
-        "brotliBytes": 9119
+        "bytes": 286245,
+        "gzipBytes": 60161,
+        "brotliBytes": 31987
       }
     },
     {
@@ -569,7 +587,7 @@
       },
       "optimized": {
         "bytes": 2938,
-        "gzipBytes": 638,
+        "gzipBytes": 637,
         "brotliBytes": 488
       }
     },
@@ -578,12 +596,12 @@
       "output": "js/VectorExport.1ede2f4303dbf52a.js",
       "original": {
         "bytes": 42466,
-        "gzipBytes": 12645,
+        "gzipBytes": 12610,
         "brotliBytes": 11187
       },
       "optimized": {
         "bytes": 24043,
-        "gzipBytes": 9784,
+        "gzipBytes": 9776,
         "brotliBytes": 8759
       }
     },
@@ -592,12 +610,12 @@
       "output": "js/vendor/webp/encoder.08db999b98fd611d.js",
       "original": {
         "bytes": 415141,
-        "gzipBytes": 161808,
+        "gzipBytes": 162641,
         "brotliBytes": 133656
       },
       "optimized": {
         "bytes": 399346,
-        "gzipBytes": 159122,
+        "gzipBytes": 159813,
         "brotliBytes": 131134
       }
     },
@@ -606,41 +624,41 @@
       "output": "js/PresetTemplates.15d2fea454f67c3f.js",
       "original": {
         "bytes": 61978,
-        "gzipBytes": 3634,
+        "gzipBytes": 3627,
         "brotliBytes": 2876
       },
       "optimized": {
         "bytes": 54027,
-        "gzipBytes": 3502,
+        "gzipBytes": 3491,
         "brotliBytes": 2790
       }
     },
     {
       "source": "js/main.js",
-      "output": "js/main.a5e16b91f388db66.js",
+      "output": "js/main.cb4311b63537736f.js",
       "original": {
-        "bytes": 790675,
-        "gzipBytes": 143066,
-        "brotliBytes": 112666
+        "bytes": 803638,
+        "gzipBytes": 145845,
+        "brotliBytes": 115069
       },
       "optimized": {
-        "bytes": 348268,
-        "gzipBytes": 94770,
-        "brotliBytes": 77719
+        "bytes": 355527,
+        "gzipBytes": 96955,
+        "brotliBytes": 79517
       }
     },
     {
       "source": "js/AlignmentButtons.js",
-      "output": "js/AlignmentButtons.f1278edc85d1f9aa.js",
+      "output": "js/AlignmentButtons.9c8c1f9a7e3dd38d.js",
       "original": {
-        "bytes": 4743,
-        "gzipBytes": 1542,
-        "brotliBytes": 1285
+        "bytes": 5475,
+        "gzipBytes": 1733,
+        "brotliBytes": 1463
       },
       "optimized": {
-        "bytes": 2904,
-        "gzipBytes": 1265,
-        "brotliBytes": 1068
+        "bytes": 3371,
+        "gzipBytes": 1447,
+        "brotliBytes": 1228
       }
     },
     {
@@ -648,12 +666,12 @@
       "output": "js/NativeSelect.0c2231dabf58425b.js",
       "original": {
         "bytes": 21583,
-        "gzipBytes": 6150,
+        "gzipBytes": 6137,
         "brotliBytes": 5293
       },
       "optimized": {
         "bytes": 13559,
-        "gzipBytes": 5175,
+        "gzipBytes": 5183,
         "brotliBytes": 4479
       }
     },
@@ -662,12 +680,12 @@
       "output": "js/DiagrammaticRoadEngine.ed376fca86256846.js",
       "original": {
         "bytes": 231933,
-        "gzipBytes": 64140,
+        "gzipBytes": 63956,
         "brotliBytes": 53067
       },
       "optimized": {
         "bytes": 151186,
-        "gzipBytes": 51599,
+        "gzipBytes": 51490,
         "brotliBytes": 43731
       }
     },
@@ -676,12 +694,12 @@
       "output": "js/Diagrammatics.54d7f24ea8e0ad8f.js",
       "original": {
         "bytes": 69926,
-        "gzipBytes": 19804,
+        "gzipBytes": 19730,
         "brotliBytes": 17461
       },
       "optimized": {
         "bytes": 48541,
-        "gzipBytes": 15953,
+        "gzipBytes": 15916,
         "brotliBytes": 14171
       }
     },
@@ -690,27 +708,27 @@
       "output": "js/Roundabout.08d36150961b04b3.js",
       "original": {
         "bytes": 12513,
-        "gzipBytes": 4323,
+        "gzipBytes": 4309,
         "brotliBytes": 3670
       },
       "optimized": {
         "bytes": 11457,
-        "gzipBytes": 4074,
+        "gzipBytes": 4072,
         "brotliBytes": 3468
       }
     },
     {
       "source": "js/SpecialPanelLayout.js",
-      "output": "js/SpecialPanelLayout.bffec97481445d10.js",
+      "output": "js/SpecialPanelLayout.ff9586460b197e77.js",
       "original": {
-        "bytes": 18465,
-        "gzipBytes": 5079,
-        "brotliBytes": 4434
+        "bytes": 19632,
+        "gzipBytes": 5303,
+        "brotliBytes": 4635
       },
       "optimized": {
-        "bytes": 10182,
-        "gzipBytes": 3754,
-        "brotliBytes": 3312
+        "bytes": 10895,
+        "gzipBytes": 3957,
+        "brotliBytes": 3471
       }
     },
     {
@@ -718,27 +736,55 @@
       "output": "js/DragFeedback.c8d142298bb8170a.js",
       "original": {
         "bytes": 2143,
-        "gzipBytes": 960,
+        "gzipBytes": 966,
         "brotliBytes": 795
       },
       "optimized": {
         "bytes": 1580,
-        "gzipBytes": 848,
+        "gzipBytes": 849,
         "brotliBytes": 712
       }
     },
     {
       "source": "js/FDOTSupports.js",
-      "output": "js/FDOTSupports.e0f84e417f316e4b.js",
+      "output": "js/FDOTSupports.aaed881247c8e085.js",
       "original": {
-        "bytes": 31947,
-        "gzipBytes": 9290,
-        "brotliBytes": 8180
+        "bytes": 36975,
+        "gzipBytes": 10893,
+        "brotliBytes": 9634
       },
       "optimized": {
-        "bytes": 20005,
-        "gzipBytes": 7583,
-        "brotliBytes": 6661
+        "bytes": 22511,
+        "gzipBytes": 8755,
+        "brotliBytes": 7796
+      }
+    },
+    {
+      "source": "js/TxDOTSupports.js",
+      "output": "js/TxDOTSupports.565dcc03accc7b48.js",
+      "original": {
+        "bytes": 31211,
+        "gzipBytes": 9048,
+        "brotliBytes": 8134
+      },
+      "optimized": {
+        "bytes": 19805,
+        "gzipBytes": 7599,
+        "brotliBytes": 6822
+      }
+    },
+    {
+      "source": "js/IllinoisSupports.js",
+      "output": "js/IllinoisSupports.78260c19b8503e42.js",
+      "original": {
+        "bytes": 19624,
+        "gzipBytes": 6017,
+        "brotliBytes": 5369
+      },
+      "optimized": {
+        "bytes": 13119,
+        "gzipBytes": 5261,
+        "brotliBytes": 4716
       }
     },
     {
@@ -746,12 +792,12 @@
       "output": "js/IconPicker.9fc7b8f8437c4985.js",
       "original": {
         "bytes": 19471,
-        "gzipBytes": 5248,
+        "gzipBytes": 5250,
         "brotliBytes": 4532
       },
       "optimized": {
         "bytes": 13139,
-        "gzipBytes": 4393,
+        "gzipBytes": 4402,
         "brotliBytes": 3860
       }
     },
@@ -760,12 +806,12 @@
       "output": "js/HighwayVarFonts.a64ac12e2b96146a.js",
       "original": {
         "bytes": 1804,
-        "gzipBytes": 819,
+        "gzipBytes": 818,
         "brotliBytes": 683
       },
       "optimized": {
         "bytes": 1142,
-        "gzipBytes": 661,
+        "gzipBytes": 659,
         "brotliBytes": 537
       }
     },
@@ -774,12 +820,12 @@
       "output": "js/PickerSearch.c28526c28f803968.js",
       "original": {
         "bytes": 5438,
-        "gzipBytes": 1845,
+        "gzipBytes": 1848,
         "brotliBytes": 1560
       },
       "optimized": {
         "bytes": 3509,
-        "gzipBytes": 1553,
+        "gzipBytes": 1552,
         "brotliBytes": 1326
       }
     },
@@ -788,27 +834,27 @@
       "output": "js/ShieldPickerSettings.ba5aff1fb8408a92.js",
       "original": {
         "bytes": 16483,
-        "gzipBytes": 4623,
+        "gzipBytes": 4620,
         "brotliBytes": 4049
       },
       "optimized": {
         "bytes": 9731,
-        "gzipBytes": 3701,
+        "gzipBytes": 3704,
         "brotliBytes": 3275
       }
     },
     {
       "source": "js/form.js",
-      "output": "js/form.aebbd9443267527c.js",
+      "output": "js/form.13535ac590cc9a73.js",
       "original": {
-        "bytes": 971740,
-        "gzipBytes": 169399,
-        "brotliBytes": 129326
+        "bytes": 987008,
+        "gzipBytes": 172682,
+        "brotliBytes": 131858
       },
       "optimized": {
-        "bytes": 501073,
-        "gzipBytes": 117044,
-        "brotliBytes": 92197
+        "bytes": 510837,
+        "gzipBytes": 119591,
+        "brotliBytes": 94403
       }
     },
     {
@@ -816,12 +862,12 @@
       "output": "js/IndexDB.ed3f5570a8a35ea9.js",
       "original": {
         "bytes": 6171,
-        "gzipBytes": 1202,
+        "gzipBytes": 1207,
         "brotliBytes": 1047
       },
       "optimized": {
         "bytes": 3425,
-        "gzipBytes": 976,
+        "gzipBytes": 979,
         "brotliBytes": 860
       }
     },
@@ -830,12 +876,12 @@
       "output": "js/CustomShields.85049f03f2f32351.js",
       "original": {
         "bytes": 3912,
-        "gzipBytes": 1156,
+        "gzipBytes": 1163,
         "brotliBytes": 942
       },
       "optimized": {
         "bytes": 2833,
-        "gzipBytes": 1005,
+        "gzipBytes": 1009,
         "brotliBytes": 819
       }
     },
@@ -844,12 +890,12 @@
       "output": "js/SignDocument.80d6283176c6b87c.js",
       "original": {
         "bytes": 4940,
-        "gzipBytes": 1891,
+        "gzipBytes": 1899,
         "brotliBytes": 1594
       },
       "optimized": {
         "bytes": 3769,
-        "gzipBytes": 1659,
+        "gzipBytes": 1664,
         "brotliBytes": 1380
       }
     },
@@ -858,12 +904,12 @@
       "output": "js/SignMigrations.44299faad8c47dc6.js",
       "original": {
         "bytes": 11827,
-        "gzipBytes": 3379,
+        "gzipBytes": 3389,
         "brotliBytes": 2962
       },
       "optimized": {
         "bytes": 6644,
-        "gzipBytes": 2669,
+        "gzipBytes": 2677,
         "brotliBytes": 2373
       }
     },
@@ -872,12 +918,12 @@
       "output": "js/BannerExport.756f25b1d01bf526.js",
       "original": {
         "bytes": 7940,
-        "gzipBytes": 2413,
+        "gzipBytes": 2425,
         "brotliBytes": 2025
       },
       "optimized": {
         "bytes": 4660,
-        "gzipBytes": 1921,
+        "gzipBytes": 1931,
         "brotliBytes": 1611
       }
     },
@@ -886,12 +932,12 @@
       "output": "js/VmsElement.1863b5aa41125839.js",
       "original": {
         "bytes": 9353,
-        "gzipBytes": 3100,
+        "gzipBytes": 3104,
         "brotliBytes": 2634
       },
       "optimized": {
         "bytes": 5909,
-        "gzipBytes": 2589,
+        "gzipBytes": 2594,
         "brotliBytes": 2231
       }
     },
@@ -900,27 +946,41 @@
       "output": "js/CaliforniaExit.0c392f8cf54132fb.js",
       "original": {
         "bytes": 9099,
-        "gzipBytes": 2947,
+        "gzipBytes": 2956,
         "brotliBytes": 2531
       },
       "optimized": {
         "bytes": 5396,
-        "gzipBytes": 2302,
+        "gzipBytes": 2318,
         "brotliBytes": 2022
       }
     },
     {
-      "source": "js/GuideArrowDefaults.js",
-      "output": "js/GuideArrowDefaults.d03e7a287ff870d8.js",
+      "source": "js/ButtonCopy.js",
+      "output": "js/ButtonCopy.5d0e025f9273aa0d.js",
       "original": {
-        "bytes": 8476,
-        "gzipBytes": 2924,
-        "brotliBytes": 2562
+        "bytes": 42660,
+        "gzipBytes": 13250,
+        "brotliBytes": 11638
       },
       "optimized": {
-        "bytes": 6742,
-        "gzipBytes": 2567,
-        "brotliBytes": 2237
+        "bytes": 24920,
+        "gzipBytes": 10386,
+        "brotliBytes": 9188
+      }
+    },
+    {
+      "source": "js/GuideArrowDefaults.js",
+      "output": "js/GuideArrowDefaults.9888f9e80c391f5d.js",
+      "original": {
+        "bytes": 8594,
+        "gzipBytes": 2932,
+        "brotliBytes": 2565
+      },
+      "optimized": {
+        "bytes": 6859,
+        "gzipBytes": 2588,
+        "brotliBytes": 2243
       }
     },
     {
@@ -928,7 +988,7 @@
       "output": "js/AplSpacing.3c346fe25b12d0ef.js",
       "original": {
         "bytes": 3421,
-        "gzipBytes": 1322,
+        "gzipBytes": 1330,
         "brotliBytes": 1127
       },
       "optimized": {
@@ -939,16 +999,16 @@
     },
     {
       "source": "js/BlockContextMenu.js",
-      "output": "js/BlockContextMenu.da04750cc8a3f445.js",
+      "output": "js/BlockContextMenu.eaf05d2b62451b58.js",
       "original": {
-        "bytes": 4044,
-        "gzipBytes": 1596,
-        "brotliBytes": 1367
+        "bytes": 4169,
+        "gzipBytes": 1607,
+        "brotliBytes": 1378
       },
       "optimized": {
-        "bytes": 3243,
-        "gzipBytes": 1433,
-        "brotliBytes": 1211
+        "bytes": 3345,
+        "gzipBytes": 1455,
+        "brotliBytes": 1224
       }
     },
     {
@@ -956,12 +1016,12 @@
       "output": "js/CopyPanelMenu.1e988b6fa65dbf39.js",
       "original": {
         "bytes": 3368,
-        "gzipBytes": 1183,
+        "gzipBytes": 1185,
         "brotliBytes": 944
       },
       "optimized": {
         "bytes": 2231,
-        "gzipBytes": 1012,
+        "gzipBytes": 1015,
         "brotliBytes": 805
       }
     },
@@ -970,12 +1030,12 @@
       "output": "js/BlockProperties.6f2db5dd157979d1.js",
       "original": {
         "bytes": 7536,
-        "gzipBytes": 2321,
+        "gzipBytes": 2324,
         "brotliBytes": 2004
       },
       "optimized": {
         "bytes": 4783,
-        "gzipBytes": 1928,
+        "gzipBytes": 1933,
         "brotliBytes": 1680
       }
     },
@@ -984,27 +1044,27 @@
       "output": "js/MobileGestures.7a19b39ba2013f29.js",
       "original": {
         "bytes": 12301,
-        "gzipBytes": 3435,
+        "gzipBytes": 3442,
         "brotliBytes": 2967
       },
       "optimized": {
         "bytes": 7677,
-        "gzipBytes": 2877,
+        "gzipBytes": 2881,
         "brotliBytes": 2549
       }
     },
     {
       "source": "js/MobileSubpanels.js",
-      "output": "js/MobileSubpanels.ec1f161c2862c159.js",
+      "output": "js/MobileSubpanels.6f070487f3042551.js",
       "original": {
-        "bytes": 23084,
-        "gzipBytes": 6368,
-        "brotliBytes": 5566
+        "bytes": 23113,
+        "gzipBytes": 6358,
+        "brotliBytes": 5574
       },
       "optimized": {
-        "bytes": 14649,
-        "gzipBytes": 5004,
-        "brotliBytes": 4447
+        "bytes": 14672,
+        "gzipBytes": 5005,
+        "brotliBytes": 4454
       }
     },
     {
@@ -1012,27 +1072,27 @@
       "output": "js/MobileExitTabs.f8fda87d6dcf29ef.js",
       "original": {
         "bytes": 9574,
-        "gzipBytes": 2841,
+        "gzipBytes": 2843,
         "brotliBytes": 2455
       },
       "optimized": {
         "bytes": 5973,
-        "gzipBytes": 2348,
+        "gzipBytes": 2365,
         "brotliBytes": 2068
       }
     },
     {
       "source": "js/MobileForms.js",
-      "output": "js/MobileForms.a305d801a38e642f.js",
+      "output": "js/MobileForms.741657c9ea837610.js",
       "original": {
-        "bytes": 34389,
-        "gzipBytes": 8502,
-        "brotliBytes": 7469
+        "bytes": 35765,
+        "gzipBytes": 8815,
+        "brotliBytes": 7759
       },
       "optimized": {
-        "bytes": 22108,
-        "gzipBytes": 7057,
-        "brotliBytes": 6259
+        "bytes": 23206,
+        "gzipBytes": 7354,
+        "brotliBytes": 6523
       }
     },
     {
@@ -1040,27 +1100,27 @@
       "output": "js/MobileShieldMaker.d31ee9360c8ed540.js",
       "original": {
         "bytes": 5502,
-        "gzipBytes": 1631,
+        "gzipBytes": 1640,
         "brotliBytes": 1362
       },
       "optimized": {
         "bytes": 3842,
-        "gzipBytes": 1355,
+        "gzipBytes": 1366,
         "brotliBytes": 1149
       }
     },
     {
       "source": "js/MobileUI.js",
-      "output": "js/MobileUI.1987eb00a21a13e2.js",
+      "output": "js/MobileUI.f244f9c1acb67162.js",
       "original": {
-        "bytes": 21303,
-        "gzipBytes": 5933,
-        "brotliBytes": 5148
+        "bytes": 21602,
+        "gzipBytes": 6003,
+        "brotliBytes": 5210
       },
       "optimized": {
-        "bytes": 13060,
-        "gzipBytes": 4697,
-        "brotliBytes": 4140
+        "bytes": 13221,
+        "gzipBytes": 4752,
+        "brotliBytes": 4184
       }
     },
     {
@@ -1068,27 +1128,41 @@
       "output": "js/MobileDropdowns.82efb2293f24f97e.js",
       "original": {
         "bytes": 10719,
-        "gzipBytes": 3200,
+        "gzipBytes": 3208,
         "brotliBytes": 2742
       },
       "optimized": {
         "bytes": 6565,
-        "gzipBytes": 2581,
+        "gzipBytes": 2585,
         "brotliBytes": 2233
       }
     },
     {
-      "source": "js/MergeUI.js",
-      "output": "js/MergeUI.4936fb8cce48c546.js",
+      "source": "js/TableUI.js",
+      "output": "js/TableUI.2c0c9826ead7c9f9.js",
       "original": {
-        "bytes": 8326,
-        "gzipBytes": 2600,
-        "brotliBytes": 2224
+        "bytes": 6327,
+        "gzipBytes": 2153,
+        "brotliBytes": 1787
       },
       "optimized": {
-        "bytes": 6165,
-        "gzipBytes": 2235,
-        "brotliBytes": 1907
+        "bytes": 4086,
+        "gzipBytes": 1649,
+        "brotliBytes": 1400
+      }
+    },
+    {
+      "source": "js/MergeUI.js",
+      "output": "js/MergeUI.b29abb8ba83d0a8d.js",
+      "original": {
+        "bytes": 8710,
+        "gzipBytes": 2700,
+        "brotliBytes": 2304
+      },
+      "optimized": {
+        "bytes": 6449,
+        "gzipBytes": 2327,
+        "brotliBytes": 1984
       }
     },
     {
@@ -1096,12 +1170,12 @@
       "output": "js/Settings22.48c17b23414cdb7b.js",
       "original": {
         "bytes": 5180,
-        "gzipBytes": 1520,
+        "gzipBytes": 1529,
         "brotliBytes": 1300
       },
       "optimized": {
         "bytes": 4164,
-        "gzipBytes": 1325,
+        "gzipBytes": 1333,
         "brotliBytes": 1139
       }
     },
@@ -1110,12 +1184,12 @@
       "output": "js/DropdownTheme.483f02b41085e153.js",
       "original": {
         "bytes": 15083,
-        "gzipBytes": 4800,
+        "gzipBytes": 4790,
         "brotliBytes": 4242
       },
       "optimized": {
         "bytes": 9051,
-        "gzipBytes": 3808,
+        "gzipBytes": 3807,
         "brotliBytes": 3378
       }
     },
@@ -1142,39 +1216,39 @@
         "css/custom-shield-maker.css",
         "css/block-properties.css"
       ],
-      "output": "css/app.0025dccba12b571c.css",
+      "output": "css/app.19ee2072ce5b0e24.css",
       "original": {
-        "bytes": 912968,
-        "gzipBytes": 148102,
-        "brotliBytes": 116024
+        "bytes": 922778,
+        "gzipBytes": 150451,
+        "brotliBytes": 117324
       },
       "optimized": {
-        "bytes": 771794,
-        "gzipBytes": 123965,
-        "brotliBytes": 97713
+        "bytes": 779666,
+        "gzipBytes": 124886,
+        "brotliBytes": 98528
       }
     },
     {
       "critical": true,
-      "output": "css/sign.cc20aa00c112012e.css",
+      "output": "css/sign.ac93cbf808d82eda.css",
       "optimized": {
-        "bytes": 292778,
-        "gzipBytes": 63472,
-        "brotliBytes": 54441
+        "bytes": 297164,
+        "gzipBytes": 64336,
+        "brotliBytes": 54807
       }
     },
     {
       "source": "js/Startup.js",
-      "output": "js/Startup.212e125217efeff6.js",
+      "output": "js/Startup.984a89c3fe179fdd.js",
       "original": {
-        "bytes": 2096,
-        "gzipBytes": 832,
-        "brotliBytes": 672
+        "bytes": 2174,
+        "gzipBytes": 887,
+        "brotliBytes": 716
       },
       "optimized": {
-        "bytes": 1325,
-        "gzipBytes": 676,
-        "brotliBytes": 539
+        "bytes": 1362,
+        "gzipBytes": 701,
+        "brotliBytes": 555
       }
     }
   ]

@@ -48,7 +48,8 @@ Serves as the most minimum needed to support sign making before adopting MUTCDs
 
 /* Bounded rows paint their border on the row itself, inside the content box. */
 .blockElementRow[data-row-full-border]:not(.fullBleed),
-.sign .bE-groupedBlockElement .blockElementRow[data-row-full-border].fullBleed {
+.sign .bE-groupedBlockElement .blockElementRow[data-row-full-border].fullBleed,
+.sign .bE-tableElement .blockElementRow[data-row-full-border].fullBleed {
   --rowFullBorderWidth: max(1px, var(--panelBorderWidth, 0.18rem));
   outline: var(--rowFullBorderWidth) solid var(--rowFullBorderColor, currentColor) !important;
   outline-offset: calc(-1 * var(--rowFullBorderWidth));
@@ -310,6 +311,14 @@ Serves as the most minimum needed to support sign making before adopting MUTCDs
   height: var(--dividerThickness, 0.18rem);
   position: relative;
   z-index: 3;
+  pointer-events: none;
+}
+
+/* Round Adjacent Corners fills, drawn by DividerCorners.js above the sign face. */
+.dividerCornerLayer {
+  position: absolute;
+  z-index: 3;
+  overflow: visible;
   pointer-events: none;
 }
 

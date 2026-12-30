@@ -10,6 +10,7 @@ window.SignMakerMobileSubpanels = (() => {
     BeaconElement: 'lightbulb',
     ElectronicSignElement: 'display_settings',
     GroupedBlockElement: 'folder',
+    TableElement: 'widgets',
   };
   const selectionPayload = (control, selected, vars = {}) => {
     const rows = [];

@@ -3,7 +3,8 @@ window.SignMakerBoot = (() => {
   const script = document.currentScript;
   const sources = JSON.parse(script?.dataset.editorScripts || "[]");
   const stylesheet = script?.dataset.editorCss;
-  const postSupportSource = sources.find(source => /\/FDOTSupports\./.test(source));
+  // FDOT's renderer first; other agencies' presets register with it.
+  const postSupportSources = sources.filter(source => /\/(?:FDOT|TxDOT|Illinois)Supports\./.test(source));
   let loading;
   let postSupports;
   const loadScript = source => new Promise((resolve, reject) => {
@@ -15,7 +16,7 @@ window.SignMakerBoot = (() => {
     document.head.appendChild(element);
   });
   const loadPostSupports = () => postSupports ??=
-    (postSupportSource ? loadScript(postSupportSource) : Promise.resolve());
+    Promise.all(postSupportSources.map(loadScript));
   const loadEditor = () => {
     if (loading) return loading;
     const styles = !stylesheet ? Promise.resolve() : new Promise((resolve, reject) => {
@@ -26,7 +27,7 @@ window.SignMakerBoot = (() => {
       link.onerror = () => reject(new Error("Unable to load editor styles."));
       document.head.appendChild(link);
     });
-    const scripts = sources.map(source => source === postSupportSource ? loadPostSupports() : loadScript(source));
+    const scripts = [loadPostSupports(), ...sources.filter(source => !postSupportSources.includes(source)).map(loadScript)];
     loading = Promise.all([styles, ...scripts]);
     return loading;
   };

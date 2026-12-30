@@ -366,11 +366,16 @@
   margin: calc(0.27rem * var(--shieldScale, 1));
 }
 
+/* A block image avoids the inline line-box gap that made the back taller. */
+.bannerShieldContainer > .shield.hasCountyShieldBacking > .shieldImg {
+  display: block;
+}
+
 .countyShieldBacking {
   position: absolute;
   inset: calc(-0.20rem * var(--shieldScale, 1));
   z-index: -1;
-  background-color: var(--yellow);
+  background-color: var(--countyYellow);
   pointer-events: none;
 }
 
@@ -2842,6 +2847,18 @@
 .bE-shieldElement .bannerShieldContainer:has(> .stackedBannerSlot.tollStackedBanner.bannerSlot-above) > .shield,
 .bE-shieldElement .bannerShieldContainer:has(> .stackedBannerSlot.truckStackedBanner.bannerSlot-above) > .shield {
   transform: translateY(calc(0.197rem * var(--shieldScale, 1))) !important;
+}
+
+/* When the plaque sits above an ordinary text banner (TOLL over NORTH), the
+   text banner meets the shield, so use the plain text-banner spacing. */
+.bE-shieldElement .bannerShieldContainer .stackedBannerSlot.tollStackedBanner.bannerSlot-above:has(> :last-child:not(.TOLL, .truckPlaque, .specialShieldPlaque, .customBannerBackground)),
+.bE-shieldElement .bannerShieldContainer .stackedBannerSlot.truckStackedBanner.bannerSlot-above:has(> :last-child:not(.TOLL, .truckPlaque, .specialShieldPlaque, .customBannerBackground)) {
+  margin-bottom: -0.65rem !important;
+}
+
+.bE-shieldElement .bannerShieldContainer:has(> .stackedBannerSlot.tollStackedBanner.bannerSlot-above > :last-child:not(.TOLL, .truckPlaque, .specialShieldPlaque, .customBannerBackground)) > .shield,
+.bE-shieldElement .bannerShieldContainer:has(> .stackedBannerSlot.truckStackedBanner.bannerSlot-above > :last-child:not(.TOLL, .truckPlaque, .specialShieldPlaque, .customBannerBackground)) > .shield {
+  transform: none !important;
 }
 
 .bE-shieldElement .bannerShieldContainer .tollBannerSlot.bannerSlot-below,

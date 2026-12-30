@@ -1,7 +1,7 @@
 /* Device preferences only: applied to new signs/arrows, never existing artwork. */
 window.SignMakerGuideDefaults = (() => {
   const key='signMaker.guideArrowDefaults.v1';
-  const standardBase={type:'DOWN',angle:null,flip:false,size:3,padding:0.2,spacing:8.5,alignment:'Center',position:'Down'};
+  const standardBase={type:'DOWN',angle:null,flip:false,size:3,padding:0.2,horizontalPadding:0.2,spacing:8.5,alignment:'Center',position:'Down'};
   const aplBase={kind:'',size:null,spacing:null,exitOnly:false};
   // Sign field names, so Post.newPanel can copy them straight onto a new sign.
   const exitBase={exitArrowType:'DOWN',exitArrowAngle:null,exitArrowFlip:false,exitArrowSize:3,exitArrowPadding:0.2,exitArrowHorizontalPadding:0.2,exitArrowSpacing:8.5,
@@ -13,7 +13,7 @@ window.SignMakerGuideDefaults = (() => {
   const clamp=(v,min,max,fallback)=>v==null||v===''?fallback:Number.isFinite(Number(v))?Math.min(max,Math.max(min,Number(v))):fallback;
   const normalize=()=>{
     standard.type=Object.hasOwn(ArrowElement.prototype.arrows,standard.type)?standard.type:'DOWN';
-    for(const [name,min,max] of [['angle',0,360],['size',1,5],['padding',0,25],['spacing',0,25]]) standard[name]=clamp(standard[name],min,max,standardBase[name]);
+    for(const [name,min,max] of [['angle',0,360],['size',1,5],['padding',0,25],['horizontalPadding',0,4],['spacing',0,25]]) standard[name]=clamp(standard[name],min,max,standardBase[name]);
     standard.flip=standard.flip===true;
     standard.alignment=['Left','Center','Right'].includes(standard.alignment)?standard.alignment:'Center';
     standard.position=['Down','Left','Right'].includes(standard.position)?standard.position:'Down';
@@ -59,7 +59,7 @@ window.SignMakerGuideDefaults = (() => {
       }
       const reset=document.createElement('button');reset.type='button';reset.textContent='Reset defaults';reset.addEventListener('click',()=>{Object.assign(values,base);save();controls.forEach(fn=>fn());window.nativeSelectPickers?.forEach(p=>p.sync());});host.append(reset);
     };
-    build('settingsDefaultStandardArrows',standard,standardBase,[['type','Arrow',Object.keys(ArrowElement.prototype.arrows)],['angle','Rotation (degrees)','number',0,360],['flip','Flip','checkbox'],['size','Size (rem)','number',1,5],['padding','Padding (rem)','number',0,25],['spacing','Spacing (rem)','number',0,25],['alignment','Alignment',['Left','Center','Right']],['position','Position',['Down','Left','Right']]]);
+    build('settingsDefaultStandardArrows',standard,standardBase,[['type','Arrow',Object.keys(ArrowElement.prototype.arrows)],['angle','Rotation (degrees)','number',0,360],['flip','Flip','checkbox'],['size','Size (rem)','number',1,5],['padding','Padding up/down (rem)','number',0,25],['horizontalPadding','Padding left/right (rem)','number',0,4],['spacing','Spacing (rem)','number',0,25],['alignment','Alignment',['Left','Center','Right']],['position','Position',['Down','Left','Right']]]);
     // Fonts and colors come from the Exit Only editor's own lists.
     const editorOptions=(id,fallback)=>{const list=[...(document.getElementById(id)?.options||[])].map(o=>[o.value,o.textContent]);return list.length?list:fallback.map(v=>[v,v]);};
     const colors=first=>[first,...Object.keys(lib.colors).filter(c=>c!==first)];

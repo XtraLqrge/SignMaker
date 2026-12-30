@@ -401,3 +401,16 @@ test('shield picker drag placements survive reload and reject nesting a folder i
   assert.deepEqual(orderIn(favorites), [roads]);
   assert.deepEqual(orderIn(roads), [custom, route]);
 });
+test('road name vertical position slider is clamped, saved on the shield, and moves the road name up for positive values',()=>{
+  const control=read('public/js/Control.js');
+  const start=control.indexOf('ShieldElement.prototype.defaultRoadNameOffset = 0'),end=control.indexOf('ShieldElement.prototype.normalizeBannerLetterSpacing = function',start);
+  const c=vm.createContext({ShieldElement:{prototype:{}}});vm.runInContext(control.slice(start,end),c);
+  const normalize=c.ShieldElement.prototype.normalizeRoadNameOffset;
+  assert.equal(normalize('0.5'),0.5);assert.equal(normalize(3),1);assert.equal(normalize(-3),-1);assert.equal(normalize('x'),0);assert.equal(normalize(0.123),0.12);
+  const tree=parse(html),range=tree.querySelector('#sdShield_roadNameOffset'),value=tree.querySelector('#sdShield_roadNameOffsetVal');
+  assert.equal(range.getAttribute('type'),'range');assert.equal(range.closest('.sdShieldRoadNameRow')?.className,'sdShieldRoadNameRow');
+  for(const input of [range,value]){assert.equal(input.getAttribute('min'),'-1');assert.equal(input.getAttribute('max'),'1');}
+  assert.match(control,/roadNameOffset = ShieldElement\.prototype\.defaultRoadNameOffset/);
+  assert.match(control,/bannerEl\.style\.transform = `translateY\(\$\{-offset\}em\)`/);
+  assert.match(read('public/js/MobileForms.js'),/get\('roadNameOffsetVal'\)/);
+});

@@ -260,6 +260,22 @@ test('FDOT and Tampa geometry uses the post settings and shares the standard mou
   assert.match(adjusted, /data-depth="7\.1"/);
   assert.ok(bays(adjusted) > bays(normal));
   assert.equal(bays(adjusted) % 2, 0);
+  // Span webs meet the back chord at mid-panel (700-041 Section B-B); cantilever
+  // webs meet it at panel points (700-040). Gussets reach (F + H)/2 + 10".
+  assert.match(normal, /data-back-nodes="mid-panel"/);
+  assert.match(normal, /data-reach="1\.813"/);
+  post.polePosition = 'FDOTCantileverRight';
+  assert.match(render(), /data-back-nodes="panel-points"/);
+  post.polePosition = 'FDOTSpan';
+  post.trussDepth = 7.5;
+  assert.match(render(), /data-reach="2\.147"/);
+  // A 55 ft span needs two mill lengths of chord pipe, so one splice (sheet 5).
+  assert.match(render(), /data-splices="0"/);
+  container.offsetWidth = 1200;
+  post.trussDepth = 4.35;
+  post.trussPanelLength = 4;
+  assert.match(render(), /data-panels="14"[^>]*data-splices="1"/);
+  container.offsetWidth = 800;
   post.polePosition = 'TampaMonotubeSpanCurved';
   assert.match(render(), /data-radius="3"/);
   post.monotubeRadius = 7;
@@ -282,6 +298,126 @@ test('FDOT and Tampa geometry uses the post settings and shares the standard mou
   assert.equal(container.style.paddingInline, '');
   assert.equal(container.dataset.supportPosition, undefined);
   assert.equal(container.querySelector('.fdotSupport'), null);
+});
+
+test('TxDOT presets join the FDOT catalog and draw from their standard sheets', () => {
+  const { Node } = require('./fixtures/mobile-dom.cjs');
+  const container = new Node('div');
+  const panels = new Node('div');
+  container.append(panels);
+  container.offsetWidth = 1200;
+  container.offsetHeight = 600;
+  container.getBoundingClientRect = () => ({left: 0, top: 0, width: 1200});
+  panels.offsetLeft = 200;
+  panels.offsetWidth = 800;
+  container.insertBefore = layer => panels.before(layer);
+  const window = {};
+  const colors = { '--post-color-mid': '#bfbfbf', '--post-color-light': '#f0f0f0', '--post-color-dark': '#808080', '--post-panel-center': '7.5rem' };
+  const c = context({
+    window, cancelAnimationFrame() {},
+    document: {
+      documentElement: {},
+      createElement(tag) {
+        if (tag === 'canvas') return {getContext: () => ({fillStyle: '#000000'})};
+        return new Node(tag);
+      },
+    },
+    getComputedStyle: () => ({fontSize: '20px', getPropertyValue: key => colors[key] || ''}),
+  });
+  vm.runInContext(read('public/js/Post.js'), c);
+  vm.runInContext(read('public/js/FDOTSupports.js'), c);
+  vm.runInContext(read('public/js/TxDOTSupports.js'), c);
+  const api = window.SignMakerFDOTSupports;
+  const Post = vm.runInContext('Post', c);
+  const ids = api.catalog.map(({id}) => id);
+  // The FDOT mast arm presets are gone; saved signs open on the matching standard post.
+  assert.equal(ids.some(id => /FDOTStreet(Mast|Bracket)/.test(id)), false);
+  assert.equal(new Post('FDOTStreetMastLeft').polePosition, 'Left');
+  assert.equal(new Post('FDOTStreetBracketRight').polePosition, 'Right');
+  const txdot = api.catalog.filter(({id}) => id.startsWith('TxDOT'));
+  assert.equal(txdot.length, 35);
+  assert.ok(txdot.every(({id}) => Post.prototype.polePositions.includes(id)));
+  assert.deepEqual([...new Set(txdot.map(({group}) => group))], ['TxDOT', 'TxDOT Houston', 'TxDOT San Antonio']);
+  assert.equal(new Post('TxDOTHouOSBWS').polePosition, 'TxDOTHouOSBWS');
+  assert.ok(api.forPosition('Center').some(({id}) => id === 'TxDOTHouBTOSSHS'));
+  // Truss presets carry the sheet depth and 5'-0" panels, and show the truss settings.
+  assert.deepEqual({...api.trussSettings({polePosition: 'TxDOTOSB'})}, {depth: 4.5, panelLength: 5});
+  assert.equal(api.trussSettings({polePosition: 'TxDOTSatOSBMission'}).depth, 5.5);
+  assert.equal(api.trussSettings({polePosition: 'FDOTSpan'}).depth, 4.35);
+  assert.equal(api.trussSettings({polePosition: 'TxDOTOSB', trussDepth: 6}).depth, 6);
+  assert.ok(api.usesTrussSettings(api.get('TxDOTCOSSLeft')));
+  assert.equal(api.usesTrussSettings(api.get('TxDOTMonotubeSpan')), false);
+  const post = {thickness: 1};
+  const render = id => {
+    post.polePosition = id;
+    api.prepare(post, container, panels);
+    api.render(post, container, panels);
+    return decodeURIComponent(container.querySelector('.fdotSupport').getAttribute('src').split(',')[1]);
+  };
+  // 55.2 ft between towers: five 5'-0" panels from each end and two 2.6 ft
+  // panels at midspan (OSB-Z1: "Vary panel(s) 2'-6" to 5'-0"").
+  const bridge = render('TxDOTOSB');
+  assert.equal(container.dataset.supportPosition, 'Overhead');
+  assert.match(bridge, /data-txdot-part="truss" data-panels="12"/);
+  assert.match(bridge, /translate\(27\.4 5\.25\) rotate\(59\.982\)/);
+  assert.match(bridge, /data-depth="4\.5"/);
+  assert.match(render('TxDOTSatOSBHillCountry'), /data-depth="5\.5"/);
+  // Monotubes use the sheet bend radius: 11'-0" (MS / MC) and 12'-0" (MDM).
+  assert.match(render('TxDOTMonotubeSpan'), /data-txdot-part="monotube" data-radius="11"/);
+  assert.equal(container.style.paddingInline, '12rem 12rem');
+  assert.match(render('TxDOTMonotubeDMSRight'), /data-radius="12"/);
+  assert.equal(container.style.paddingInline, '1rem 12rem');
+  for (const {id} of txdot) assert.doesNotThrow(() => render(id), id);
+});
+
+test('Illinois presets (IDOT and the Tollway) register and draw from their standard sheets', () => {
+  const { Node } = require('./fixtures/mobile-dom.cjs');
+  const container = new Node('div');
+  const panels = new Node('div');
+  container.append(panels);
+  container.offsetWidth = 1200;
+  container.offsetHeight = 600;
+  container.getBoundingClientRect = () => ({left: 0, top: 0, width: 1200});
+  panels.offsetLeft = 200;
+  panels.offsetWidth = 800;
+  container.insertBefore = layer => panels.before(layer);
+  const window = {};
+  const colors = { '--post-color-mid': '#bfbfbf', '--post-color-light': '#f0f0f0', '--post-color-dark': '#808080', '--post-panel-center': '7.5rem' };
+  const c = context({
+    window, cancelAnimationFrame() {},
+    document: { documentElement: {}, createElement: tag => tag === 'canvas' ? {getContext: () => ({fillStyle: '#000000'})} : new Node(tag) },
+    getComputedStyle: () => ({fontSize: '20px', getPropertyValue: key => colors[key] || ''}),
+  });
+  vm.runInContext(read('public/js/Post.js'), c);
+  vm.runInContext(read('public/js/FDOTSupports.js'), c);
+  vm.runInContext(read('public/js/IllinoisSupports.js'), c);
+  const api = window.SignMakerFDOTSupports;
+  const Post = vm.runInContext('Post', c);
+  const presets = api.catalog.filter(({group}) => group === 'IDOT' || group === 'Illinois Tollway');
+  assert.equal(presets.length, 15);
+  assert.ok(presets.every(({id}) => Post.prototype.polePositions.includes(id)));
+  assert.ok(api.forPosition('Center').some(({id}) => id === 'TollwayButterfly'));
+  // Sheet depths: IDOT Type I-A 4'-6", OSC Type II 66", Tollway F4/F14/F17 7'-0".
+  assert.equal(api.trussSettings({polePosition: 'IDOTSpanAluminum'}).depth, 4.5);
+  assert.equal(api.trussSettings({polePosition: 'IDOTCantileverSteelLeft'}).depth, 5.5);
+  assert.equal(api.trussSettings({polePosition: 'TollwaySpanSteel'}).depth, 7);
+  assert.equal(api.trussSettings({polePosition: 'TollwaySpanAluminum'}).panelLength, 12);
+  assert.equal(api.usesTrussSettings(api.get('TollwayMonotubeMainline')), false);
+  const post = {thickness: 1};
+  const render = id => {
+    post.polePosition = id;
+    api.prepare(post, container, panels);
+    api.render(post, container, panels);
+    return decodeURIComponent(container.querySelector('.fdotSupport').getAttribute('src').split(',')[1]);
+  };
+  assert.match(render('IDOTSpanAluminum'), /data-illinois-part="truss" data-depth="4\.5"/);
+  assert.match(render('TollwaySpanAluminum'), /data-illinois-part="tri-chord" data-depth="6"/);
+  assert.match(render('IDOTMonotubeDual'), /data-arms="2"/);
+  assert.match(render('IDOTMonotube'), /data-arms="1"/);
+  // Mainline frames use HSS 18 (1.5 ft); AET ramp frames use HSS 12.75.
+  assert.match(render('TollwayMonotubeMainline'), /data-member="1\.5"/);
+  assert.match(render('TollwayMonotubeRamp'), /data-member="1\.063"/);
+  for (const {id} of presets) assert.doesNotThrow(() => render(id), id);
 });
 
 test('rural post bounds exclude the empty SVG area and retain whichever artwork starts higher', () => {
@@ -2974,4 +3110,44 @@ test('the post fits horizontal overhangs and tall supports at any preview scale'
   assert.ok(disabled.scale > preferred.scale);
   fits(project(bigPost,normal,disabled),viewport);
   fits(project(bigPost,normal,c.fit(bigPost,viewport,viewport,normal,true)),viewport);
+});
+
+test('Old 0.2 rem borders applies to every new panel, tab, divider and table without changing existing or custom widths', () => {
+  const panelSource = read('public/js/Panel.js') + ';this.PanelClass=Panel;';
+  const load = saved => {
+    const c = context({lib: {colors: {Green: '#005f4d'}}});
+    c.window = {localStorage: {getItem: key => key === 'signMaker.oldBorderWidth' ? saved : null}};
+    vm.runInContext(read('public/js/ExitTab.js'), c);
+    vm.runInContext(panelSource, c);
+    vm.runInContext('let current; const getCurrentPanel = () => current;' +
+      declaration('public/js/main.js', 'getNewDividerThickness') + declaration('public/js/main.js', 'getNewControlElemOptions') +
+      'this.options = (panel, type) => { current = panel; return getNewControlElemOptions(type); };', c);
+    return c;
+  };
+  for (const [saved, setting, width] of [[null, null, 0.18], ['false', false, 0.18], ['true', true, 0.2]]) {
+    const c = load(saved), PanelClass = c.PanelClass, panel = new PanelClass({});
+    assert.equal(PanelClass.readOldBorderWidthSetting(), setting);
+    panel.newExitTab();
+    PanelClass.setOuterBorderEnabled(panel, true);
+    assert.deepEqual([panel.borderThickness, panel.outerBorderThickness, panel.exitTabs[0].borderThickness], [width, width, width]);
+    assert.equal(c.options(panel, 'DividerElement').dividerHeight, width);
+    assert.equal(c.options(panel, 'TableElement').dividerThickness, width);
+    // A panel already using the standard width follows the setting for additions only.
+    const existing = Object.assign(new PanelClass({}), {borderThickness: 0.18});
+    existing.newExitTab();
+    assert.equal(existing.exitTabs[0].borderThickness, width);
+    assert.equal(c.options(existing, 'DividerElement').dividerHeight, width);
+    assert.equal(existing.borderThickness, 0.18);
+    // Custom widths are matched, and a hidden border still gets a visible divider.
+    const custom = Object.assign(new PanelClass({}), {borderThickness: 0.3});
+    custom.newExitTab();
+    assert.equal(custom.exitTabs[0].borderThickness, 0.3);
+    assert.equal(c.options(custom, 'TableElement').dividerThickness, 0.3);
+    assert.equal(c.options({borderThickness: 0}, 'DividerElement').dividerHeight, width);
+    const template = {panels: [{borderThickness: 0.18, outerBorderThickness: null, exitTabs: [{borderThickness: '0.2', nestedExitTabs: [{borderThickness: 0.35}]}],
+      sign: {subPanels: [{blockElements: {rows: [[{dividerHeight: 0.2}, {dividerThickness: 0.18}]]}}]}}, {borderThickness: 0}]};
+    PanelClass.applyDefaultLineWidths(template);
+    assert.deepEqual(template, {panels: [{borderThickness: width, outerBorderThickness: null, exitTabs: [{borderThickness: width, nestedExitTabs: [{borderThickness: 0.35}]}],
+      sign: {subPanels: [{blockElements: {rows: [[{dividerHeight: width}, {dividerThickness: width}]]}}]}}, {borderThickness: 0}]});
+  }
 });

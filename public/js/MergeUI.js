@@ -31,6 +31,7 @@ window.SignMakerMergeUI = (() => {
       element("sMSPGroupLabel").textContent = path.length
         ? `Editing ${group?.label || "Group"}${path.length > 1 ? ` · Level ${path.length}` : ""}` : "";
     }
+    window.SignMakerTableUI?.sync();
     const selected = bridge.getCurrentBlockElem?.();
     const isGroup = selected instanceof GroupedBlockElement;
     if (element("sMSPUngroupSelectedBlock")) element("sMSPUngroupSelectedBlock").disabled = !isGroup;
@@ -71,6 +72,7 @@ window.SignMakerMergeUI = (() => {
     addOptions("sdGroupedBlock_alignment", TextElement.prototype.alignment);
     addOptions("sdGroupedBlock_backgroundColor", TextElement.prototype.backgroundColor);
     addOptions("sdGroupedBlock_borderColor", TextElement.prototype.backgroundColor);
+    window.SignMakerTableUI?.init();
     for (const [id, placement] of [["mergeAddHeader", "header"], ["mergeAddFooter", "footer"]]) {
       const select = element(id);
       Object.keys(lib.colors).forEach(color => select.add(new Option(color, color)));
@@ -112,6 +114,12 @@ window.SignMakerMergeUI = (() => {
       ShieldElement.oldInterstateNumberPositioning = oldPosition.checked;
       remember("signMaker.oldInterstateNumberPositioning", oldPosition.checked);
       app.exposeToFormHandler.redraw();
+    });
+    const oldBorders = element("appOldBorderWidth");
+    oldBorders.checked = Panel.defaultBorderThickness === Panel.legacyBorderThickness;
+    oldBorders.addEventListener("change", () => {
+      Panel.useOldBorderWidth(oldBorders.checked);
+      remember(Panel.oldBorderWidthKey, oldBorders.checked);
     });
     const radius = element("mergeDefaultSignRadius");
     const savedRadius = stored("signMaker.defaultSignRadius");

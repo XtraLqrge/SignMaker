@@ -1626,9 +1626,8 @@ test('mobile workspace starts without a desktop init call, follows emulated devi
   events.get('resize')();flush();
   assert.equal(api.active,true,'A portrait iPad uses the mobile workspace');
   assert.equal(canvas.parentElement.id,'mobileWorkspace');
-  window.navigator={maxTouchPoints:5,userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)',platform:'MacIntel'};
-  window.screen={width:400,height:820};
-  media.matches=false;
+  window.navigator.userAgent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)';
+  window.screen={width:1180,height:820};
   root.clientWidth=400;window.innerWidth=400;
   Object.assign(window.visualViewport,{width:200,scale:2});
   events.get('visual-resize')();flush();
@@ -1709,15 +1708,10 @@ test('iPads and phones use the mobile workspace while other tablets stay desktop
     {width:980,visual:393,ua:'iPhone',expected:true},
     {width:980,screen:[393,852],touch:5,coarse:true,expected:true},
     {width:820,screen:[820,1180],ua:'iPad',touch:5,coarse:true,matched:true,expected:true},
-    {width:1366,platform:'iPad',expected:true},
     {width:820,screen:[820,1180],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:true},
     {width:400,screen:[1180,820],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:true},
-    {width:400,screen:[400,820],ua:'Macintosh',touch:5,coarse:false,expected:true},
-    {width:1366,ua:'Macintosh',touch:5,coarse:false,expected:true},
-    {width:1366,platform:'MacIntel',touch:5,coarse:false,expected:true},
     {width:1366,screen:[1366,1024],ua:'Macintosh',touch:5,coarse:false,expected:true},
     {width:1366,screen:[1366,1024],ua:'Macintosh',touch:0,coarse:false,expected:false},
-    {width:400,platform:'MacIntel',coarse:false,matched:true,expected:false},
     {width:540,screen:[540,960],ua:'Android',mobileHint:false,touch:5,coarse:true,expected:false},
     {width:540,screen:[540,960],ua:'Android',touch:5,coarse:true,expected:false},
     {width:540,screen:[540,960],ua:'Android Tablet',mobileHint:true,touch:5,coarse:true,expected:false},

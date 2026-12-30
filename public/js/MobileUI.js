@@ -33,9 +33,7 @@ window.SignMakerMobile = (() => {
   };
 
   const wantsMobileWorkspace = () => {
-    // Keep the touch editor when iPadOS reports a desktop browser, even if
-    // split view changes the reported screen size or a trackpad is connected.
-    if (hasIPadIdentity() || hasDesktopAppleTouch()) return true;
+    if (isIPad()) return true;
 
     const navigator = window.navigator || {};
     const userAgent = navigator.userAgent || '';

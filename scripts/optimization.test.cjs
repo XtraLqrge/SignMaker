@@ -1419,6 +1419,45 @@ test('vector text can recover the first letter from its inline span when WebKit 
   assert.equal(c.measure(node, 0, 1), bounds);
 });
 
+test('matching guide-arrow faces export one fill and border across a fractional seam', () => {
+  const makeFace = (y, height, top, bottom, radii) => ({
+    getBoundingClientRect: () => ({x: 0, y, width: 250, height}),
+    style: {
+      display: 'block', visibility: 'visible', opacity: '1', clipPath: 'none',
+      backgroundClip: 'border-box', backgroundImage: 'none', backgroundColor: '#005f4d',
+      borderTopWidth: top, borderBottomWidth: bottom, borderLeftWidth: '3.6px', borderRightWidth: '3.6px',
+      borderTopColor: '#fff', borderBottomColor: '#fff', borderLeftColor: '#fff', borderRightColor: '#fff',
+      radii,
+    },
+  });
+  const face = makeFace(0, 153.828125, '3.6px', '0px', [[12,12], [12,12], [0,0], [0,0]]);
+  const band = makeFace(147.828125, 54, '0px', '3.6px', [[0,0], [0,0], [12,12], [12,12]]);
+  const container = {
+    matches: selector => selector === '.signContainer.hasBottomGuideArrows',
+    querySelector: selector => selector === ':scope > .sign' ? face : band,
+  };
+  const surfaces = new Set(), fills = [], borders = [];
+  const c = context({
+    joinedGuideFaces: surfaces, transforms: new Map(), getComputedStyle: node => node.style,
+    number: value => parseFloat(value) || 0, painted: () => true, relative: rect => rect,
+    box: (x,y,width,height) => ({x,y,width,height}), radiiFor: (_, style) => style.radii,
+    paintBox: (_, rect) => fills.push(rect), paintBorder: (_, rect, style, widths) => borders.push([rect, ...widths]),
+  });
+  vm.runInContext(declaration('public/js/VectorExport.js', 'paintJoinedGuideBand') +
+    'this.paint = paintJoinedGuideBand;', c);
+  c.paint({}, container);
+  assert.equal(fills.length, 1);
+  assert.equal(fills[0].height, 201.828125);
+  assert.deepEqual(borders[0], [fills[0], 3.6, 3.6, 3.6, 3.6]);
+  assert.deepEqual([...surfaces], [face, band]);
+  band.style.backgroundColor = '#fccf34';
+  c.paint({}, container);
+  band.style.backgroundColor = face.style.backgroundColor;
+  band.style.borderTopWidth = '3.6px';
+  c.paint({}, container);
+  assert.equal(fills.length, 1, 'A color change or an intentional divider keeps its own paint');
+});
+
 test('legacy post exports bound each support beam independently of the panel background', () => {
   const properties = {
     '--postThickness': '1.25rem',
@@ -1491,7 +1530,7 @@ test('phone export selects the current stacked group without discarding other do
   assert.equal(fileInfo.panel,2);assert.equal(groups.length,2);assert.deepEqual(groups[0].indices,[0,1]);
 });
 
-test('phone workspace starts without a desktop init call, follows emulated widths, and restores the desktop form',()=>{
+test('mobile workspace starts without a desktop init call, follows emulated devices, and restores the desktop form',()=>{
   const manifest=JSON.parse(read('build-manifest.json'));
   const productionMobile=manifest.assets.find(asset=>asset.source==='js/MobileUI.js').output;
   for(const source of [read('public/js/MobileUI.js'),read('public/'+productionMobile)]){
@@ -1585,20 +1624,22 @@ test('phone workspace starts without a desktop init call, follows emulated width
   root.clientWidth=820;window.innerWidth=820;media.matches=true;
   Object.assign(window.visualViewport,{width:820,scale:1});
   events.get('resize')();flush();
-  assert.equal(api.active,false,'A portrait tablet uses the desktop workspace');
-  assert.equal(document.getElementById('mobileWorkspace'),null);
+  assert.equal(api.active,true,'A portrait iPad uses the mobile workspace');
+  assert.equal(canvas.parentElement.id,'mobileWorkspace');
   window.navigator.userAgent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)';
   window.screen={width:1180,height:820};
   root.clientWidth=400;window.innerWidth=400;
   Object.assign(window.visualViewport,{width:200,scale:2});
   events.get('visual-resize')();flush();
-  assert.equal(api.active,false,'A narrow iPadOS split view with a desktop user agent stays desktop');
-  assert.equal(canvas.parentElement,body);
+  assert.equal(api.active,true,'iPadOS split view keeps the mobile workspace with a desktop user agent');
+  assert.equal(canvas.parentElement.id,'mobileWorkspace');
   window.navigator={maxTouchPoints:0,userAgent:'Desktop'};media.matches=false;
   Object.assign(window.visualViewport,{width:1200,scale:1});
   root.clientWidth=393;window.innerWidth=393;events.get('resize')();flush();
   assert.equal(api.active,false,'Desktop zoom and narrow windows never activate the phone workspace');
-  assert.equal(document.getElementById('mobileWorkspace'),null,'Desktop leaves all editor controls in their original DOM positions');
+  assert.equal(document.getElementById('mobileWorkspace').hidden,true,'Desktop hides the mobile workspace');
+  assert.equal(canvas.parentElement,body);
+  assert.equal(modals.parentElement,form);
   assert.equal(document.getElementById('export').parentElement,bar);
   root.clientWidth=393;window.innerWidth=393;window.navigator={maxTouchPoints:5,userAgent:'iPhone'};window.screen={width:393};events.get('resize')();flush();
   assert.equal(media.matches,false,'Device emulation can resize before a media-query change event');
@@ -1655,7 +1696,7 @@ test('panel reorder destinations preserve stack membership and the selected pane
   c.move(0,1);assert.equal(renders,2);assert.equal(updates,2);
 });
 
-test('tablets stay desktop while phones keep the mobile workspace', () => {
+test('iPads and phones use the mobile workspace while other tablets stay desktop', () => {
   const cases = [
     {width:393,expected:false}, {width:900,expected:false}, {width:1200,expected:false},
     {width:980,visual:393,expected:false}, {width:400,visual:200,matched:true,expected:false},
@@ -1666,10 +1707,11 @@ test('tablets stay desktop while phones keep the mobile workspace', () => {
     {width:412,screen:[412,915],ua:'Android Mobile',touch:5,coarse:true,expected:true},
     {width:980,visual:393,ua:'iPhone',expected:true},
     {width:980,screen:[393,852],touch:5,coarse:true,expected:true},
-    {width:820,screen:[820,1180],ua:'iPad',touch:5,coarse:true,matched:true,expected:false},
-    {width:820,screen:[820,1180],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:false},
-    {width:400,screen:[1180,820],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:false},
-    {width:820,screen:[820,1180],ua:'iPad',touch:5,forced:true,matched:true,expected:false},
+    {width:820,screen:[820,1180],ua:'iPad',touch:5,coarse:true,matched:true,expected:true},
+    {width:820,screen:[820,1180],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:true},
+    {width:400,screen:[1180,820],ua:'Macintosh',touch:5,coarse:true,matched:true,expected:true},
+    {width:1366,screen:[1366,1024],ua:'Macintosh',touch:5,coarse:false,expected:true},
+    {width:1366,screen:[1366,1024],ua:'Macintosh',touch:0,coarse:false,expected:false},
     {width:540,screen:[540,960],ua:'Android',mobileHint:false,touch:5,coarse:true,expected:false},
     {width:540,screen:[540,960],ua:'Android',touch:5,coarse:true,expected:false},
     {width:540,screen:[540,960],ua:'Android Tablet',mobileHint:true,touch:5,coarse:true,expected:false},

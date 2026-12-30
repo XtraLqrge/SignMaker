@@ -11,11 +11,11 @@
     "js/SpecialPanelLayout.bffec97481445d10.js",
     "js/DragFeedback.c8d142298bb8170a.js",
     "js/FDOTSupports.e0f84e417f316e4b.js",
-    "js/IconPicker.f07693de1a9e8c8f.js",
+    "js/IconPicker.9fc7b8f8437c4985.js",
     "js/HighwayVarFonts.a64ac12e2b96146a.js",
     "js/PickerSearch.c28526c28f803968.js",
     "js/ShieldPickerSettings.ba5aff1fb8408a92.js",
-    "js/form.5b89837026a44951.js",
+    "js/form.aebbd9443267527c.js",
     "js/IndexDB.ed3f5570a8a35ea9.js",
     "js/CustomShields.85049f03f2f32351.js",
     "js/SignDocument.80d6283176c6b87c.js",
@@ -33,7 +33,7 @@
     "js/MobileExitTabs.f8fda87d6dcf29ef.js",
     "js/MobileForms.a305d801a38e642f.js",
     "js/MobileShieldMaker.d31ee9360c8ed540.js",
-    "js/MobileUI.cf581b866fe9ddbf.js",
+    "js/MobileUI.1987eb00a21a13e2.js",
     "js/MobileDropdowns.82efb2293f24f97e.js",
     "js/MergeUI.4936fb8cce48c546.js",
     "js/Settings22.48c17b23414cdb7b.js",
@@ -41,9 +41,9 @@
   ],
   "deferredStyles": "css/app.0025dccba12b571c.css",
   "startupJS": {
-    "bytes": 644718,
-    "gzipBytes": 178969,
-    "brotliBytes": 148642
+    "bytes": 645596,
+    "gzipBytes": 179244,
+    "brotliBytes": 148842
   },
   "criticalCSS": {
     "bytes": 292778,
@@ -505,16 +505,16 @@
     },
     {
       "source": "js/Control.js",
-      "output": "js/Control.51972afa05138231.js",
+      "output": "js/Control.bd1794e112ae5f14.js",
       "original": {
-        "bytes": 308538,
-        "gzipBytes": 63666,
-        "brotliBytes": 51924
+        "bytes": 308615,
+        "gzipBytes": 63679,
+        "brotliBytes": 51915
       },
       "optimized": {
-        "bytes": 200593,
-        "gzipBytes": 51474,
-        "brotliBytes": 42393
+        "bytes": 200635,
+        "gzipBytes": 51484,
+        "brotliBytes": 42377
       }
     },
     {
@@ -575,16 +575,16 @@
     },
     {
       "source": "js/VectorExport.js",
-      "output": "js/VectorExport.fcbfa8b6f4b4fd37.js",
+      "output": "js/VectorExport.1ede2f4303dbf52a.js",
       "original": {
-        "bytes": 39709,
-        "gzipBytes": 11985,
-        "brotliBytes": 10591
+        "bytes": 42466,
+        "gzipBytes": 12645,
+        "brotliBytes": 11187
       },
       "optimized": {
-        "bytes": 22321,
-        "gzipBytes": 9270,
-        "brotliBytes": 8267
+        "bytes": 24043,
+        "gzipBytes": 9784,
+        "brotliBytes": 8759
       }
     },
     {
@@ -617,16 +617,16 @@
     },
     {
       "source": "js/main.js",
-      "output": "js/main.13f4713421843d09.js",
+      "output": "js/main.a5e16b91f388db66.js",
       "original": {
-        "bytes": 789270,
-        "gzipBytes": 142783,
-        "brotliBytes": 112453
+        "bytes": 790675,
+        "gzipBytes": 143066,
+        "brotliBytes": 112666
       },
       "optimized": {
-        "bytes": 347432,
-        "gzipBytes": 94505,
-        "brotliBytes": 77503
+        "bytes": 348268,
+        "gzipBytes": 94770,
+        "brotliBytes": 77719
       }
     },
     {
@@ -743,16 +743,16 @@
     },
     {
       "source": "js/IconPicker.js",
-      "output": "js/IconPicker.f07693de1a9e8c8f.js",
+      "output": "js/IconPicker.9fc7b8f8437c4985.js",
       "original": {
-        "bytes": 19240,
-        "gzipBytes": 5161,
-        "brotliBytes": 4463
+        "bytes": 19471,
+        "gzipBytes": 5248,
+        "brotliBytes": 4532
       },
       "optimized": {
-        "bytes": 13009,
-        "gzipBytes": 4328,
-        "brotliBytes": 3802
+        "bytes": 13139,
+        "gzipBytes": 4393,
+        "brotliBytes": 3860
       }
     },
     {
@@ -799,16 +799,16 @@
     },
     {
       "source": "js/form.js",
-      "output": "js/form.5b89837026a44951.js",
+      "output": "js/form.aebbd9443267527c.js",
       "original": {
-        "bytes": 971341,
-        "gzipBytes": 169241,
-        "brotliBytes": 129183
+        "bytes": 971740,
+        "gzipBytes": 169399,
+        "brotliBytes": 129326
       },
       "optimized": {
-        "bytes": 500686,
-        "gzipBytes": 116905,
-        "brotliBytes": 92102
+        "bytes": 501073,
+        "gzipBytes": 117044,
+        "brotliBytes": 92197
       }
     },
     {
@@ -1051,16 +1051,16 @@
     },
     {
       "source": "js/MobileUI.js",
-      "output": "js/MobileUI.cf581b866fe9ddbf.js",
+      "output": "js/MobileUI.1987eb00a21a13e2.js",
       "original": {
-        "bytes": 21282,
-        "gzipBytes": 5923,
-        "brotliBytes": 5144
+        "bytes": 21303,
+        "gzipBytes": 5933,
+        "brotliBytes": 5148
       },
       "optimized": {
-        "bytes": 13048,
-        "gzipBytes": 4692,
-        "brotliBytes": 4139
+        "bytes": 13060,
+        "gzipBytes": 4697,
+        "brotliBytes": 4140
       }
     },
     {

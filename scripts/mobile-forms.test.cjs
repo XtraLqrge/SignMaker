@@ -207,7 +207,7 @@ for (const source of sources) {
   });
   test(`${name}: typing a precise value with step any stays precise and step buttons use the slider increment`, () => {
     const h = ui(source);h.select('sdIcon');const input = h.byId('sdIcon_iconSize'); input.value = '2.37'; h.fire(input, 'change');
-    assert.equal(input.value, '2.37'); h.fire(h.up(input.id), 'click'); assert.equal(input.value, '2.87');
+    assert.equal(input.value, '2.37'); h.fire(h.up(input.id), 'click'); assert.equal(input.value, '2.47');
     input.value = '99'; h.fire(input, 'change'); assert.equal(input.value, '10');
   });
   test(`${name}: the icon preview occupies its own picker column and sizing controls stay together`, () => {

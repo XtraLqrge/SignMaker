@@ -23047,14 +23047,10 @@ const formHandler = (function () {
 
             const entries = Object.entries(sourceObject)
               .filter(([key, definition]) => {
-                const itemLabel = String(definition?.label || definition?.name || key).toLowerCase();
-                const itemKey = String(key).toLowerCase();
-
-                return (
-                  !filterText ||
-                  itemLabel.includes(filterText) ||
-                  itemKey.includes(filterText)
-                );
+                const text = [definition?.label, definition?.name, key, ...(
+                  Array.isArray(definition?.searchTerms) ? definition.searchTerms : []
+                )].filter(Boolean).join(" ");
+                return window.SignMakerPickerSearch.matches(text, filterText);
               })
               .sort((a, b) => {
                 const aCustom = !!a[1]?.customIconPicker;
@@ -23152,7 +23148,10 @@ const formHandler = (function () {
               search.value = "";
             }
 
-            populateGrid("");
+            // All launch buttons share the dialog. Search must keep using
+            // the picker target that opened it, including its selection handler.
+            modal.populateAssetGrid = populateGrid;
+            modal.populateAssetGrid("");
 
             if (typeof modal.showModal === "function") {
               modal.showModal();
@@ -23165,6 +23164,10 @@ const formHandler = (function () {
             }
           });
 
+        }
+
+        if (modal.dataset.assetSelectorInitialized !== "true") {
+          modal.dataset.assetSelectorInitialized = "true";
           if (closeBtn) {
             closeBtn.addEventListener("click", (event) => {
               event.preventDefault();
@@ -23173,9 +23176,9 @@ const formHandler = (function () {
           }
 
           if (search) {
-            search.addEventListener("input", () => {
-              populateGrid(search.value);
-            });
+            const refreshSearch = () => modal.populateAssetGrid?.(search.value);
+            search.addEventListener("input", refreshSearch);
+            search.addEventListener("search", refreshSearch);
 
             search.addEventListener("keydown", (event) => {
               if (event.key === "Escape") {

@@ -1,4 +1,4 @@
-/* The phone workspace reuses the editors and leaves the sign document intact. */
+/* The mobile workspace reuses the editors and leaves the sign document intact. */
 window.SignMakerMobile = (() => {
   const media = window.matchMedia('(max-width: 900px), (pointer: coarse) and (max-width: 1280px)');
   const titles = {
@@ -25,6 +25,8 @@ window.SignMakerMobile = (() => {
   };
 
   const wantsMobileWorkspace = () => {
+    if (isIPad()) return true;
+
     const navigator = window.navigator || {};
     const userAgent = navigator.userAgent || '';
     const mobileHint = navigator.userAgentData?.mobile;
@@ -34,7 +36,7 @@ window.SignMakerMobile = (() => {
     const coarsePointer = touchPoints > 0 && window.matchMedia('(pointer: coarse)').matches;
     const android = /\bAndroid\b/i.test(userAgent);
     const androidTablet = android && !(mobileHint ?? /\bMobile\b/i.test(userAgent));
-    if (isIPad() || /\b(?:Tablet|Kindle)\b/i.test(userAgent) ||
+    if (/\b(?:Tablet|Kindle)\b/i.test(userAgent) ||
         androidTablet || (coarsePointer && shortScreenSide >= 600)) return false;
 
     if (new URLSearchParams(window.location.search).get('mobile') === '1') return true;

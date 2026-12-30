@@ -279,6 +279,19 @@ window.SignMakerSpecialPanelLayout = (() => {
                 });
                 const nested = blockElmt.querySelector(".bE-groupedBlockElementContent");
                 if (nested) bindControl(nested, groupPath.concat({ rowIndex, blockIndex }));
+                // Table cells nest one level deeper; a click on a cell's empty
+                // area (or a blank cell) opens that cell.
+                blockElmt.querySelectorAll(".bE-tableCell").forEach(cellElmt => {
+                  if (cellElmt.closest("[data-sign-row][data-sign-block]") !== blockElmt) return;
+                  const cellPath = groupPath.concat({ rowIndex, blockIndex, cellRow: Number(cellElmt.dataset.cellRow), cellCol: Number(cellElmt.dataset.cellCol) });
+                  cellElmt.addEventListener("click", event => {
+                    if (event.target.closest(".bE-tableCellContent [data-sign-row][data-sign-block]")?.closest(".bE-tableCell") === cellElmt) return;
+                    event.preventDefault(); event.stopPropagation();
+                    selectRenderedPanelArea({ panelIndex:index, subPanelIndex, rowIndex:0, blockIndex:0, groupPath:cellPath, menu:"subpanel", flashTarget:cellElmt });
+                  });
+                  const content = Array.from(cellElmt.children).find(child => child.classList.contains("bE-tableCellContent"));
+                  if (content) bindControl(content, cellPath);
+                });
               });
             };
             if (blockMasterElmt) bindControl(blockMasterElmt);

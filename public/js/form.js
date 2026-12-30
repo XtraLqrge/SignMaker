@@ -623,6 +623,8 @@ const formHandler = (function () {
         "sdShield_roadNameFontSizeDisplay",
         "sdShield_bannerLetterSpacing",
         "sdShield_bannerLetterSpacingVal",
+        "sdShield_roadNameOffset",
+        "sdShield_roadNameOffsetVal",
         "sdShield_routeNumber",
         "sdShield_shieldType",
         "sdShield_shieldSize",
@@ -4413,6 +4415,10 @@ const formHandler = (function () {
         if (blockElement?.blockElements) {
           traverseControlShieldElements(blockElement.blockElements, callback, visited);
         }
+        if (typeof TableElement === "function" && blockElement instanceof TableElement) {
+          blockElement.forEachCell(cell => traverseControlShieldElements(cell.blockElements, callback, visited));
+          continue;
+        }
         if (
           blockElement &&
           (blockElement instanceof ShieldElement ||
@@ -5114,7 +5120,8 @@ const formHandler = (function () {
     };
     
   const applyStoredPreferences = () => {
-    const storedPostPosition = getStoredItem(STORAGE_KEYS.postPosition);
+    const savedPostPosition = getStoredItem(STORAGE_KEYS.postPosition);
+    const storedPostPosition = Post.retiredPolePositions?.[savedPostPosition] ?? savedPostPosition;
     if (
       storedPostPosition &&
       Post.prototype.polePositions.includes(storedPostPosition)
@@ -14777,6 +14784,7 @@ const formHandler = (function () {
         ["Angle", normalizeStandardAngle(sign.standardArrowAngle), 0],
         ["Size", clampStandardValue(sign.standardArrowSize, 1, 5, 10, 3), 1],
         ["Padding", clampStandardValue(sign.standardArrowPadding ?? sign.exitOnlyPadding, 0, 5, 100, 0.2), 2],
+        ["HorizontalPadding", clampStandardValue(sign.standardArrowHorizontalPadding, 0, 4, 100, 0.2), 2],
         ["Spacing", clampStandardValue(sign.standardArrowSpacing, 0, 25, 100, 8.5), 2]
       ]) {
         standardArrowField(name).value = Math.min(Number(standardArrowField(name).max), value);
@@ -14835,6 +14843,7 @@ const formHandler = (function () {
         ["Angle", 0, 359, 1, 0, 0],
         ["Size", 1, 5, 10, 1, 3],
         ["Padding", 0, 5, 100, 2, 0.2],
+        ["HorizontalPadding", 0, 4, 100, 2, 0.2],
         ["Spacing", 0, 25, 100, 2, 8.5]
       ]) {
         const slider = standardArrowField(name);
@@ -14866,7 +14875,7 @@ const formHandler = (function () {
         button.addEventListener("click", () => {
           const name = button.dataset.standardReset;
           const defaults = { Angle: getDefaultGuideArrowAngle(standardArrowField("Type").value,
-            standardDefaultSide(exposed.getCurrentPanel()?.sign)), Size: 3, Padding: 0.2, Spacing: 8.5 };
+            standardDefaultSide(exposed.getCurrentPanel()?.sign)), Size: 3, Padding: 0.2, HorizontalPadding: 0.2, Spacing: 8.5 };
           const digits = name === "Angle" ? 0 : name === "Size" ? 1 : 2;
           standardArrowField(name).value = String(defaults[name]);
           standardArrowField(`${name}Value`).value = defaults[name].toFixed(digits);
@@ -14931,6 +14940,51 @@ const formHandler = (function () {
       });
       return select._arrowPickerApi;
     };
+    // The saved white-arrow position is its centre as a fraction of the plain
+    // lane, clamped so the arrow stays inside. The control shows the travel
+    // the arrow actually has: 0% touches the lane's left edge, 100% its right.
+    const getSplitArrowGeometry = () => {
+      const panelIndex = exposed?.vars?.currentlySelectedPanelIndex ?? 0;
+      const lane = document.querySelector(`#panelContainer #panel${panelIndex} .modernExitPlainLane`);
+      const arrow = lane?.querySelector(":scope > .modernExitArrowFrame");
+      const laneWidth = lane?.getBoundingClientRect().width || 0;
+      const arrowRect = arrow?.getBoundingClientRect();
+      if (!laneWidth || !arrowRect?.width) return null;
+      const laneLeft = lane.getBoundingClientRect().left;
+      return {
+        arrowFraction: Math.min(0.99, arrowRect.width / laneWidth),
+        centerFraction: (arrowRect.left + arrowRect.width / 2 - laneLeft) / laneWidth,
+      };
+    };
+    const splitArrowFractionToPercent = (fraction, geometry = getSplitArrowGeometry()) => {
+      const half = (geometry?.arrowFraction || 0) / 2;
+      return Math.round(Math.max(0, Math.min(1, (fraction - half) / (1 - 2 * half))) * 100);
+    };
+    const splitArrowPercentToFraction = (percent, geometry = getSplitArrowGeometry()) => {
+      const half = (geometry?.arrowFraction || 0) / 2;
+      return half + Math.max(0, Math.min(100, percent)) / 100 * (1 - 2 * half);
+    };
+    const updateSplitArrowControl = (sign, mode = sign?.guideArrow) => {
+      const splitArrowRow = document.querySelector(".exitOnlySplitArrowRow");
+      if (!splitArrowRow || !sign) return;
+      const storedPosition = sign.exitSplitPlainArrowPosition;
+      const hasPosition = storedPosition != null && Number.isFinite(Number(storedPosition));
+      const geometry = getSplitArrowGeometry();
+      const percent = hasPosition
+        ? splitArrowFractionToPercent(Math.max(0, Math.min(1, Number(storedPosition))), geometry)
+        : null;
+      const autoPercent = geometry ? splitArrowFractionToPercent(geometry.centerFraction, geometry) : 50;
+      splitArrowRow.hidden = mode !== "Half Exit Only";
+      document.getElementById("exitSplitArrowPosition").value = String(percent ?? autoPercent);
+      const splitArrowValueField = document.getElementById("exitSplitArrowPositionValue");
+      splitArrowValueField.value = percent == null ? "" : String(percent);
+      splitArrowValueField.dataset.syncedValue = splitArrowValueField.value;
+      document.getElementById("exitSplitArrowPositionReset").disabled = !hasPosition;
+    };
+    document.addEventListener("signmaker:split-arrow-moved", () => {
+      const sign = exposed?.getCurrentPanel?.()?.sign;
+      if (sign) updateSplitArrowControl(sign);
+    });
     const syncExitOnlyEditor = (sign, panel) => {
       if (!sign) return;
       const mode = ["Exit Only", "Half Exit Only", "Split Exit Only"].includes(sign.guideArrow)
@@ -14959,12 +15013,14 @@ const formHandler = (function () {
         ["Size", clampStandardValue(sign.exitArrowSize, 1, 5, 10, 3), 1],
         ["Padding", clampStandardValue(sign.exitArrowPadding, 0, 4, 100, 0.2), 2],
         ["HorizontalPadding", clampStandardValue(sign.exitArrowHorizontalPadding, 0, 4, 100, 0.2), 2],
-        ["Spacing", clampStandardValue(sign.exitArrowSpacing, 0, 25, 100, 8.5), 2]
+        ["Spacing", clampStandardValue(sign.exitArrowSpacing, 0, 25, 100, 8.5), 2],
+        ["Offset", clampStandardValue(sign.exitContentOffset, -30, 30, 10, 0), 1]
       ]) {
-        exitArrowField(name).value = Math.min(Number(exitArrowField(name).max), value);
+        exitArrowField(name).value = Math.max(Number(exitArrowField(name).min), Math.min(Number(exitArrowField(name).max), value));
         exitArrowField(`${name}Value`).value = value.toFixed(digits);
       }
       exitArrowField("Spacing").disabled = Number(sign.guideArrowLanes) < 2;
+      document.querySelector(".exitOnlyOffsetRow").hidden = mode === "Split Exit Only";
       exitArrowField("SpacingValue").disabled = Number(sign.guideArrowLanes) < 2;
       document.querySelector('[data-exit-reset="Spacing"]').disabled = Number(sign.guideArrowLanes) < 2;
       const alignmentDisabled = mode !== "Half Exit Only" && Number(sign.guideArrowLanes) > 1;
@@ -15019,6 +15075,9 @@ const formHandler = (function () {
       texasBorder.checked = sign.exitTexasBorder !== false;
       texasBorder.closest(".exitOnlyTexasRow").hidden = !!sign.exitColorEdges || mode === "Split Exit Only";
       texasBorder.disabled = !!sign.exitColorEdges || mode === "Split Exit Only";
+      updateSplitArrowControl(sign, mode);
+      // The arrow is placed after the sign renders; read its final position.
+      requestAnimationFrame(() => requestAnimationFrame(() => updateSplitArrowControl(sign, mode)));
       const forceWidth = document.getElementById("exitForceSubpanelWidth");
       forceWidth.checked = !!sign.exitForceSubpanelWidth;
       forceWidth.closest(".exitOnlyForceWidthRow").hidden = mode !== "Half Exit Only" ||
@@ -15084,6 +15143,7 @@ const formHandler = (function () {
         [exitArrowField, "Padding", 0, 4, 100, 2, 0.2],
         [exitArrowField, "HorizontalPadding", 0, 4, 100, 2, 0.2],
         [exitArrowField, "Spacing", 0, 25, 100, 2, 8.5],
+        [exitArrowField, "Offset", -30, 30, 10, 1, 0],
         [exitTextField, "Size", 50, 100, 1, 0, 70],
         [exitTextField, "Spacing", -0.15, 0.5, 100, 2, 0]
       ]) {
@@ -15126,8 +15186,8 @@ const formHandler = (function () {
           const defaults = isText
             ? { Size: 70, Spacing: 0 }
             : { Angle: getDefaultGuideArrowAngle(exitArrowField("Type").value,
-                exitDefaultSide(exposed.getCurrentPanel()?.sign)), Size: 3, Padding: 0.2, HorizontalPadding: 0.2, Spacing: 8.5 };
-          const digits = name === "Angle" || (isText && name === "Size") ? 0 : name === "Size" ? 1 : 2;
+                exitDefaultSide(exposed.getCurrentPanel()?.sign)), Size: 3, Padding: 0.2, HorizontalPadding: 0.2, Spacing: 8.5, Offset: 0 };
+          const digits = name === "Angle" || (isText && name === "Size") ? 0 : name === "Size" || name === "Offset" ? 1 : 2;
           field(name).value = String(defaults[name]);
           field(`${name}Value`).value = defaults[name].toFixed(digits);
           commit();
@@ -15171,6 +15231,29 @@ const formHandler = (function () {
       }, true);
       ["exitTextFont", "exitTextColor", "exitBackgroundColor", "exitBorderColor", "exitTopBorder", "exitColorEdges", "exitTexasBorder", "exitForceSubpanelWidth"]
         .forEach((id) => document.getElementById(id).addEventListener("change", () => commit()));
+      const splitArrowSlider = document.getElementById("exitSplitArrowPosition");
+      const splitArrowValueInput = document.getElementById("exitSplitArrowPositionValue");
+      splitArrowSlider.addEventListener("input", () => {
+        splitArrowValueInput.value = splitArrowSlider.value;
+      });
+      splitArrowSlider.addEventListener("change", () => {
+        splitArrowValueInput.value = splitArrowSlider.value;
+        commit();
+      });
+      splitArrowValueInput.addEventListener("change", () => {
+        const percent = parseFloat(splitArrowValueInput.value);
+        if (Number.isFinite(percent)) {
+          splitArrowValueInput.value = String(Math.round(Math.max(0, Math.min(100, percent))));
+          splitArrowSlider.value = splitArrowValueInput.value;
+        } else {
+          splitArrowValueInput.value = "";
+        }
+        commit();
+      });
+      document.getElementById("exitSplitArrowPositionReset").addEventListener("click", () => {
+        splitArrowValueInput.value = "";
+        commit();
+      });
     };
 
   const initUI = async () => {
@@ -19155,22 +19238,22 @@ const formHandler = (function () {
         });
       };
 
-      const bindShieldLetterSpacingControls = () => {
-        const range = document.getElementById("sdShield_bannerLetterSpacing");
-        const value = document.getElementById("sdShield_bannerLetterSpacingVal");
+      const bindShieldSliderControls = (rangeId, normalize) => {
+        const range = document.getElementById(rangeId);
+        const value = document.getElementById(rangeId + "Val");
 
-        if (!range || !value || range.dataset.shieldLetterSpacingBound === "true") {
+        if (!range || !value || range.dataset.shieldSliderBound === "true") {
           return;
         }
 
-        range.dataset.shieldLetterSpacingBound = "true";
+        range.dataset.shieldSliderBound = "true";
 
         const syncFromRange = () => {
           value.value = range.value;
         };
 
         const syncFromValue = () => {
-          const nextValue = normalizeShieldBannerLetterSpacing(value.value);
+          const nextValue = normalize(value.value);
           range.value = String(nextValue);
           value.value = String(nextValue);
         };
@@ -19190,6 +19273,7 @@ const formHandler = (function () {
       bindShieldUndoField("sdShield_shieldType", ["change"]);
       bindShieldUndoField("sdShield_shieldSize", ["change", "blur"]);
       bindShieldUndoField("sdShield_bannerLetterSpacing", ["change"]);
+      bindShieldUndoField("sdShield_roadNameOffset", ["change"]);
       bindShieldUndoField("sdShield_bannerFontSize1Display", ["change", "blur"]);
       bindShieldUndoField("sdShield_bannerFontSize2Display", ["change", "blur"]);
       bindShieldUndoField("sdShield_roadNameFontSizeDisplay", ["change", "blur"]);
@@ -19204,7 +19288,8 @@ const formHandler = (function () {
       bindSdShieldScaleBannersCheckbox();
       bindSdShieldBacksCheckbox();
       bindShieldUndoField("sdShield_to", ["change"]);
-      bindShieldLetterSpacingControls();
+      bindShieldSliderControls("sdShield_bannerLetterSpacing", normalizeShieldBannerLetterSpacing);
+      bindShieldSliderControls("sdShield_roadNameOffset", normalizeShieldRoadNameOffset);
       setupSdShieldCompactControls();
       bindSdShieldEditorCommitFallback();
 
@@ -19783,6 +19868,19 @@ const formHandler = (function () {
       `${block}_borderColor`,
       `${block}_borderRadius`,
     ]);
+    // The icon radius also rounds a background, so show it for either.
+    if (block === "sdIcon") {
+      const radiusVisible = el("sdIcon_border")?.checked === true ||
+        (el("sdIcon_backgroundColor") && el("sdIcon_backgroundColor").value !== "Inherit");
+      const radiusIds = ["sdIcon_borderRadius", "sdIcon_borderRadiusSlider", "sdIcon_borderRadiusReset"];
+      for (const target of [
+        el("sdIcon_borderRadius")?.closest(".sdIconRadiusRow"),
+        ...radiusIds.map(el),
+        ...radiusIds.flatMap((id) => [...document.querySelectorAll(`label[for="${id}"]`)]),
+      ]) {
+        target?.classList.toggle("hidden", !radiusVisible);
+      }
+    }
     const backgroundTargets = [
       `${block}_backgroundColor`,
       `${block}_borderRadius`,
@@ -20090,6 +20188,14 @@ const formHandler = (function () {
 
     const normalizeManualBannerText = (value) =>
       String(value || "").trim();
+
+    const normalizeShieldRoadNameOffset = (value) => {
+      if (typeof ShieldElement?.prototype?.normalizeRoadNameOffset === "function") {
+        return ShieldElement.prototype.normalizeRoadNameOffset(value);
+      }
+      const number = Number(value);
+      return Number.isFinite(number) ? Math.max(-1, Math.min(1, number)) : 0;
+    };
 
     const normalizeShieldBannerLetterSpacing = (value) => {
       if (
@@ -20588,6 +20694,10 @@ const formHandler = (function () {
     syncSdIconControlPair("sdIcon_iconSizeSlider", "sdIcon_iconSize", size);
     syncSdIconControlPair("sdIcon_paddingHorizontal", "sdIcon_paddingHorizontalVal", paddingHorizontal);
     syncSdIconControlPair("sdIcon_paddingVertical", "sdIcon_paddingVerticalVal", paddingVertical);
+    const borderRadius = Number.isFinite(parseFloat(currentIconElement.borderRadius))
+      ? Math.max(0, parseFloat(currentIconElement.borderRadius))
+      : 4;
+    syncSdIconControlPair("sdIcon_borderRadiusSlider", "sdIcon_borderRadius", borderRadius);
     updateSdIconPreview();
     updateSdIconAlignmentButtons();
   };
@@ -20652,6 +20762,11 @@ const formHandler = (function () {
       inputId: "sdIcon_paddingVerticalVal",
       fallback: 0,
     });
+    bindSliderPair({
+      sliderId: "sdIcon_borderRadiusSlider",
+      inputId: "sdIcon_borderRadius",
+      fallback: 4,
+    });
 
     const bindResetButton = (buttonId, values) => {
       const button = document.getElementById(buttonId);
@@ -20686,6 +20801,10 @@ const formHandler = (function () {
     bindResetButton("sdIcon_paddingVerticalReset", {
       sdIcon_paddingVertical: 0,
       sdIcon_paddingVerticalVal: 0,
+    });
+    bindResetButton("sdIcon_borderRadiusReset", {
+      sdIcon_borderRadiusSlider: 4,
+      sdIcon_borderRadius: 4,
     });
 
     const iconInput = document.getElementById("sdIcon_icon");
@@ -20772,7 +20891,7 @@ const formHandler = (function () {
     const supports = window.SignMakerFDOTSupports;
     const support = supports.get(post.polePosition);
     const visible = {
-      postTrussSetting: support?.kind === "truss",
+      postTrussSetting: supports.usesTrussSettings(support),
       postMonotubeSetting: support?.kind === "monotube" && support.corners === "curved",
     };
     for (const [className, show] of Object.entries(visible)) {
@@ -21069,10 +21188,17 @@ const formHandler = (function () {
     }
     document.getElementById("panelOuterBorderThicknessLabel").hidden = !outerBorderEnabled;
     document.getElementById("panelOuterBorderThicknessControl").hidden = !outerBorderEnabled;
+    for (const { key } of Panel.buttonCopyLayers) {
+      const checkbox = document.getElementById(`panel${key[0].toUpperCase()}${key.slice(1)}`);
+      if (checkbox) currentPanel[key] = checkbox.checked;
+    }
     const panelBorderRadiusInput = parseFloat(form["panelBorderRadius"].value);
     currentPanel.borderRadius = Number.isFinite(panelBorderRadiusInput)
       ? Math.max(0, Math.min(5, panelBorderRadiusInput))
       : Panel.prototype.defaultBorderRadius;
+    if (form["panelRoundedCorners"]) {
+      currentPanel.roundedCorners = Panel.normalizeRoundedCorners(form["panelRoundedCorners"].value);
+    }
     if (document.getElementById("subDividerRoundCorners") && window.SignMakerDividerCorners) {
       const subDividerSign = currentPanel.sign;
       const subDividerMatch = document.getElementById("subDividerRoundCornerMatchPanel").checked;
@@ -21369,6 +21495,25 @@ const formHandler = (function () {
           previousUsesHighwayGothic !== nextUsesHighwayGothic
         ) {
           setExitTabFullFormatControls(getFullExitTabDefaults(nextUsesHighwayGothic));
+        } else if (
+          !isAssetExitTabVariant &&
+          changedExitTabFontDropdown &&
+          previousUsesHighwayGothic !== nextUsesHighwayGothic &&
+          fontSizeInput &&
+          parseFloat(fontSizeInput.max) > 6
+        ) {
+          // Highway Gothic renders at 1.5x its size setting with a shorter cap
+          // height, so the same number in Clearview draws ~20% smaller text.
+          // Convert with the same 18 (Highway Gothic) : 22 (Clearview) ratio the
+          // defaults use, so switching font families keeps the letter height.
+          const currentFontSize = normalizeExitTabNormalFontSizeValue(
+            fontSizeInput.value,
+            getCurrentExitTabDefaultFontSize()
+          );
+          const convertedFontSize = Math.max(10, Math.min(40, Math.round(
+            currentFontSize * (nextUsesHighwayGothic ? 18 / 22 : 22 / 18)
+          )));
+          setExitTabSliderValue(fontSizeInput, "fontValue", convertedFontSize);
         }
 
         exitTabFontCheckboxChangedByUser = false;
@@ -21794,6 +21939,15 @@ const formHandler = (function () {
         syncNumberField(bannerLetterSpacingValueInput, currentBlockElem.bannerLetterSpacing);
       }
 
+      const roadNameOffsetInput = document.getElementById("sdShield_roadNameOffset");
+      const roadNameOffsetValueInput = document.getElementById("sdShield_roadNameOffsetVal");
+      currentBlockElem.roadNameOffset = normalizeShieldRoadNameOffset(
+        roadNameOffsetInput ? roadNameOffsetInput.value : currentBlockElem.roadNameOffset
+      );
+      if (roadNameOffsetValueInput && document.activeElement !== roadNameOffsetValueInput) {
+        roadNameOffsetValueInput.value = String(currentBlockElem.roadNameOffset);
+      }
+
       readSdShieldBannerFontSizeDisplayFields(currentBlockElem);
       normalizeSdShieldBannerStyleFields(currentBlockElem);
 
@@ -21971,6 +22125,7 @@ const formHandler = (function () {
             currentPanel.sign.standardArrowFlip = standardArrowField("Flip").getAttribute("aria-pressed") === "true";
             currentPanel.sign.standardArrowSize = clampStandardValue(standardArrowField("SizeValue").value, 1, 5, 10, 3);
             currentPanel.sign.standardArrowPadding = clampStandardValue(standardArrowField("PaddingValue").value, 0, 5, 100, 0.2);
+            currentPanel.sign.standardArrowHorizontalPadding = clampStandardValue(standardArrowField("HorizontalPaddingValue").value, 0, 4, 100, 0.2);
             currentPanel.sign.standardArrowSpacing = clampStandardValue(standardArrowField("SpacingValue").value, 0, 25, 100, 8.5);
           }
           if (["Exit Only", "Half Exit Only", "Split Exit Only"].includes(guideArrow_result)) {
@@ -21983,6 +22138,7 @@ const formHandler = (function () {
             sign.exitArrowPadding = clampStandardValue(exitArrowField("PaddingValue").value, 0, 4, 100, 0.2);
             sign.exitArrowHorizontalPadding = clampStandardValue(exitArrowField("HorizontalPaddingValue").value, 0, 4, 100, 0.2);
             sign.exitArrowSpacing = clampStandardValue(exitArrowField("SpacingValue").value, 0, 25, 100, 8.5);
+            sign.exitContentOffset = clampStandardValue(exitArrowField("OffsetValue").value, -30, 30, 10, 0);
             sign.exitTextFont = exitTextField("Font").value || "Series E";
             sign.exitTextSize = clampStandardValue(exitTextField("SizeValue").value, 50, 100, 1, 70);
             sign.exitTextSpacing = normalizeExitTextSpacing(exitTextField("SpacingValue").value);
@@ -21994,6 +22150,17 @@ const formHandler = (function () {
             sign.exitTexasBorder = document.getElementById("exitTexasBorder").checked;
             sign.exitForceSubpanelWidth = document.getElementById("exitForceSubpanelWidth").checked;
             sign.exitArrowAlignment = sign.exitArrowAlignment || "Center";
+            const splitArrowField = document.getElementById("exitSplitArrowPositionValue");
+            const splitArrowValue = splitArrowField?.value.trim();
+            // Only an edited value is written, so a dragged position is not
+            // rounded to a whole percent when another control changes.
+            if (guideArrow_result === "Half Exit Only" && splitArrowValue != null &&
+              splitArrowValue !== splitArrowField.dataset.syncedValue) {
+              const splitArrowPercent = parseFloat(splitArrowValue);
+              sign.exitSplitPlainArrowPosition = splitArrowValue === "" || !Number.isFinite(splitArrowPercent)
+                ? null
+                : splitArrowPercentToFraction(splitArrowPercent);
+            }
           }
         }
 
@@ -22349,10 +22516,13 @@ const formHandler = (function () {
 
         const blockTypeLabel = document.createElement("span");
         blockTypeLabel.className = "textEditorBlockLabel";
+        const isTableBlock = typeof TableElement === "function" && blockElement instanceof TableElement;
         blockTypeLabel.textContent =
           blockElement instanceof GroupedBlockElement
             ? blockElement.label || "Group"
-            : Control.prototype.blockElements[currentBlockElemType] || "Block";
+            : isTableBlock
+              ? blockElement.label || "Table"
+              : Control.prototype.blockElements[currentBlockElemType] || "Block";
 
         const blockTypeSelect = document.createElement("select");
         blockTypeSelect.className = "blockTypeInlineSelect";
@@ -22383,12 +22553,13 @@ const formHandler = (function () {
           ));
         }
         textEditorBlock.appendChild(blockTypeLabel);
-        if (blockElement instanceof GroupedBlockElement) {
+        if (blockElement instanceof GroupedBlockElement || isTableBlock) {
           const editGroup = document.createElement("button");
+          const editLabel = isTableBlock ? "Edit table cells" : "Edit group contents";
           editGroup.type = "button";
           editGroup.className = "mergeEditGroup";
-          editGroup.title = "Edit group contents";
-          editGroup.setAttribute("aria-label", "Edit group contents");
+          editGroup.title = editLabel;
+          editGroup.setAttribute("aria-label", editLabel);
           editGroup.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">edit</span>';
           editGroup.addEventListener("click", event => {
             event.preventDefault(); event.stopPropagation();
@@ -22640,6 +22811,9 @@ const formHandler = (function () {
       }
       currentBlockElem.bannerLetterSpacing = normalizeShieldBannerLetterSpacing(
         currentBlockElem.bannerLetterSpacing
+      );
+      currentBlockElem.roadNameOffset = normalizeShieldRoadNameOffset(
+        currentBlockElem.roadNameOffset
       );
       if (currentBlockElem.alignment === undefined) {
         currentBlockElem.alignment = "Center";
@@ -25087,6 +25261,10 @@ const formHandler = (function () {
       panelBorderRadiusElmt.value = resolvedRadius;
       document.getElementById("panelBorderRadiusValue").value = resolvedRadius;
     }
+    const panelRoundedCornersElmt = document.getElementById("panelRoundedCorners");
+    if (panelRoundedCornersElmt) {
+      panelRoundedCornersElmt.value = Panel.normalizeRoundedCorners(panel.roundedCorners);
+    }
     if (document.getElementById("subDividerRoundCorners") && window.SignMakerDividerCorners && panel.sign) {
       const subDividerCorners = window.SignMakerDividerCorners.settings(panel.sign, "subDividerRoundCorner");
       document.getElementById("subDividerRoundCorners").checked = subDividerCorners.enabled;
@@ -25110,6 +25288,10 @@ const formHandler = (function () {
     const outerBorderThickness = Panel.getOuterBorderThickness(panel);
     document.getElementById("panelOuterBorderThickness").value = String(outerBorderThickness);
     document.getElementById("panelOuterBorderThicknessValue").value = String(outerBorderThickness);
+    for (const { key } of Panel.buttonCopyLayers) {
+      const checkbox = document.getElementById(`panel${key[0].toUpperCase()}${key.slice(1)}`);
+      if (checkbox) checkbox.checked = panel[key] === true;
+    }
     const selectionFlashElmt = document.getElementById("disableFlash");
     if (selectionFlashElmt) {
       selectionFlashElmt.checked = post?.disableFlash === true;

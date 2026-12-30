@@ -125,7 +125,7 @@ window.SignMakerMobileForms = (() => {
     for (const [key, title, rangeKey, resetKey] of [
       ['iconSize', 'Size', 'iconSizeSlider', 'sizeReset'], ['backgroundColor', 'Background'],
       ['invertColors', 'Invert colors'], ['border', 'Border'],
-      ['borderColor', 'Border color'], ['borderRadius', 'Corner radius (px)'],
+      ['borderColor', 'Border color'], ['borderRadius', 'Corner radius (px)', 'borderRadiusSlider', 'borderRadiusReset'],
       ['paddingHorizontalVal', 'Horizontal padding', 'paddingHorizontal', 'paddingHorizontalReset'],
       ['paddingVerticalVal', 'Vertical padding', 'paddingVertical', 'paddingVerticalReset'],
     ]) {
@@ -167,6 +167,15 @@ window.SignMakerMobileForms = (() => {
       ['borderRadius', 'Corner radius (rem)'],
       ['border', 'Border'], ['borderColor', 'Border color'],
     ],
+    sdTable: [
+      ['label', 'Name', null, null, true], ['alignment', 'Alignment'],
+      ['justifyContent', 'Justify content'], ['verticalAlign', 'Vertical align'],
+      ['rowDividers', 'Row dividers'], ['columnDividers', 'Column dividers'], ['border', 'Outer border'],
+      ['dividerColor', 'Divider color'], ['dividerThickness', 'Divider thickness (rem)'],
+      ['cellPadding', 'Cell padding H (rem)'], ['cellPaddingVertical', 'Cell padding V (rem)'],
+      ['equalColumns', 'Equal column widths'], ['equalRows', 'Equal row heights'],
+      ['fullWidth', 'Fill row width'], ['backgroundColor', 'Background'],
+    ],
   };
   const organizeElement = root => {
     if (layouts.has(root)) return;
@@ -189,9 +198,16 @@ window.SignMakerMobileForms = (() => {
         if (presets) { move(record, presets, grid); addClass(record, presets, 'mobileFieldWide'); }
       }
     }
-    if (prefix === 'sdGroupedBlock') {
-      const button = document.getElementById('sMSPEditSelectedGroup');
-      if (button) { move(record, button, grid); addClass(record, button, 'mobileFieldWide'); }
+    if (prefix === 'sdGroupedBlock' || prefix === 'sdTable') {
+      const ids = prefix === 'sdTable' ? ['sMSPEditSelectedTable'] : ['sMSPEditSelectedGroup'];
+      if (prefix === 'sdTable') {
+        const size = root.querySelector('.tableSizeControls');
+        if (size) { move(record, size, grid); addClass(record, size, 'mobileFieldWide'); }
+      }
+      for (const id of ids) {
+        const button = document.getElementById(id);
+        if (button) { move(record, button, grid); addClass(record, button, 'mobileFieldWide'); }
+      }
     }
     const blockProperties = Array.from(root.children).find(node => node.classList.contains('sdElementBlockProperties'));
     if (blockProperties) blockProperties.before(grid);
@@ -268,6 +284,7 @@ window.SignMakerMobileForms = (() => {
       record.pickers.push({ parent: styles, input: get('roadNameFontFamily'), title: 'Font' });
       packShieldPickers(record);
       pack(record, styles, { input: get('bannerLetterSpacingVal'), nodes: [get('bannerLetterSpacing')], title: 'Letter spacing', label: labelFor(get('bannerLetterSpacing')) });
+      pack(record, styles, { input: get('roadNameOffsetVal'), nodes: [get('roadNameOffset')], title: 'Vertical position', label: labelFor(get('roadNameOffset')) });
     }
     packShieldPickers(record);
     root.classList.add('mobileShieldForm'); layouts.set(root, record);

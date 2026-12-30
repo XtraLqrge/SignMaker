@@ -2054,6 +2054,17 @@ nav#SMConfigBar.invisible>.sMConfigOption:not(#hideConfig) {
   color: var(--yellow);
 }
 
+.sdArrow {
+  background-color: var(--black);
+  color: white;
+}
+
+/* A deeper red than --red keeps white chip text readable. */
+.sdTable {
+  background-color: rgb(196, 18, 48);
+  color: white;
+}
+
 .sdActionMessage {
   background-color: var(--green);
   color: white;
@@ -8504,7 +8515,8 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
 
 .sdIconSizeRow,
 .sdIconPaddingHorizontalRow,
-.sdIconPaddingVerticalRow {
+.sdIconPaddingVerticalRow,
+.sdIconRadiusRow {
   grid-template-columns: var(--sd-icon-label-width) minmax(8rem, 1fr) 4rem 1.8rem;
 }
 
@@ -8661,7 +8673,8 @@ label[for="sdTollLogo_verticalPadding"]:not(.hidden) {
   min-width: 0;
 }
 
-.sdIconPaddingVerticalRow > label {
+.sdIconPaddingVerticalRow > label,
+.sdIconRadiusRow > label {
   text-align: right;
 }
 

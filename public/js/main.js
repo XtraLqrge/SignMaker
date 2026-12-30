@@ -635,26 +635,44 @@ const scheduleAlignmentGuideUpdate = (
     const root = getRootSubPanel();
     const key = currentlySelectedPanelIndex + ":" + currentlySelectedSubPanelIndex;
     if (groupEditingContextKey !== key) { currentlyEditingGroupPath = []; groupEditingContextKey = key; }
-    let control = root?.blockElements, groupElement = null;
+    let control = root?.blockElements, groupElement = null, tableCell = null;
     const validPath = [];
     for (const segment of currentlyEditingGroupPath) {
       const candidate = control?.rows?.[segment.rowIndex]?.[segment.blockIndex];
+      if (candidate instanceof TableElement) {
+        // Table segments also name a cell; clamp it after rows or columns are removed.
+        const cellRow = clamp(Number(segment.cellRow) || 0, 0, candidate.rowCount - 1);
+        const cellCol = clamp(Number(segment.cellCol) || 0, 0, candidate.columnCount - 1);
+        validPath.push({ rowIndex: segment.rowIndex, blockIndex: segment.blockIndex, cellRow, cellCol });
+        groupElement = candidate;
+        tableCell = candidate.getCell(cellRow, cellCol);
+        control = tableCell.blockElements;
+        continue;
+      }
       if (!(candidate instanceof GroupedBlockElement)) break;
       validPath.push({ rowIndex: segment.rowIndex, blockIndex: segment.blockIndex });
       groupElement = candidate;
+      tableCell = null;
       control = candidate.blockElements;
     }
     currentlyEditingGroupPath = validPath;
-    return { root, control, groupElement, path: validPath };
+    return { root, control, groupElement, tableCell, path: validPath };
   };
   const getActiveBlockElements = () => getActiveGroupContext().control;
   const getActiveGroupElement = () => getActiveGroupContext().groupElement;
+  const getActiveTableContext = () => {
+    const context = getActiveGroupContext();
+    const segment = context.path[context.path.length - 1];
+    if (!context.tableCell || !(context.groupElement instanceof TableElement)) return null;
+    return { table: context.groupElement, cell: context.tableCell, cellRow: segment.cellRow, cellCol: segment.cellCol };
+  };
   const getCurrentSubPanel = () => {
     const context = getActiveGroupContext();
     if (!context.root || !context.groupElement) return context.root;
+    const owner = context.tableCell || context.groupElement;
     return new Proxy(context.root, {
-      get(target, key) { return key === "blockElements" ? context.groupElement.blockElements : Reflect.get(target, key); },
-      set(target, key, value) { if (key === "blockElements") context.groupElement.blockElements = value; else Reflect.set(target, key, value); return true; },
+      get(target, key) { return key === "blockElements" ? owner.blockElements : Reflect.get(target, key); },
+      set(target, key, value) { if (key === "blockElements") owner.blockElements = value; else Reflect.set(target, key, value); return true; },
     });
   };
 
@@ -736,11 +754,14 @@ const enterGroupElement = (
     }
 
     const groupElement = row[blockIndex];
-    if (!(groupElement instanceof GroupedBlockElement)) {
+    if (groupElement instanceof TableElement) {
+      currentlyEditingGroupPath.push({ rowIndex, blockIndex, cellRow: 0, cellCol: 0 });
+    } else if (groupElement instanceof GroupedBlockElement) {
+      currentlyEditingGroupPath.push({ rowIndex, blockIndex });
+    } else {
       return false;
     }
 
-    currentlyEditingGroupPath.push({ rowIndex, blockIndex });
     currentlySelectedRowIndex = 0;
     currentlySelectedBlockIndex = 0;
     normalizeSelectionForCurrentPost();
@@ -761,6 +782,73 @@ const exitGroupElement = () => {
     formHandler.updateForm();
     redraw();
     return true;
+  };
+
+  // Table edits apply to the cell being edited, or to a selected table from outside it.
+  const getTableEditTarget = () => {
+    const active = getActiveTableContext();
+    if (active) return { ...active, inside: true };
+    const selected = getActiveBlockElements()?.rows?.[currentlySelectedRowIndex]?.[currentlySelectedBlockIndex];
+    return selected instanceof TableElement
+      ? { table: selected, cell: null, cellRow: selected.rowCount - 1, cellCol: selected.columnCount - 1, inside: false }
+      : null;
+  };
+
+  const setActiveTableCell = (cellRow, cellCol) => {
+    // Validate first: walking the path rebuilds its segment objects.
+    if (!getActiveTableContext()) return false;
+    const segment = currentlyEditingGroupPath[currentlyEditingGroupPath.length - 1];
+    segment.cellRow = cellRow;
+    segment.cellCol = cellCol;
+    currentlySelectedRowIndex = 0;
+    currentlySelectedBlockIndex = 0;
+    return true;
+  };
+
+  const refreshAfterTableEdit = () => {
+    normalizeSelectionForCurrentPost();
+    formHandler.updateForm();
+    redraw();
+    return true;
+  };
+
+  const selectTableCell = (cellRow, cellCol) => {
+    const context = getActiveTableContext();
+    if (!context || !context.table.getCell(cellRow, cellCol)) return false;
+    setActiveTableCell(cellRow, cellCol);
+    return refreshAfterTableEdit();
+  };
+
+  const editTableStructure = (action) => {
+    const target = getTableEditTarget();
+    if (!target) return false;
+    const { table, inside } = target;
+    let { cellRow, cellCol } = target;
+    switch (action) {
+      case "rowAbove": cellRow = table.insertRow(inside ? cellRow : 0); break;
+      case "rowBelow": cellRow = table.insertRow(cellRow + 1); break;
+      case "columnLeft": cellCol = table.insertColumn(inside ? cellCol : 0); break;
+      case "columnRight": cellCol = table.insertColumn(cellCol + 1); break;
+      case "deleteRow":
+        if (!table.removeRow(cellRow)) return false;
+        cellRow = Math.min(cellRow, table.rowCount - 1);
+        break;
+      case "deleteColumn":
+        if (!table.removeColumn(cellCol)) return false;
+        cellCol = Math.min(cellCol, table.columnCount - 1);
+        break;
+      default: return false;
+    }
+    if (inside) setActiveTableCell(cellRow, cellCol);
+    return refreshAfterTableEdit();
+  };
+
+  const TABLE_CELL_SETTINGS = ["justify", "verticalAlign", "rightDivider", "bottomDivider", "backgroundColor", "blank"];
+  const setTableCellProperty = (key, value) => {
+    const context = getActiveTableContext();
+    if (!context || !TABLE_CELL_SETTINGS.includes(key)) return false;
+    context.cell[key] = TableElement.normalizeCell({ ...context.cell, [key]: value })[key];
+    return refreshAfterTableEdit();
   };
 
 const groupSelectedBlockElements = (selectedBlocks = []) => {
@@ -2172,7 +2260,9 @@ const ungroupSelectedBlockElement = () => {
                 let elemType = elemData?._elementType || elemData?.__undoType;
 
                 if (!elemType && Control.prototype.blockToClassElems) {
-                  if (elemData?.blockElements && Array.isArray(elemData.blockElements.rows)) {
+                  if (Array.isArray(elemData?.cells)) {
+                    elemType = "TableElement";
+                  } else if (elemData?.blockElements && Array.isArray(elemData.blockElements.rows)) {
                     elemType = "GroupedBlockElement";
                   } else if (elemData.icon !== undefined) {
                     elemType = "IconElement";
@@ -2219,10 +2309,15 @@ const ungroupSelectedBlockElement = () => {
                   Control.prototype.blockToClassElems[elemType]
                 ) {
                   const ElemClass = Control.prototype.blockToClassElems[elemType];
-                  const elem = new ElemClass(elemType === "GroupedBlockElement" ? { ...elemData, blockElements: new Control() } : elemData);
+                  const elem = new ElemClass(elemType === "GroupedBlockElement" ? { ...elemData, blockElements: new Control() }
+                    : elemType === "TableElement" ? { ...elemData, cells: undefined } : elemData);
                   Object.assign(elem, elemData);
                   if (elem instanceof ElectronicSignElement) elem.realisticLED = elemData.realisticLED === true;
                   if (elemType === "GroupedBlockElement") elem.blockElements = reconstructControl(elemData.blockElements);
+                  if (elemType === "TableElement") {
+                    elem.cells = TableElement.reviveCells((Array.isArray(elemData.cells) ? elemData.cells : []).map(row =>
+                      Array.isArray(row) ? row.map(cell => ({ ...cell, blockElements: reconstructControl(cell?.blockElements) })) : row));
+                  }
                   if (typeof elem.fontFamily === "string") {
                     elem.fontFamily = normalizeTextFontFamilyName(elem.fontFamily);
                   }
@@ -3173,7 +3268,7 @@ const ungroupSelectedBlockElement = () => {
       let top = toSignCssY(rowRect.top - signRect.top);
       let bottom = toSignCssY(rowRect.bottom - signRect.top);
 
-      if (rowEl.closest(".bE-groupedBlockElement")) {
+      if (rowEl.closest(".bE-groupedBlockElement") || rowEl.closest(".bE-tableElement")) {
         // Nested rows keep the measured bounds of their own group.
       } else if (globalTop || globalBottom) {
         left = 0;
@@ -3476,7 +3571,7 @@ const ungroupSelectedBlockElement = () => {
         divider.classList.add("fullBleedDividerPainted");
       }
       const fullRowBorder =
-        rowEl.dataset.rowFullBorder === "true" && !rowEl.closest(".bE-groupedBlockElement");
+        rowEl.dataset.rowFullBorder === "true" && !(rowEl.closest(".bE-groupedBlockElement") || rowEl.closest(".bE-tableElement"));
       const borderColor =
         rowEl.dataset.fullBleedBorderColor ||
         (backgroundColor || fullRowBorder
@@ -3526,7 +3621,7 @@ const ungroupSelectedBlockElement = () => {
       if (backgroundColor) {
         contentLayers.push(makeRectLayer(backgroundColor, rect));
         fillInfos.push({ rect, color: backgroundColor });
-        if (!rowEl.closest(".bE-groupedBlockElement")) resolvedBackdropRows.push(rowEl);
+        if (!(rowEl.closest(".bE-groupedBlockElement") || rowEl.closest(".bE-tableElement"))) resolvedBackdropRows.push(rowEl);
 
         if (reachesTop && reachesLeft) {
           cornerColors.topLeft = backgroundColor;
@@ -4245,6 +4340,8 @@ const ungroupSelectedBlockElement = () => {
       window.SignMakerDividerCorners?.refresh(signElmt);
     }
     PanelBorders.refreshAll(rootElmt);
+    // Button copy follows the final border, text and shield positions.
+    window.SignMakerButtonCopy?.refresh(rootElmt);
   };
 
   const panelBorderGradientWatches = new Map();
@@ -4720,9 +4817,8 @@ const ungroupSelectedBlockElement = () => {
       const previousPanel = previousPanels[currentlySelectedPanelIndex];
       if (previousPanel) {
         newPanel.corner = previousPanel.corner;
-        if (stacked || previousPanel.stackedWithPrevious !== true) {
-          newPanel.borderRadius = previousPanel.borderRadius;
-        }
+        newPanel.borderRadius = previousPanel.borderRadius;
+        newPanel.roundedCorners = Panel.normalizeRoundedCorners(previousPanel.roundedCorners);
       }
 
       if (clearGlobals) {
@@ -4818,8 +4914,9 @@ const ungroupSelectedBlockElement = () => {
         writePersistent: setPersistentValue, getTemplates: initTemplateDB,
         snapshotKey: APP_STORAGE_KEY, existingPreferences, chooseBorder,
       });
-      if (upgrade?.choice === "legacy") {
-        Panel.defaultBorderThickness = Panel.legacyBorderThickness;
+      // The setting wins over the answer given to the one-time upgrade prompt.
+      if (Panel.readOldBorderWidthSetting() ?? upgrade?.choice === "legacy") {
+        Panel.useOldBorderWidth(true);
         Panel.setBorderThickness(post.panels[0], Panel.defaultBorderThickness);
       }
       return upgrade?.snapshot;
@@ -6845,7 +6942,7 @@ const ungroupSelectedBlockElement = () => {
           } else if (previousExitTab) {
             copyExitTabFormatting(previousExitTab, newTab);
           }
-          newTab.borderThickness = Panel.getBorderThickness(panel);
+          newTab.borderThickness = Panel.getNewLineThickness(panel);
           newTab.number = "";
           newTab.bilingualTopText = "EXIT";
           newTab.nestedExitTabs = [];
@@ -6919,7 +7016,7 @@ const ungroupSelectedBlockElement = () => {
         }
 
         copyExitTabFormatting(parentExitTab, createdNested);
-        createdNested.borderThickness = Panel.getBorderThickness(panel);
+        createdNested.borderThickness = Panel.getNewLineThickness(panel);
         createdNested.number = "";
         createdNested.bilingualTopText = "EXIT";
         createdNested.nestedExitTabs = [];
@@ -7400,8 +7497,13 @@ const ungroupSelectedBlockElement = () => {
     return applyStoredShieldDefaultsToBlock(row[currentlySelectedBlockIndex]);
   };
   
+    // A panel with its border turned off still gets visible dividers.
+    const getNewDividerThickness = () =>
+      Panel.getNewLineThickness(getCurrentPanel()) || Panel.defaultBorderThickness;
+
     const getNewControlElemOptions = (type) =>
-      type === "DividerElement" ? { dividerHeight: Panel.getBorderThickness(getCurrentPanel()) } :
+      type === "DividerElement" ? { dividerHeight: getNewDividerThickness() } :
+      type === "TableElement" ? { dividerThickness: getNewDividerThickness() } :
       type === "ElectronicSignElement" && getCurrentPanel()?.isVms === true ? { glow: false } : {};
 
     const addControlRow = (blockElems, index, type) =>
@@ -8181,11 +8283,13 @@ const ungroupSelectedBlockElement = () => {
           Control.prototype.blockToClassElems[elemType]
         ) {
           const ElemClass = Control.prototype.blockToClassElems[elemType];
-          const elem = new ElemClass(elemType === "GroupedBlockElement" ? { ...data, blockElements: new Control() } : data);
+          const elem = new ElemClass(elemType === "GroupedBlockElement" ? { ...data, blockElements: new Control() }
+            : elemType === "TableElement" ? { ...data, cells: undefined } : data);
           Object.assign(elem, data);
           if (elem instanceof ElectronicSignElement) elem.realisticLED = data.realisticLED === true;
           if (typeof elem.fontFamily === "string") elem.fontFamily = normalizeTextFontFamilyName(elem.fontFamily);
           if (elemType === "GroupedBlockElement") elem.blockElements = Control.fromData(data.blockElements);
+          if (elemType === "TableElement") elem.cells = TableElement.reviveCells(Array.isArray(data.cells) ? data.cells : []);
           delete elem._elementType;
           delete elem.__undoType;
           return elem;
@@ -13094,6 +13198,9 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
           panelElmt.classList.toggle("hasPanelOuterBorder", panel.outerBorder === true);
           const outerBorderWidth = Panel.getOuterBorderThickness(panel);
           panelElmt.style.setProperty("--panelOuterBorderWidth", `${panel.outerBorder === true ? outerBorderWidth : 0}rem`);
+          const buttonCopyLayers = Panel.getButtonCopyLayers(panel);
+          if (buttonCopyLayers.length) panelElmt.dataset.buttonCopy = buttonCopyLayers.join(" ");
+          else delete panelElmt.dataset.buttonCopy;
           if (!warningDiamond) VmsPanel.configure(panelElmt, panel);
           applyCustomPanelColorVars(panelElmt, panel.color);
           if (isPanelConfiguredHidden(index)) {
@@ -13110,6 +13217,9 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                       "--signBorderRadius",
                                       panelBorderRadius + "rem"
                                       );
+          const panelCornerRadii = Panel.getCornerRadii(panel);
+          panelElmt.style.setProperty("--signTopRadius", panelCornerRadii.top + "rem");
+          panelElmt.style.setProperty("--signBottomRadius", panelCornerRadii.bottom + "rem");
           panelElmt.id = "panel" + index;
           panelElmt.dataset.panelIndex = index.toString();
           if (window.SignMakerMobile?.active) {
@@ -14014,7 +14124,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                                const cornerRadius = exitTab.squareCorners
                                  ? "0.25rem"
                                  : exitTab.cornerRadius == null || exitTab.cornerRadius === "panel" || !Number.isFinite(configuredRadius)
-                                   ? `${panelBorderRadius}rem`
+                                   ? `${Panel.getCornerRadii(panel).top}rem`
                                    : `${Math.max(0, configuredRadius)}rem`;
                                
                                const applyExitTabCornerShape = (elmt, fullBorder, borderless) => {
@@ -16719,6 +16829,8 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                 let flipped = fixedDirection && panel.sign.standardArrowFlip === true;
                 const size = Math.max(1, Math.min(5, Number(panel.sign.standardArrowSize) || 3));
                 const padding = Math.max(0, Math.min(5, Number(panel.sign.standardArrowPadding) || 0));
+                // Left/right padding scales the automatic outer margins; 0.2 keeps them as drawn.
+                const horizontalPaddingScale = Math.max(0, Math.min(4, Number(panel.sign.standardArrowHorizontalPadding ?? 0.2) || 0)) * 5;
                 const spacing = Math.max(0, Math.min(25, Number(panel.sign.standardArrowSpacing) || 0));
                 const position = ["Left", "Right"].includes(panel.sign.standardArrowPosition)
                     ? panel.sign.standardArrowPosition : "Down";
@@ -16925,8 +17037,8 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                           event.stopPropagation();
                           if (shouldDragPanelFromAccessory(panelElmt, event)) openStandardGuideArrowMenu();
                         });
-                        if (i === 0) frame.style.marginLeft = `${horizontalPadding}rem`;
-                        if (i === arrowCount - 1) frame.style.marginRight = `${horizontalPadding}rem`;
+                        if (i === 0) frame.style.marginLeft = `${horizontalPadding * horizontalPaddingScale}rem`;
+                        if (i === arrowCount - 1) frame.style.marginRight = `${horizontalPadding * horizontalPaddingScale}rem`;
                         arrowContElmt.appendChild(frame);
                         if (i < arrowCount - 1) {
                           const gap = document.createElement("span");
@@ -16944,7 +17056,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                     configureStandardArrow(panel.sign.standardArrowIndividuals?.[0] || {});
                     const sideFrame = createStandardArrow();
                     sideFrame.classList.add("standardSideGuideArrow", `standardSide${position}`);
-                    sideFrame.style.setProperty("--standardSideInset", `${["TYPE_D", "TYPE_E"].includes(key) ? 0 : 0.35}rem`);
+                    sideFrame.style.setProperty("--standardSideInset", `${["TYPE_D", "TYPE_E"].includes(key) ? 0 : 0.35 * horizontalPaddingScale}rem`);
                     sideFrame.dataset.panelIndex = String(index);
                     sideFrame.addEventListener("click", (event) => {
                         event.stopPropagation();
@@ -17025,6 +17137,19 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
             guideArrowsElmt.style.setProperty("--exitOnlyVerticalPadding", `${verticalPadding}rem`);
             guideArrowsElmt.style.setProperty("--exitOnlyHorizontalPadding", `${coloredEdgePadding * horizontalPaddingScale}rem`);
             guideArrowsElmt.style.setProperty("--exitOnlyPlainOuterPadding", `${(noHorizontalPadding ? 0 : Math.max(0.45, standardHorizontalPadding)) * horizontalPaddingScale}rem`);
+            // Shift left/right moves the text and arrows together. A lane
+            // split's colored lane grows toward the plain lane by the same
+            // amount, so the group never leaves its background on that side.
+            // Toward the panel edge it can only use the room the lane has.
+            const contentOffset = variant === "boxed" ? 0 : clamp(Number(sign.exitContentOffset) || 0, -30, 30);
+            const splitOutwardSign = sign.exitArrowAlignment === "Left" ? -1 : 1;
+            const contentInnerGrowth = variant === "laneSplit"
+                ? Math.max(0, -splitOutwardSign * contentOffset) : 0;
+            const initialContentOffset = variant === "laneSplit" && contentOffset * splitOutwardSign > 0
+                ? splitOutwardSign * Math.min(Math.abs(contentOffset), coloredEdgePadding * horizontalPaddingScale)
+                : contentOffset;
+            guideArrowsElmt.style.setProperty("--exitOnlyContentOffset", `${initialContentOffset}rem`);
+            guideArrowsElmt.style.setProperty("--exitOnlyInnerGrowth", `${contentInnerGrowth}rem`);
             guideArrowsElmt.style.setProperty("--exitOnlyEdgeRadius", "var(--signBorderRadius, 0.75rem)");
             otherSymbolsElmt.style.display = "none";
             sideLeftArrowElmt.remove();
@@ -17044,6 +17169,7 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                 // when a text edit makes that layout too narrow to fit.
                 colored.style.removeProperty("width");
                 colored.style.removeProperty("flex");
+                colored.style.removeProperty("--exitOnlyInnerGrowth");
                 if (plainArrow) {
                     plainArrow.style.removeProperty("left");
                     plainArrow.style.removeProperty("right");
@@ -17095,12 +17221,32 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                     // The divider is the boundary between the two arrow areas.
                     // Keep each area aligned with the subpanel directly above it.
                     const width = `${coloredWidth / layoutScale}px`;
+                    // A fixed-width lane already has room to shift within.
+                    colored.style.setProperty("--exitOnlyInnerGrowth", "0px");
                     colored.style.width = width;
                     colored.style.flex = `0 0 ${width}`;
                     if (balanced && plainArrow) {
                         plainArrow.style.left = "50%";
                         plainArrow.style.transform = "translate(-50%, -50%)";
                     }
+                }
+                const sequence = colored.querySelector(":scope > .modernExitSequence");
+                colored.style.removeProperty("--exitOnlyContentOffset");
+                if (sequence && contentOffset * splitOutwardSign > 0) {
+                    // Shift toward the panel edge only as far as the colored
+                    // lane's own edge, measured from the unshifted position.
+                    colored.style.setProperty("--exitOnlyContentOffset", "0px");
+                    const laneRect = colored.getBoundingClientRect();
+                    const sequenceRect = sequence.getBoundingClientRect();
+                    const laneStyle = getComputedStyle(colored);
+                    const room = coloredLeft
+                        ? sequenceRect.left - laneRect.left - (parseFloat(laneStyle.borderLeftWidth) || 0) * layoutScale
+                        : laneRect.right - (parseFloat(laneStyle.borderRightWidth) || 0) * layoutScale - sequenceRect.right;
+                    const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+                    const shift = Math.min(Math.abs(contentOffset) * rootSize * layoutScale,
+                        Math.max(0, room - 0.2 * rootSize * layoutScale));
+                    colored.style.setProperty("--exitOnlyContentOffset",
+                        `${splitOutwardSign * shift / layoutScale}px`);
                 }
                 if (plainArrow && !balanced) {
                     // The plain lane can grow without taking its arrow farther
@@ -17162,7 +17308,9 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                     width + item.offsetWidth, 0) +
                     Math.max(0, items.length - 1) * pixels(styles.columnGap);
                 const coloredStyle = getComputedStyle(colored);
+                const rootFontSize = pixels(getComputedStyle(document.documentElement).fontSize) || 16;
                 const coloredWidth = sequenceWidth +
+                    (variant === "standard" ? 2 * Math.abs(contentOffset) * rootFontSize : 0) +
                     pixels(coloredStyle.paddingLeft) + pixels(coloredStyle.paddingRight) +
                     pixels(coloredStyle.borderLeftWidth) + pixels(coloredStyle.borderRightWidth);
                 colored.dataset.intrinsicWidth = String(coloredWidth);
@@ -17474,9 +17622,12 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
                             upEvent.stopPropagation();
                             move(upEvent);
                             restore();
-                            if (moved && position != null) runWithUndo(() => {
-                                sign.exitSplitPlainArrowPosition = position;
-                            });
+                            if (moved && position != null) {
+                                runWithUndo(() => {
+                                    sign.exitSplitPlainArrowPosition = position;
+                                });
+                                document.dispatchEvent(new CustomEvent("signmaker:split-arrow-moved"));
+                            }
                             else selectRenderedPanelArea({ panelIndex: index, menu: "guideArrows",
                                 guideMode: "standard", suppressRedraw: true });
                         };
@@ -18093,6 +18244,10 @@ const copyExportTargetToClipboard = async function (file, selectedPanelIndexSet)
         getGroupEditingPath: () => currentlyEditingGroupPath.map(segment => ({ ...segment })),
         enterGroupElement,
         exitGroupElement,
+        getActiveTableContext,
+        selectTableCell,
+        editTableStructure: action => runWithUndo(() => editTableStructure(action)),
+        setTableCellProperty: (key, value) => runWithUndo(() => setTableCellProperty(key, value)),
         groupSelectedBlockElements: (...args) => runWithUndo(() => groupSelectedBlockElements(...args)),
         ungroupSelectedBlockElement: (...args) => runWithUndo(() => ungroupSelectedBlockElement(...args)),
         addHeaderFooter: (placement, color) => {
@@ -18464,6 +18619,15 @@ const serializePostWithElementTypes = (space) => {
     return defaultTemplatesPromise;
   };
 
+  // The first panel of a saved or loaded stack starts its own stack.
+  const detachTemplateStack = (panels) => {
+    if (panels[0]) {
+      panels[0].stackedWithPrevious = false;
+      delete panels[0].stackedPanelPlacement;
+    }
+    return panels;
+  };
+
   const serializeTemplateData = function (scope = "post") {
     if (!post || !Array.isArray(post.panels) || post.panels.length === 0) {
       throw new Error("There is no sign to save.");
@@ -18478,11 +18642,15 @@ const serializePostWithElementTypes = (space) => {
     }
 
     if (scope === "panel") {
-      const selectedPanel = snapshot.panels?.[currentlySelectedPanelIndex];
-      if (!selectedPanel) {
+      // A panel with vertically attached panels is saved as its whole stack.
+      const stackPanels = getStackedPanelGroupIndices(currentlySelectedPanelIndex)
+        .map((index) => snapshot.panels?.[index])
+        .filter(Boolean);
+      if (!stackPanels.length) {
         throw new Error("There is no selected panel to save.");
       }
-      snapshot.panels = [selectedPanel];
+      detachTemplateStack(stackPanels);
+      snapshot.panels = stackPanels;
     }
 
     return JSON.stringify(snapshot, null, 2);
@@ -18702,6 +18870,12 @@ const serializePostWithElementTypes = (space) => {
     }
   };
 
+  // Variants people add to a built-in template keep the widths they saved.
+  const isBuiltInTemplateVersion = (template, variantId) => {
+    const definition = DEFAULT_TEMPLATE_DEFINITIONS.find(({ id }) => id === String(template.id));
+    return !!definition && (!variantId || (definition.variants || []).some(({ id }) => id === variantId));
+  };
+
   const loadTemplate = async function (
     templateId,
     mode = "replace-post",
@@ -18741,6 +18915,7 @@ const serializePostWithElementTypes = (space) => {
         if (!newPost || !Array.isArray(newPost.panels) || !newPost.panels.length) {
           throw new Error("Template does not contain any panels.");
         }
+        if (isBuiltInTemplateVersion(template, variantId)) Panel.applyDefaultLineWidths(newPost.panels);
         runWithUndo(() => setPost(newPost));
         await recordTemplateUse(db, template);
         return;
@@ -18750,6 +18925,7 @@ const serializePostWithElementTypes = (space) => {
       if (!templatePanels.length) {
         throw new Error("Template does not contain any panels.");
       }
+      if (isBuiltInTemplateVersion(template, variantId)) Panel.applyDefaultLineWidths(templatePanels);
 
       const hasRequestedIndex =
         targetPanelIndex !== null && targetPanelIndex !== undefined;
@@ -18764,13 +18940,20 @@ const serializePostWithElementTypes = (space) => {
         Math.max(0, post.panels.length - 1)
       );
 
+      // Older panel templates may begin with a panel that was attached to another.
+      detachTemplateStack(templatePanels);
+      // Replace or follow the selected panel's whole stack so stacks are not split.
+      const stackIndices = getStackedPanelGroupIndices(selectedIndex);
+      const stackStart = stackIndices[0] ?? selectedIndex;
+      const stackLength = stackIndices.length || 1;
+
       beginUndoableChange();
       if (loadMode === "replace-panel") {
-        post.panels.splice(selectedIndex, 1, ...templatePanels);
-        currentlySelectedPanelIndex = selectedIndex;
+        post.panels.splice(stackStart, stackLength, ...templatePanels);
+        currentlySelectedPanelIndex = stackStart;
       } else {
-        post.panels.splice(selectedIndex + 1, 0, ...templatePanels);
-        currentlySelectedPanelIndex = selectedIndex + 1;
+        post.panels.splice(stackStart + stackLength, 0, ...templatePanels);
+        currentlySelectedPanelIndex = stackStart + stackLength;
       }
 
       currentlySelectedSubPanelIndex = 0;
@@ -19722,6 +19905,10 @@ const serializePostWithElementTypes = (space) => {
         getGroupEditingPath: () => currentlyEditingGroupPath.map(segment => ({ ...segment })),
         enterGroupElement,
         exitGroupElement,
+        getActiveTableContext,
+        selectTableCell,
+        editTableStructure: action => runWithUndo(() => editTableStructure(action)),
+        setTableCellProperty: (key, value) => runWithUndo(() => setTableCellProperty(key, value)),
         groupSelectedBlockElements: (...args) => runWithUndo(() => groupSelectedBlockElements(...args)),
         ungroupSelectedBlockElement: (...args) => runWithUndo(() => ungroupSelectedBlockElement(...args)),
         addHeaderFooter: (placement, color) => {

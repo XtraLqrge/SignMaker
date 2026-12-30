@@ -23,10 +23,6 @@ window.SignMakerFDOTSupports = (() => {
     ["FDOTDMSCantileverLeft", "DMS cantilever", "700-090 / 700-091", "Left", "truss", { side: "left", catwalk: true }],
     ["FDOTDMSCantileverRight", "DMS cantilever", "700-090 / 700-091", "Right", "truss", { side: "right", catwalk: true }],
     ["FDOTDMSSpan", "DMS span truss", "700-090 / 700-091", "Overhead", "truss", { catwalk: true }],
-    ["FDOTStreetMastLeft", "Mast arm", "700-050", "Left", "mast", { side: "left" }],
-    ["FDOTStreetMastRight", "Mast arm", "700-050", "Right", "mast", { side: "right" }],
-    ["FDOTStreetBracketLeft", "Separate mast arm", "700-050", "Left", "mast", { side: "left", separateArm: true }],
-    ["FDOTStreetBracketRight", "Separate mast arm", "700-050", "Right", "mast", { side: "right", separateArm: true }],
     ["FDOTStreetWire", "Span wire with arm", "700-050", "Overhead", "wire", { street: true }],
     ["FDOTSpanWireA", "Direct span wire", "659-010", "Overhead", "wire", { attachment: "A" }],
     ["FDOTSpanWireBC", "Span wire with wind beams", "659-010", "Overhead", "wire", { attachment: "BC" }],
@@ -41,17 +37,31 @@ window.SignMakerFDOTSupports = (() => {
     ["TampaMonotubeCantileverMiteredLeft", "Monotube cantilever, mitered corner", "THEA", "Left", "monotube", { side: "left", corners: "mitered", group: "Tampa" }],
     ["TampaMonotubeCantileverMiteredRight", "Monotube cantilever, mitered corner", "THEA", "Right", "monotube", { side: "right", corners: "mitered", group: "Tampa" }],
   ];
-  const catalog = definitions.map(([id, label, index, position, kind, options = {}]) =>
-    ({ id, label, index, position, kind, ...options })
-  );
+  const toSupport = ([id, label, index, position, kind, options = {}]) =>
+    ({ id, label, index, position, kind, ...options });
+  const catalog = [];
   const byId = new Map();
   const byPosition = new Map();
-  for (const support of catalog) {
+  const add = (support) => {
+    catalog.push(support);
     byId.set(support.id, support);
     if (!byPosition.has(support.position)) byPosition.set(support.position, []);
     byPosition.get(support.position).push(support);
+  };
+  definitions.map(toSupport).forEach(add);
+  const frontViewKinds = new Set(["truss", "monotube", "wire"]);
+  // Kinds drawn by other files (TxDOTSupports.js): { frontView, padding, tones, render(ctx) }.
+  const kindHandlers = new Map();
+  const isFrontView = (support) => frontViewKinds.has(support.kind) || !!kindHandlers.get(support.kind)?.frontView;
+  // Other agencies' presets join the same catalog, Post Type menu and renderer.
+  function register(definitions, kinds = {}) {
+    for (const [kind, handler] of Object.entries(kinds)) kindHandlers.set(kind, handler);
+    const added = definitions.map(toSupport).filter((support) => !byId.has(support.id));
+    added.forEach(add);
+    const positions = Post.prototype.polePositions;
+    positions.push(...added.map(({ id }) => id).filter((id) => !positions.includes(id)));
+    return added;
   }
-  const frontViewKinds = new Set(["truss", "monotube", "mast", "wire"]);
   const mountHeight = 3;
   // Truss depth (top chord to bottom chord) and target panel length, in rem.
   // The panel count is rounded up so whole panels fill the span.
@@ -64,10 +74,12 @@ window.SignMakerFDOTSupports = (() => {
     const parsed = value == null || String(value).trim() === "" ? NaN : Number(value);
     return Math.min(max, Math.max(min, Number.isFinite(parsed) ? parsed : fallback));
   };
-  const trussSettings = (post) => ({
-    depth: clamp(post?.trussDepth, trussLimits.depth, trussDefaults.depth),
-    panelLength: clamp(post?.trussPanelLength, trussLimits.panelLength, trussDefaults.panelLength),
+  // A preset may carry its own standard depth and panel length (TxDOT: 4.5 ft and 5 ft).
+  const trussSettings = (post, support = byId.get(post?.polePosition)) => ({
+    depth: clamp(post?.trussDepth, trussLimits.depth, support?.trussDepth ?? trussDefaults.depth),
+    panelLength: clamp(post?.trussPanelLength, trussLimits.panelLength, support?.trussPanelLength ?? trussDefaults.panelLength),
   });
+  const usesTrussSettings = (support) => support?.kind === "truss" || support?.trussSettings === true;
   const monotubeSettings = (post) => ({
     radius: clamp(post?.monotubeRadius, monotubeLimits.radius, monotubeDefaults.radius),
   });
@@ -117,9 +129,11 @@ window.SignMakerFDOTSupports = (() => {
     const support = byId.get(post.polePosition);
     container.classList.toggle("fdotSupportContainer", !!support);
     if (support) {
-      const overhead = frontViewKinds.has(support.kind);
-      const left = overhead && support.side !== "right" ? 5.5 : 1;
-      const right = overhead && support.side !== "left" ? 5.5 : 1;
+      const overhead = isFrontView(support);
+      // Room beside the faces for the uprights (a monotube's elbow needs more).
+      const pad = support.padding ?? kindHandlers.get(support.kind)?.padding ?? 5.5;
+      const left = overhead && support.side !== "right" ? pad : 1;
+      const right = overhead && support.side !== "left" ? pad : 1;
       container.dataset.supportPosition = support.position;
       container.style.paddingInline = `${left}rem ${right}rem`;
       panels.style.background = "none";
@@ -164,7 +178,8 @@ window.SignMakerFDOTSupports = (() => {
     if (layer.style.display !== display) layer.style.display = display;
     if (display === "none") return;
 
-    const frontView = frontViewKinds.has(support.kind);
+    const frontView = isFrontView(support);
+    const handler = kindHandlers.get(support.kind);
     const style = getComputedStyle(container);
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const width = container.offsetWidth;
@@ -178,11 +193,16 @@ window.SignMakerFDOTSupports = (() => {
     const scale = width ? containerRect.width / width || 1 : 1;
     let faceLeft = Infinity;
     let faceRight = -Infinity;
+    const faces = [];
     for (const face of panels.querySelectorAll(".sign")) {
       const rect = face.getBoundingClientRect();
       if (rect.width <= 0) continue;
       faceLeft = Math.min(faceLeft, rect.left);
       faceRight = Math.max(faceRight, rect.right);
+      faces.push({
+        x: (rect.left-containerRect.left)/scale/rem, y: (rect.top-containerRect.top)/scale/rem,
+        w: rect.width/scale/rem, h: rect.height/scale/rem,
+      });
     }
     const px = Number.isFinite(faceLeft) ? (faceLeft-containerRect.left)/scale/rem : panels.offsetLeft/rem;
     const pw = Number.isFinite(faceRight) ? (faceRight-faceLeft)/scale/rem : panels.offsetWidth/rem;
@@ -192,10 +212,11 @@ window.SignMakerFDOTSupports = (() => {
     const light = style.getPropertyValue("--post-color-light").trim();
     const dark = style.getPropertyValue("--post-color-dark").trim();
     const n = (v) => Number(v.toFixed(3));
-    const truss = trussSettings(post);
+    const truss = trussSettings(post, support);
     const monotube = monotubeSettings(post);
+    const faceKey = handler ? faces.map((f) => [f.x, f.y, f.w, f.h].map(n).join(",")).join(";") : "";
     const geometry = [support.id, width, h, mountCenter, rem, px, pw, t, mid, light, dark,
-      truss.depth, truss.panelLength, monotube.radius].join("|");
+      truss.depth, truss.panelLength, monotube.radius, faceKey].join("|");
     if (renderedGeometry.get(layer) === geometry) return;
     // Depth tones: near members are lighter, far members darker.
     const tone = (id, hi, base, lo) => ({ id, hi, base, lo, edge: mixColor(lo, "#000", 0.25) });
@@ -214,6 +235,13 @@ window.SignMakerFDOTSupports = (() => {
       const angle = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
       rect(0, -width / 2, length, width, fill,
         `rx="${n(width * 0.14)}" stroke="${dark}" stroke-width="0.035" transform="translate(${n(x1)} ${n(y1)}) rotate(${n(angle)})"`);
+    };
+    // A truss member with depth shading: an angle, or a pipe ("pipe").
+    const member = (x1, y1, x2, y2, width, tone, kind = "angle") => {
+      const length = Math.hypot(x2-x1, y2-y1);
+      const angle = Math.atan2(y2-y1, x2-x1)*180/Math.PI;
+      rect(0, -width/2, length, width, `url(#${kind}-${tone.id})`,
+        `rx="${n(kind === "pipe" ? width*0.12 : 0.01)}" stroke="${tone.edge}" stroke-width="0.03" transform="translate(${n(x1)} ${n(y1)}) rotate(${n(angle)})"`);
     };
     const bolt = (x, y, r = 0.075) => {
       parts.push(`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${dark}" stroke="${light}" stroke-width="0.035"/>`);
@@ -317,12 +345,16 @@ window.SignMakerFDOTSupports = (() => {
       // 700-040/041 sheets 3-4: a triangular three-chord truss. The two front chords
       // sit C apart, and the back chord is behind them at mid-depth (30° side elevation).
       // Seen head on, the back chord and the inclined-face webs show through the
-      // front panels. Shading darkens with distance from the viewer.
+      // front panels. Shading darkens with distance from the viewer. MDOT's Type E
+      // truss (SIGN-360-C) uses the same section and corroborates the span details.
       const top = Math.max(1.15, mountCenter - truss.depth / 2);
       const lower = top + truss.depth;
       const back = (top+lower)/2;
+      const depth = lower - top;
       const chord = t*0.46;
       const web = Math.max(0.11, t*0.2);
+      // Upright pipe 'H' / 'J' OD, drawn 18" (the data table sets it per site).
+      const upright = t*1.5;
       const targetCount = Math.max(support.side ? 1 : 2, Math.ceil((right-left)/truss.panelLength));
       // Use an even panel count for a symmetric span elevation (700-041 sheet 4).
       const count = support.side ? targetCount : Math.ceil(targetCount/2)*2;
@@ -330,61 +362,113 @@ window.SignMakerFDOTSupports = (() => {
       const uprights = support.side ? [support.side === "left" ? left : right] : [left, right];
       const isUpright = (x) => uprights.some((u) => Math.abs(u-x) < 0.01);
       // Chords run 'OD/2 + 1"' past an upright centerline and 7" past a truss plug.
-      const ends = [left, right].map((x, i) => x+(i ? 1 : -1)*(isUpright(x) ? t/2+0.08 : 0.18));
+      const ends = [left, right].map((x, i) => x+(i ? 1 : -1)*(isUpright(x) ? upright/2+1/12 : 7/12));
       const plate = (x, y, width, height, tone) =>
         rect(x-width/2, y-height/2, width, height, tone.base, `stroke="${tone.edge}" stroke-width="0.025"`);
       const nodeBolt = (x, y, tone, r = 0.05) =>
         parts.push(`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${tone.lo}" stroke="${tone.hi}" stroke-width="0.02"/>`);
-      const member = (x1, y1, x2, y2, width, tone, kind = "angle") => {
-        const length = Math.hypot(x2-x1, y2-y1);
-        const angle = Math.atan2(y2-y1, x2-x1)*180/Math.PI;
-        rect(0, -width/2, length, width, `url(#${kind}-${tone.id})`,
-          `rx="${n(kind === "pipe" ? width*0.12 : 0.01)}" stroke="${tone.edge}" stroke-width="0.03" transform="translate(${n(x1)} ${n(y1)}) rotate(${n(angle)})"`);
-      };
       const panelPoints = Array.from({ length: count+1 }, (_, i) => left+i*bay);
+      // Section B-B / C-C. Span webs (700-041) meet the front chords at panel points
+      // and the back chord at mid-panel, as on MDOT's Type E truss; cantilever webs
+      // (700-040) meet the back chord at panel points and the front chords at mid-panel.
+      const backAtMidPanel = !support.side;
+      // Chord splices (700-041 sheet 5): at least three panels from each upright and
+      // three panels apart, with pipe in mill lengths of about 40 ft.
+      const splices = [];
+      if (!support.side && count >= 6) {
+        const pieces = Math.ceil((ends[1]-ends[0])/40);
+        const wanted = Math.min(pieces-1, Math.floor((count-6)/3)+1);
+        for (let k=1; k<=wanted; k++) {
+          const index = Math.min(count-3, Math.max(3, Math.round(count*k/(wanted+1))));
+          if (!splices.includes(index)) splices.push(index);
+        }
+      }
+      // Standard splice: angle shapes bolted across the joint, seen from the front.
+      const splice = (x, y, tone) => {
+        const length = Math.max(0.9, chord*2.6);
+        rect(x-length/2, y-chord*0.62, length, chord*1.24, `url(#plate-${tone.id})`, `stroke="${tone.edge}" stroke-width="0.02"`);
+        rect(x-0.006, y-chord*0.62, 0.012, chord*1.24, tone.lo);
+        for (const dx of [-0.36, -0.14, 0.14, 0.36]) nodeBolt(x+dx*length, y, tone, 0.04);
+      };
+      const spliceX = (index) => panelPoints[index] + bay*0.25;
 
-      parts.push(`<g data-fdot-part="truss" data-panels="${count}" data-depth="${n(lower-top)}">`);
+      parts.push(`<g data-fdot-part="truss" data-panels="${count}" data-depth="${n(depth)}" data-splices="${splices.length}">`);
       // Farthest: the back chord, its end plates and its web gussets.
       parts.push('<g data-fdot-part="back-chord">');
       for (const x of uprights) {
         const outward = x === left ? -1 : 1;
-        plate(x-outward*0.25*chord, back, t+chord*1.5, 0.09, tones.far);
+        plate(x-outward*0.25*chord, back, upright+chord*1.5, 0.09, tones.far);
       }
       member(ends[0], back, ends[1], back, chord, tones.far, "pipe");
-      for (const x of panelPoints) if (!isUpright(x)) plate(x, back, 0.5, 0.3, tones.far);
-      parts.push('</g>');
-      // Middle: Warren webs in the top and bottom inclined faces (Section B-B / C-C).
-      // They meet the back chord at panel points and the front chords at mid-panel.
-      parts.push('<g data-fdot-part="inclined-webs">');
       for (let i=0; i<count; i++) {
-        const xm = left+(i+0.5)*bay;
+        const x = backAtMidPanel ? (panelPoints[i]+panelPoints[i+1])/2 : panelPoints[i];
+        if (!isUpright(x)) plate(x, back, 0.5, 0.3, tones.far);
+      }
+      if (!backAtMidPanel && !isUpright(panelPoints[count])) plate(panelPoints[count], back, 0.5, 0.3, tones.far);
+      for (const index of splices) splice(spliceX(index), back, tones.far);
+      parts.push('</g>');
+      // Middle: Warren webs in the top and bottom inclined faces.
+      parts.push(`<g data-fdot-part="inclined-webs" data-back-nodes="${backAtMidPanel ? "mid-panel" : "panel-points"}">`);
+      for (let i=0; i<count; i++) {
+        const a = panelPoints[i], b = panelPoints[i+1], xm = (a+b)/2;
         for (const y of [top, lower]) {
-          member(panelPoints[i], back, xm, y, web, tones.middle);
-          member(xm, y, panelPoints[i+1], back, web, tones.middle);
-          plate(xm, y+(y === top ? 0.14 : -0.14), 0.55, 0.22, tones.middle);
+          if (backAtMidPanel) {
+            member(a, y, xm, back, web, tones.middle);
+            member(xm, back, b, y, web, tones.middle);
+          } else {
+            member(a, back, xm, y, web, tones.middle);
+            member(xm, y, b, back, web, tones.middle);
+            plate(xm, y+(y === top ? 0.14 : -0.14), 0.55, 0.22, tones.middle);
+          }
         }
       }
       parts.push('</g>');
-      // The upright centerline is between the front and back chords (sheet 3).
-      uprights.forEach((x) => column(x, top-0.75, bottom, t, "anchor"));
-      // Upright-truss connections: chord plates seen edge-on, with bolts and TE gussets.
-      parts.push('<g data-fdot-part="upright-connections">');
+      // Upright (sheets 2, 3 and 5). It stands between the front and back chords. The
+      // 45° gusset plates reach (F OD + H OD)/2 + 10" (1'-2" for trusses 7 ft or
+      // deeper) above the top chord and below the bottom chord, and the cap sits
+      // just above the upper gusset. The drilled shaft stands 2'-0" proud.
+      const reach = (chord+upright)/2 + (depth >= 7 ? 14 : 10)/12;
+      const capY = top - reach - 1/12;
+      const shaftTop = bottom - 1.1;
+      const shaftWidth = Math.max(upright*2.2, 3);
+      const basePlate = upright + 8*1.25/12;
+      for (const x of uprights) {
+        rect(x-shaftWidth/2, shaftTop, shaftWidth, h-shaftTop+0.1, "url(#concrete)", 'stroke="#aaa9a2" stroke-width="0.03"');
+        const plateTop = shaftTop - 1/12 - 2/12;
+        rect(x-upright/2, capY, upright, plateTop-capY, "url(#metal)", `stroke="${dark}" stroke-width="0.03"`);
+        // Cap: 1/4" plate over a 1/2" neoprene gasket, 1/2" wider than the pipe.
+        rect(x-upright/2-1/48, capY-0.04, upright+1/24, 0.04, "#2b2b2b");
+        rect(x-upright/2-1/48, capY-0.065, upright+1/24, 0.025, "url(#metalHorizontal)", `stroke="${dark}" stroke-width="0.015"`);
+        // Base plate on leveling nuts, eight stiffener plates (two in profile, one edge-on).
+        rect(x-basePlate/2, plateTop, basePlate, 2/12, "url(#metalHorizontal)", `stroke="${dark}" stroke-width="0.025"`);
+        const stiffener = Math.max(0.7, upright*0.6);
+        for (const dir of [-1, 1]) {
+          const x0 = x+dir*upright/2, x1 = x+dir*(basePlate/2-0.04);
+          path(`M${n(x0)} ${n(plateTop)} L${n(x1)} ${n(plateTop)} L${n(x1)} ${n(plateTop-0.12)} L${n(x0+dir*0.06)} ${n(plateTop-stiffener)} L${n(x0)} ${n(plateTop-stiffener)} Z`, mid, dark, 0.02);
+        }
+        rect(x-0.03, plateTop-stiffener, 0.06, stiffener, dark);
+        for (const dir of [-1, 1]) for (const offset of [0.42, 0.78]) {
+          const bx = x+dir*(upright/2+(basePlate-upright)/2*offset);
+          rect(bx-0.03, plateTop-0.2, 0.06, shaftTop-plateTop+0.24, mid);
+          for (const ny of [plateTop-0.11, plateTop+2/12]) rect(bx-0.065, ny, 0.13, 0.09, dark, `stroke="${light}" stroke-width="0.012"`);
+        }
+      }
+      // Upright-truss connections: the gusset and stiffener plates seen edge-on, and the
+      // 1/2" chord plate with its two rows of bolts.
+      parts.push(`<g data-fdot-part="upright-connections" data-reach="${n(reach)}">`);
       for (const x of uprights) {
         const outward = x === left ? -1 : 1;
-        for (const sign of [-1, 1]) {
-          const gx = x+sign*t*0.16;
-          rect(gx-0.03, top-0.72, 0.06, 0.66, tones.near.lo);
-          rect(gx-0.03, lower+0.06, 0.06, 1.1, tones.near.lo);
+        for (const [x0, w] of [[x-0.035, 0.07], [x+outward*upright*0.22-0.025, 0.05]]) {
+          rect(x0, top-reach, w, reach-chord/2, tones.near.lo);
+          rect(x0, lower+chord/2, w, reach-chord/2, tones.near.lo);
         }
         for (const y of [top, lower]) {
-          const width = t+chord*1.5;
-          const cx = x-outward*0.25*chord;
-          rect(cx-width/2, y-chord/2-0.1, width, 0.1, `url(#plate-${tones.near.id})`, `stroke="${tones.near.edge}" stroke-width="0.02"`);
-          rect(cx-width/2, y+chord/2, width, 0.1, `url(#plate-${tones.near.id})`, `stroke="${tones.near.edge}" stroke-width="0.02"`);
-          for (let b=0; b<5; b++) {
-            const bx = x+(b-2)*t*0.13;
-            rect(bx-0.025, y-chord/2-0.2, 0.05, chord+0.4, tones.near.lo);
-            for (const ny of [y-chord/2-0.2, y+chord/2+0.12]) rect(bx-0.06, ny, 0.12, 0.08, tones.near.base, `stroke="${tones.near.edge}" stroke-width="0.015"`);
+          const width = upright+chord*1.5+2/12;
+          const cx = x-outward*(0.75*chord+1/12)/2;
+          rect(cx-width/2, y-0.035, width, 0.07, `url(#plate-${tones.near.id})`, `stroke="${tones.near.edge}" stroke-width="0.02"`);
+          for (let b=0; b<4; b++) {
+            const bx = x+(b-1.5)*upright*0.2;
+            for (const ny of [y-chord/2-0.12, y+chord/2+0.04]) rect(bx-0.055, ny, 0.11, 0.08, tones.near.base, `stroke="${tones.near.edge}" stroke-width="0.015"`);
           }
         }
       }
@@ -409,6 +493,7 @@ window.SignMakerFDOTSupports = (() => {
       }
       member(ends[0], top, ends[1], top, chord, tones.near, "pipe");
       member(ends[0], lower, ends[1], lower, chord, tones.near, "pipe");
+      for (const index of splices) for (const y of [top, lower]) splice(spliceX(index), y, tones.near);
       // Truss plugs close the free chord ends.
       for (const [i, x] of [left, right].entries()) {
         if (isUpright(x)) continue;
@@ -489,22 +574,9 @@ window.SignMakerFDOTSupports = (() => {
         base(x, bottom, tube, "anchor");
       }
       windBeams(signLeft+0.65, signRight-0.65, py+ph*0.25, py+ph*0.78);
-    } else if (support.kind === "mast") {
-      const x = support.side === "left" ? left : right;
-      const end = support.side === "left" ? right : left;
-      column(x, 0.7, bottom, t, "anchor");
-      const y = support.separateArm ? 2.5 : 1.25;
-      path(`M${n(x)} ${n(y-t*0.32)} L${n(end)} ${n(y-0.07)} V${n(y+0.07)} L${n(x)} ${n(y+t*0.32)} Z`, "url(#metalHorizontal)");
-      rect(x-t*0.7, y-0.4, t*1.4, 0.8);
-      if (support.separateArm) {
-        bar(x, 1, end, 1.1, t*0.45);
-        bar(x, y-1.2, x+(end-x)*0.55, y, 0.13);
-      }
-      for(const hx of [px+pw*0.25, px+pw*0.75]) {
-        bar(hx, y, hx, py+0.35, 0.12);
-        bolt(hx, y, 0.12);
-        rect(hx-0.2, py-0.07, 0.4, 0.2, dark);
-      }
+    } else if (handler) {
+      handler.render({ support, post, parts, n, rect, path, bar, bolt, member, foundation, mixColor, tones,
+        light, mid, dark, t, w, h, rem, px, pw, py, ph, faces, left, right, bottom, mountCenter, signBottom, truss });
     } else if (support.kind === "wire") {
       for(const x of [left, right]) column(x, 0.6, bottom, t*0.85, "anchor");
       path(`M${n(left)} 1.1 Q${n(w/2)} 3.0 ${n(right)} 1.1`, "none", dark, 0.065);
@@ -531,7 +603,7 @@ window.SignMakerFDOTSupports = (() => {
       }
     }
 
-    const toneDefs = support.kind === "truss" ? Object.values(tones).map(({ id, hi, base, lo }) =>
+    const toneDefs = support.kind === "truss" || handler?.tones ? Object.values(tones).map(({ id, hi, base, lo }) =>
       `<linearGradient id="pipe-${id}" x2="0" y2="1"><stop stop-color="${base}"/><stop offset="0.3" stop-color="${hi}"/><stop offset="0.6" stop-color="${base}"/><stop offset="1" stop-color="${lo}"/></linearGradient>` +
       `<linearGradient id="angle-${id}" x2="0" y2="1"><stop stop-color="${hi}"/><stop offset="0.24" stop-color="${hi}"/><stop offset="0.24" stop-color="${lo}"/><stop offset="0.34" stop-color="${base}"/><stop offset="1" stop-color="${base}"/></linearGradient>` +
       `<linearGradient id="plate-${id}" x2="0" y2="1"><stop stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></linearGradient>`
@@ -552,7 +624,7 @@ window.SignMakerFDOTSupports = (() => {
   }
 
   return { catalog, get: (id) => byId.get(id), forPosition: (position) => byPosition.get(position), prepare, render, containsPoint,
-    trussDefaults, trussLimits, trussSettings, monotubeDefaults, monotubeLimits, monotubeSettings };
+    register, trussDefaults, trussLimits, trussSettings, usesTrussSettings, monotubeDefaults, monotubeLimits, monotubeSettings };
 })();
 
 Post.prototype.polePositions.push(

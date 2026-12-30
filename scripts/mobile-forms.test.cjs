@@ -263,7 +263,7 @@ for (const source of sources) {
     assert.equal(style(group,'display'),'inline-flex');assert.equal(style(group,'width'),'94px');assert.equal(style(pencil,'display'),'none');
     assert.equal(style(remove,'display'),'inline-flex');assert.equal(style(remove,'order'),'-1');
     group.classList.add('mobileFullLabel');assert.equal(style(group,'width'),'max-content');assert.equal(style(pencil,'display'),'inline-flex');
-    assert.equal(style(arrow,'background'),'#216475');
+    assert.equal(style(arrow,'background'),'#000');
   });
   test(`${name}: shield and route stay wide above a separate size and variant row`, () => {
     const h=ui(source);h.select('sdShield');const grid=h.byId('sdShield_routeNumber').closest('.mobileShieldTopGrid');

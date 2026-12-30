@@ -153,6 +153,8 @@
   <script defer src="js/VmsPanel.js?v=20261026-messages1" type="text/javascript"></script>
   <script defer src="js/Post.js?v=20261104-ui2" type="text/javascript"></script>
   <script defer src="js/FDOTSupports.js" type="text/javascript"></script>
+  <script defer src="js/TxDOTSupports.js" type="text/javascript"></script>
+  <script defer src="js/IllinoisSupports.js" type="text/javascript"></script>
   <script defer src="js/Arrows.js?v=20261001b" type="text/javascript"></script>
   <script defer src="js/Control.js?v=20261104-subpanels6" type="text/javascript"></script>
   <script defer src="js/SubPanels.js" type="text/javascript"></script>
@@ -168,6 +170,7 @@
 <script defer src="js/BannerExport.js"></script>
 <script defer src="js/VmsElement.js"></script>
 <script defer src="js/CaliforniaExit.js"></script>
+<script defer src="js/ButtonCopy.js"></script>
   <script defer src="js/GuideArrowDefaults.js"></script>
   <script defer src="js/AplSpacing.js"></script>
   <script defer src="js/BlockContextMenu.js"></script>
@@ -183,6 +186,7 @@
 <script defer src="js/MobileDropdowns.js" type="text/javascript"></script>
   <link href="css/merge-features.css?v=20261104-subpanels6" rel="stylesheet" type="text/css">
   <link href="css/legacy-shields.css?v=20261104" rel="stylesheet" type="text/css">
+  <script defer src="js/TableUI.js" type="text/javascript"></script>
   <script defer src="js/MergeUI.js?v=20261104-subpanels6" type="text/javascript"></script>
 <link href="css/template-editor.css?v=20261104-ui2" rel="stylesheet" type="text/css"><link href="css/ui-upgrade.css?v=20261104-pickers7" rel="stylesheet" type="text/css"><script defer src="js/Settings22.js?v=20261104-general8" type="text/javascript"></script><script defer src="js/DropdownTheme.js?v=20261104-general8" type="text/javascript"></script><link rel="stylesheet" href="css/settings22.css?v=20261104-settings22"><link rel="stylesheet" href="css/editor-compact.css?v=20261104-compact4"><link rel="stylesheet" href="css/dropdown-layout.css?v=20261104-general8"><link rel="stylesheet" href="css/picker-theme.css"><link rel="stylesheet" href="css/mobile.css"><link rel="stylesheet" href="css/segmented-controls.css"><link rel="stylesheet" href="css/custom-shield-maker.css"><link rel="stylesheet" href="css/block-properties.css"></head>
 
@@ -523,6 +527,7 @@
               <div class="generalSettingRow"><label for="joinMatchingBanners" data-tooltip="Neighboring shields with identical banners above them share one banner. Untick to keep a separate banner on every shield.">Join Matching Banners:</label><div class="generalSettingControl"><input type="checkbox" id="joinMatchingBanners" checked></div></div>
               <div class="generalSettingRow"><label for="exportWithoutPanelBackground" data-tooltip="Copied and downloaded images leave out the panel fill, borders, exit tab fills and row bands.">Export without panel background:</label><div class="generalSettingControl"><input type="checkbox" id="exportWithoutPanelBackground"></div></div>
               <div class="generalSettingRow"><label for="settingsTemplateLoadWarning">Template Load Warning:</label><div class="generalSettingControl"><input type="checkbox" id="settingsTemplateLoadWarning" onchange="if (typeof app !== 'undefined' &amp;&amp; app.setTemplateLoadWarningEnabled) app.setTemplateLoadWarningEnabled(this.checked);"></div></div>
+              <div class="generalSettingRow"><label for="appOldBorderWidth" data-tooltip="New panels, exit tabs, dividers and tables use 0.2 rem lines instead of 0.18 rem. Lines already on your signs keep their width.">Old 0.2 rem borders:</label><div class="generalSettingControl"><input type="checkbox" id="appOldBorderWidth"></div></div>
               <div class="generalSettingRow"><label for="mergeDefaultSignRadius">Default Sign Corner Radius (rem):</label><div class="generalSettingControl"><input type="number" id="mergeDefaultSignRadius" min="0" max="5" step="0.05" value="0.75"></div></div>
               <div class="generalSettingRow"><label for="settingsInterfaceTextSize">Text Size:</label><div class="generalSettingControl"><div class="settingsRangeControl">
                       <input type="range" id="settingsInterfaceTextSize" class="settingsInterfaceRange" min="50" max="150" step="1" value="100">
@@ -1111,6 +1116,9 @@
                 <input type="number" id="panelBorderRadiusValue" min="0" max="5" step="0.05" value="0.75" aria-label="Border radius in rem">
               </div>
               <br>
+              <label for="panelRoundedCorners" data-tooltip="Which corners the border radius rounds. The others stay square.">Rounded Corners: </label>
+              <select id="panelRoundedCorners" data-segmented="true" style="width: 100%" onchange="formHandler.readForm();"><option value="All">All</option><option value="Top">Top</option><option value="Bottom">Bottom</option></select>
+              <br>
               <label for="panelBorderColor">Border Color: </label>
               <select id="panelBorderColor" onchange="formHandler.readForm();"><option value="Inherit">Inherit</option></select>
               <br>
@@ -1128,6 +1136,22 @@
                 <input type="range" id="panelOuterBorderThickness" min="0" max="0.4" step="0.01" value="0.18" aria-label="Outer border thickness">
                 <input type="number" id="panelOuterBorderThicknessValue" min="0" max="0.4" step="0.01" value="0.18" aria-label="Outer border thickness in rem">
               </div>
+              <br>
+              <h4 class="panelStyleSectionHeader">Button Copy</h4>
+              <label for="panelButtonCopyShields">Interstate &amp; US Shields: </label>
+              <input type="checkbox" id="panelButtonCopyShields" onchange="formHandler.readForm();">
+              <br>
+              <label for="panelButtonCopyBorders">Borders &amp; Dividers: </label>
+              <input type="checkbox" id="panelButtonCopyBorders" onchange="formHandler.readForm();">
+              <br>
+              <label for="panelButtonCopyText">Text: </label>
+              <input type="checkbox" id="panelButtonCopyText" onchange="formHandler.readForm();">
+              <br>
+              <label for="panelButtonCopyArrows">Arrows: </label>
+              <input type="checkbox" id="panelButtonCopyArrows" onchange="formHandler.readForm();">
+              <br>
+              <label for="panelButtonCopyGlow" title="Dims the sign so only the button copy shows, glowing">Glow: </label>
+              <input type="checkbox" id="panelButtonCopyGlow" onchange="formHandler.readForm();">
               <br>
               <label for="vmsPanel">VMS Panel: </label>
               <input type="checkbox" id="vmsPanel" name="vmsPanel" onchange="formHandler.readForm();">
@@ -1591,6 +1615,29 @@
                   <button type="button" id="sMSPExitGroup">Back</button>
                   <span id="sMSPGroupLabel">Editing Group</span>
                 </div>
+                <div id="sMSPTableNav" class="tableCellEditor hidden">
+                  <div class="tableCellEditorHeader">
+                    <span>Cells</span>
+                    <span id="sMSPTableCellLabel">Row 1, Column 1</span>
+                  </div>
+                  <div id="sMSPTableCellGrid" class="tableCellGrid" role="group" aria-label="Table cells"></div>
+                  <div class="tableStructureButtons">
+                    <button type="button" data-table-action="rowAbove">Row above</button>
+                    <button type="button" data-table-action="rowBelow">Row below</button>
+                    <button type="button" data-table-action="deleteRow">Delete row</button>
+                    <button type="button" data-table-action="columnLeft">Column left</button>
+                    <button type="button" data-table-action="columnRight">Column right</button>
+                    <button type="button" data-table-action="deleteColumn">Delete column</button>
+                  </div>
+                  <div class="tableCellSettings">
+                    <label for="sdTableCell_justify">Justify:</label><select id="sdTableCell_justify"></select>
+                    <label for="sdTableCell_verticalAlign">Vertical:</label><select id="sdTableCell_verticalAlign"></select>
+                    <label for="sdTableCell_rightDivider">Right Divider:</label><select id="sdTableCell_rightDivider"></select>
+                    <label for="sdTableCell_bottomDivider">Bottom Divider:</label><select id="sdTableCell_bottomDivider"></select>
+                    <label for="sdTableCell_backgroundColor">Background:</label><select id="sdTableCell_backgroundColor"></select>
+                    <label for="sdTableCell_blank">Blank Cell:</label><input type="checkbox" id="sdTableCell_blank">
+                  </div>
+                </div>
               <div class="subPanelBlockBar">
                 <div class="mergeBlockTools">
                   <button type="button" id="sMSPGroupSelectedBlocks" title="Ctrl/Cmd-click or Shift-click blocks to select them">Group selected</button>
@@ -1667,6 +1714,33 @@
                   <label for="sdGroupedBlock_border">Border:</label><input type="checkbox" id="sdGroupedBlock_border">
                   <label for="sdGroupedBlock_borderColor">Border Color:</label><select id="sdGroupedBlock_borderColor"></select>
                   <button type="button" id="sMSPEditSelectedGroup">Edit contents</button>
+                </div>
+
+                <div data-property="sdTable" class="hidden mergeGroupProperties tableProperties">
+                  <label for="sdTable_label">Name:</label><input type="text" id="sdTable_label" value="Table">
+                  <label class="tableSizeLabel">Size:</label>
+                  <div class="tableSizeControls">
+                    <span id="sdTableSizeText">2 × 2</span>
+                    <button type="button" data-table-action="rowBelow">+ Row</button>
+                    <button type="button" data-table-action="deleteRow">− Row</button>
+                    <button type="button" data-table-action="columnRight">+ Column</button>
+                    <button type="button" data-table-action="deleteColumn">− Column</button>
+                  </div>
+                  <label for="sdTable_alignment">Alignment:</label><select id="sdTable_alignment"></select>
+                  <label for="sdTable_justifyContent">Justify Content:</label><select id="sdTable_justifyContent"></select>
+                  <label for="sdTable_verticalAlign">Vertical Align:</label><select id="sdTable_verticalAlign" data-segmented="true"></select>
+                  <label for="sdTable_rowDividers">Row Dividers:</label><input type="checkbox" id="sdTable_rowDividers">
+                  <label for="sdTable_columnDividers">Column Dividers:</label><input type="checkbox" id="sdTable_columnDividers">
+                  <label for="sdTable_border">Outer Border:</label><input type="checkbox" id="sdTable_border">
+                  <label for="sdTable_dividerColor">Divider Color:</label><select id="sdTable_dividerColor"></select>
+                  <label for="sdTable_dividerThickness">Divider Thickness (rem):</label><input type="number" id="sdTable_dividerThickness" min="0" max="2" step="0.05" value="0.2">
+                  <label for="sdTable_cellPadding">Cell Padding H (rem):</label><input type="number" id="sdTable_cellPadding" min="0" max="10" step="0.05" value="0.5">
+                  <label for="sdTable_cellPaddingVertical">Cell Padding V (rem):</label><input type="number" id="sdTable_cellPaddingVertical" min="0" max="10" step="0.05" value="0.25">
+                  <label for="sdTable_equalColumns">Equal Column Widths:</label><input type="checkbox" id="sdTable_equalColumns">
+                  <label for="sdTable_equalRows">Equal Row Heights:</label><input type="checkbox" id="sdTable_equalRows">
+                  <label for="sdTable_fullWidth">Fill Row Width:</label><input type="checkbox" id="sdTable_fullWidth">
+                  <label for="sdTable_backgroundColor">Background:</label><select id="sdTable_backgroundColor"></select>
+                  <button type="button" id="sMSPEditSelectedTable">Edit cells</button>
                 </div>
 
                 <div data-property="sdCtrlText" class="sdCtrlTextLayout sdTextEditorLayout">
@@ -1888,6 +1962,10 @@ letter"><span class="sdShieldBigA">A</span><span>A</span></button>
                       <label for="sdShield_bannerLetterSpacing" class="sdShieldBannerLetterSpacingLabel" data-tooltip="Spacing between letters in banners and road name text">Letter Spacing:</label>
                       <input type="range" id="sdShield_bannerLetterSpacing" min="-0.15" max="0.5" step="0.01" value="0">
                       <input id="sdShield_bannerLetterSpacingVal" class="smallVal sdShieldBannerLetterSpacingValue" type="number" min="-0.15" max="0.5" step="0.01" value="0">
+
+                      <label for="sdShield_roadNameOffset" class="sdShieldRoadNameOffsetLabel" data-tooltip="Move the road name up or down, in text heights. Positive moves it up.">Vertical Position:</label>
+                      <input type="range" id="sdShield_roadNameOffset" min="-1" max="1" step="0.01" value="0">
+                      <input id="sdShield_roadNameOffsetVal" class="smallVal sdShieldRoadNameOffsetValue" type="number" min="-1" max="1" step="0.01" value="0">
                     </div>
                 </div>
 
@@ -2040,7 +2118,15 @@ letter"><span class="sdShieldBigA">A</span><span>A</span></button>
                         </label>
                       </div>
                       <select id="sdIcon_borderColor" data-tooltip="Border Color"></select>
-                      <input type="number" id="sdIcon_borderRadius" data-tooltip="Border Radius" class="sdTextEditorSmall" value="4" placeholder="4" step="1" min="0" max="8">
+                    </div>
+
+                    <div class="sdIconControlRow sdIconPaddingRow sdIconRadiusRow">
+                      <label for="sdIcon_borderRadiusSlider">Corner Radius (px):</label>
+                      <input type="range" id="sdIcon_borderRadiusSlider" min="0" max="30" step="1" value="4" aria-label="Corner radius">
+                      <input type="number" id="sdIcon_borderRadius" class="smallVal" min="0" max="30" step="1" value="4" aria-label="Corner radius in pixels">
+                      <button type="button" id="sdIcon_borderRadiusReset" class="sdIconResetButton" aria-label="Reset corner radius">
+                        <span class="material-symbols-outlined">restart_alt</span>
+                      </button>
                     </div>
 
                     <div class="sdIconControlRow sdIconAlignmentRow">
@@ -2539,7 +2625,8 @@ letter"><span class="sdShieldBigA">A</span><span>A</span></button>
               <div class="standardArrowRow standardArrowTypeRow"><label for="standardArrowType">Arrow:</label><div class="standardArrowPickerHost"><select id="standardArrowType" aria-label="Standard arrow type"></select></div><input type="number" id="guideArrowLanes" name="guideArrowLanes" min="0" max="6" step="1" aria-label="Arrow count"></div>
               <div class="standardArrowRow"><label for="standardArrowAngle">Angle:</label><div class="guideArrowAngleScale"><input type="range" id="standardArrowAngle" min="0" max="315" step="45" value="0"><div class="guideArrowAngleTicks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><input type="number" id="standardArrowAngleValue" step="1" value="0" aria-label="Angle in degrees"><button type="button" class="guideArrowReset" data-standard-reset="Angle" aria-label="Reset arrow angle"><span class="material-symbols-outlined">refresh</span></button><button type="button" id="standardArrowFlip" class="standardArrowFlipButton" aria-pressed="false" hidden>Flip</button></div>
               <div class="standardArrowRow"><label for="standardArrowSize">Size (rem):</label><input type="range" id="standardArrowSize" min="1" max="5" step="0.1" value="3"><input type="number" id="standardArrowSizeValue" min="1" max="5" step="0.1" value="3.0" aria-label="Arrow size"><button type="button" class="guideArrowReset" data-standard-reset="Size" aria-label="Reset arrow size"><span class="material-symbols-outlined">refresh</span></button></div>
-              <div class="standardArrowRow"><label for="standardArrowPadding">Padding:</label><input type="range" id="standardArrowPadding" min="0" max="1" step="0.05" value="0.2"><input type="number" id="standardArrowPaddingValue" min="0" max="5" step="0.01" value="0.20" aria-label="Arrow area padding"><button type="button" class="guideArrowReset" data-standard-reset="Padding" aria-label="Reset arrow padding"><span class="material-symbols-outlined">refresh</span></button></div>
+              <div class="standardArrowRow"><label for="standardArrowPadding">Padding up/down:</label><input type="range" id="standardArrowPadding" min="0" max="1" step="0.05" value="0.2"><input type="number" id="standardArrowPaddingValue" min="0" max="5" step="0.01" value="0.20" aria-label="Arrow area padding up/down"><button type="button" class="guideArrowReset" data-standard-reset="Padding" aria-label="Reset arrow padding up/down"><span class="material-symbols-outlined">refresh</span></button></div>
+              <div class="standardArrowRow"><label for="standardArrowHorizontalPadding">Padding left/right:</label><input type="range" id="standardArrowHorizontalPadding" min="0" max="4" step="0.05" value="0.2"><input type="number" id="standardArrowHorizontalPaddingValue" min="0" max="4" step="0.01" value="0.20" aria-label="Arrow area padding left/right"><button type="button" class="guideArrowReset" data-standard-reset="HorizontalPadding" aria-label="Reset arrow padding left/right"><span class="material-symbols-outlined">refresh</span></button></div>
               <div class="standardArrowRow"><label for="standardArrowSpacing">Spacing:</label><input type="range" id="standardArrowSpacing" min="4" max="12" step="0.10" value="8.5"><input type="number" id="standardArrowSpacingValue" min="0" max="25" step="0.01" value="8.50" aria-label="Space between arrows"><button type="button" class="guideArrowReset" data-standard-reset="Spacing" aria-label="Reset arrow spacing"><span class="material-symbols-outlined">refresh</span></button></div>
               <div class="standardArrowRow"><span class="standardArrowLabel">Alignment:</span><div class="standardArrowChoices" role="group" aria-label="Arrow alignment"><button type="button" data-standard-alignment="Left">L</button><button type="button" data-standard-alignment="Center">C</button><button type="button" data-standard-alignment="Right">R</button></div></div>
               <div class="standardArrowRow"><span class="standardArrowLabel">Position:</span><div class="standardArrowChoices" role="group" aria-label="Arrow area position"><button type="button" data-standard-position="Left" aria-label="Left"><span class="material-symbols-outlined">chevron_left</span></button><button type="button" disabled title="Top position is not available yet" aria-label="Top"><span class="material-symbols-outlined">keyboard_arrow_up</span></button><button type="button" data-standard-position="Down" aria-label="Down"><span class="material-symbols-outlined">keyboard_arrow_down</span></button><button type="button" data-standard-position="Right" aria-label="Right"><span class="material-symbols-outlined">chevron_right</span></button></div></div>
@@ -2561,6 +2648,8 @@ letter"><span class="sdShieldBigA">A</span><span>A</span></button>
               <div class="exitOnlyRow"><label for="exitArrowHorizontalPadding">Padding left/right:</label><input type="range" id="exitArrowHorizontalPadding" min="0" max="4" step="0.05" value="0.2"><input type="number" id="exitArrowHorizontalPaddingValue" min="0" max="4" step="0.01" value="0.20" aria-label="Exit only padding left/right"><button type="button" class="guideArrowReset" data-exit-reset="HorizontalPadding" aria-label="Reset exit only padding left/right"><span class="material-symbols-outlined">refresh</span></button></div>
               <div class="exitOnlyRow"><label for="exitArrowSpacing">Spacing:</label><input type="range" id="exitArrowSpacing" min="4" max="12" step="0.10" value="8.5"><input type="number" id="exitArrowSpacingValue" min="0" max="25" step="0.01" value="8.50" aria-label="Space between exit only arrows"><button type="button" class="guideArrowReset" data-exit-reset="Spacing" aria-label="Reset exit only arrow spacing"><span class="material-symbols-outlined">refresh</span></button></div>
               <div class="exitOnlyRow"><span class="standardArrowLabel">Alignment:</span><div class="standardArrowChoices" role="group" aria-label="Exit only arrow alignment"><button type="button" data-exit-alignment="Left">L</button><button type="button" data-exit-alignment="Center">C</button><button type="button" data-exit-alignment="Right">R</button></div></div>
+              <div class="exitOnlyRow exitOnlyOffsetRow"><label for="exitArrowOffset" data-tooltip="Slides the exit only text and arrows left (negative) or right (positive) as one group.">Shift left/right:</label><input type="range" id="exitArrowOffset" min="-10" max="10" step="0.1" value="0"><input type="number" id="exitArrowOffsetValue" min="-30" max="30" step="0.1" value="0.0" aria-label="Exit only text and arrows horizontal shift in rem"><button type="button" class="guideArrowReset" data-exit-reset="Offset" aria-label="Reset exit only horizontal shift"><span class="material-symbols-outlined">refresh</span></button></div>
+              <div class="exitOnlyRow exitOnlySplitArrowRow" hidden><label for="exitSplitArrowPosition" data-tooltip="Where the white arrow sits across the plain lane, from its left edge (0%) to its right edge (100%). Reset returns it to automatic placement. You can also drag the arrow on the sign.">White arrow (%):</label><input type="range" id="exitSplitArrowPosition" min="0" max="100" step="1" value="50"><input type="number" id="exitSplitArrowPositionValue" min="0" max="100" step="1" placeholder="Auto" aria-label="White arrow position in percent"><button type="button" class="guideArrowReset" id="exitSplitArrowPositionReset" aria-label="Reset white arrow to automatic position"><span class="material-symbols-outlined">refresh</span></button></div>
               <h4>Text</h4>
               <div class="exitOnlyRow exitOnlyTextRow"><span class="standardArrowLabel">Text:</span><div class="exitOnlyTextInputs"><input type="text" id="exitTextLeft" value="EXIT" aria-label="Left exit only text" title="Type \\n for a new line"><input type="text" id="exitTextRight" value="ONLY" aria-label="Right exit only text" title="Type \\n for a new line"></div></div>
               <div class="exitOnlyRow"><label for="exitTextFont">Font:</label><select id="exitTextFont"></select></div>

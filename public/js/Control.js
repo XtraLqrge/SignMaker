@@ -1412,6 +1412,7 @@ class ShieldElement extends Shield {
     bannerBackgroundColor1 = ShieldElement.prototype.defaultBannerBackgroundColor,
     bannerBackgroundColor2 = ShieldElement.prototype.defaultBannerBackgroundColor,
     bannerLetterSpacing = ShieldElement.prototype.defaultBannerLetterSpacing,
+    roadNameOffset = ShieldElement.prototype.defaultRoadNameOffset,
     countyText = "",
     shieldSize,
     useOfficialDimensions = true,
@@ -1513,6 +1514,9 @@ class ShieldElement extends Shield {
       );
       this.bannerLetterSpacing = ShieldElement.prototype.normalizeBannerLetterSpacing(
         bannerLetterSpacing
+      );
+      this.roadNameOffset = ShieldElement.prototype.normalizeRoadNameOffset(
+        roadNameOffset
       );
       this.countyText = typeof countyText === "string" ? countyText : "";
 
@@ -1883,6 +1887,9 @@ class ShieldElement extends Shield {
           backgroundColor: "Inherit",
           isRoadName: true,
           isMultilineRoadName: roadNameIsMultiline,
+          verticalOffset: ShieldElement.prototype.normalizeRoadNameOffset(
+            this.roadNameOffset
+          ),
         });
       }
 
@@ -2337,6 +2344,22 @@ ShieldElement.prototype.getDefaultRoadNameFontSizeForFont = function (fontFamily
   return ShieldElement.prototype.isHighwayGothicBannerFont(fontFamily)
     ? ShieldElement.prototype.defaultHighwayGothicRoadNameFontSize
     : ShieldElement.prototype.defaultNonHighwayGothicRoadNameFontSize;
+};
+
+// Road name vertical position, in road-name text heights (em). Positive
+// moves the road name up. It is a visual shift, so the banner and shield
+// spacing around it stay as they are.
+ShieldElement.prototype.defaultRoadNameOffset = 0;
+ShieldElement.prototype.roadNameOffsetRange = 1;
+
+ShieldElement.prototype.normalizeRoadNameOffset = function (value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) {
+    return ShieldElement.prototype.defaultRoadNameOffset || 0;
+  }
+  const range = ShieldElement.prototype.roadNameOffsetRange;
+  const clamped = Math.min(range, Math.max(-range, number));
+  return Math.round(clamped * 100) / 100 || 0;
 };
 
 ShieldElement.prototype.normalizeBannerLetterSpacing = function (value) {
@@ -4627,6 +4650,7 @@ ShieldElement.prototype.createStackedBannerSlot = function (
       fontSizeCss: bannerSpecificFontSizeCss,
       backgroundColor: bannerSpecificBackgroundColor,
       isMultilineRoadName,
+      verticalOffset,
     }) => {
       if (containerClass) {
         container.classList.add(containerClass);
@@ -4658,6 +4682,12 @@ ShieldElement.prototype.createStackedBannerSlot = function (
 
       if (isMultilineRoadName) {
         bannerEl.classList.add("multilineRoadName");
+      }
+
+      const offset = Number(verticalOffset) || 0;
+      if (offset) {
+        bannerEl.style.transform = `translateY(${-offset}em)`;
+        bannerEl.dataset.roadNameOffset = String(offset);
       }
 
       container.appendChild(bannerEl);
@@ -5920,7 +5950,12 @@ class IconElement {
     if (this.border) {
       iconBox.classList.add("hasBorder");
       iconBox.style.border = "0.12rem solid " + resolvedBorderColor;
-      iconBox.style.borderRadius = this.borderRadius + "px";
+    }
+
+    // The radius rounds the background as well as the border.
+    if (this.border || this.backgroundColor !== "Inherit") {
+      const radius = Math.max(0, Number(this.borderRadius) || 0);
+      iconBox.style.borderRadius = radius + "px";
     }
 
     if (this.invertColors) {
@@ -7578,6 +7613,201 @@ GroupedBlockElement.prototype.alignment = TextElement.prototype.alignment;
 GroupedBlockElement.prototype.backgroundColor = TextElement.prototype.backgroundColor;
 GroupedBlockElement.prototype.borderColor = TextElement.prototype.backgroundColor;
 
+// A grid of cells, each holding its own rows of block elements (like a group).
+// Cells are plain objects so they serialize and clone without a registry entry.
+class TableElement {
+  constructor({
+    label = TableElement.defaultLabel,
+    alignment = "Center",
+    justifyContent = "Center",
+    verticalAlign = "Middle",
+    rowDividers = true,
+    columnDividers = true,
+    border = false,
+    dividerColor = "Inherit",
+    dividerThickness = 0.2,
+    cellPadding = 0.5,
+    cellPaddingVertical = 0.25,
+    equalColumns = false,
+    equalRows = false,
+    fullWidth = false,
+    backgroundColor = "Inherit",
+    cells,
+    rowCount = 2,
+    columnCount = 2,
+  } = {}) {
+    this.label = typeof label === "string" && label.trim().length ? label : TableElement.defaultLabel;
+    this.alignment = TextElement.prototype.alignment.includes(alignment) ? alignment : "Center";
+    this.justifyContent = TableElement.justifyOptions.includes(justifyContent) ? justifyContent : "Center";
+    this.verticalAlign = TableElement.verticalOptions.includes(verticalAlign) ? verticalAlign : "Middle";
+    this.rowDividers = rowDividers !== false;
+    this.columnDividers = columnDividers !== false;
+    this.border = border === true;
+    this.dividerColor = TextElement.prototype.backgroundColor.includes(dividerColor) ? dividerColor : "Inherit";
+    this.dividerThickness = TableElement.normalizeLength(dividerThickness, 0.2);
+    this.cellPadding = TableElement.normalizeLength(cellPadding, 0.5);
+    this.cellPaddingVertical = TableElement.normalizeLength(cellPaddingVertical, 0.25);
+    this.equalColumns = equalColumns === true;
+    this.equalRows = equalRows === true;
+    this.fullWidth = fullWidth === true;
+    this.backgroundColor = TextElement.prototype.backgroundColor.includes(backgroundColor) ? backgroundColor : "Inherit";
+    this.cells = Array.isArray(cells) && cells.length
+      ? TableElement.reviveCells(cells)
+      : TableElement.createGrid(rowCount, columnCount);
+  }
+
+  get rowCount() { return this.cells.length; }
+  get columnCount() { return this.cells[0]?.length || 0; }
+
+  getCell(cellRow, cellCol) { return this.cells[cellRow]?.[cellCol] || null; }
+
+  forEachCell(callback) {
+    this.cells.forEach((row, cellRow) => row.forEach((cell, cellCol) => callback(cell, cellRow, cellCol)));
+  }
+
+  // New cells copy their neighbor's layout settings but start with fresh text.
+  insertRow(index = this.rowCount) {
+    const at = Math.max(0, Math.min(this.rowCount, index));
+    const source = this.cells[Math.min(at, this.rowCount - 1)] || [];
+    this.cells.splice(at, 0, Array.from({ length: Math.max(1, this.columnCount) }, (_, col) => TableElement.createCell(source[col])));
+    return at;
+  }
+
+  insertColumn(index = this.columnCount) {
+    const at = Math.max(0, Math.min(this.columnCount, index));
+    for (const row of this.cells) row.splice(at, 0, TableElement.createCell(row[Math.min(at, row.length - 1)]));
+    return at;
+  }
+
+  removeRow(index) {
+    if (this.rowCount <= 1 || !this.cells[index]) return false;
+    this.cells.splice(index, 1);
+    return true;
+  }
+
+  removeColumn(index) {
+    if (this.columnCount <= 1 || index < 0 || index >= this.columnCount) return false;
+    for (const row of this.cells) row.splice(index, 1);
+    return true;
+  }
+
+  createElement(panel, subPanel) {
+    const table = document.createElement("div");
+    table.className = "bE-tableElement";
+    table.dataset.tableLabel = this.label;
+    const rowCount = this.rowCount, columnCount = this.columnCount;
+    table.style.gridTemplateColumns = `repeat(${columnCount}, ${this.equalColumns ? "minmax(max-content, 1fr)" : "auto"})`;
+    table.style.gridTemplateRows = `repeat(${rowCount}, ${this.equalRows ? "1fr" : "auto"})`;
+    if (this.fullWidth) table.classList.add("fullWidth");
+
+    const resolveColor = value => (lib.colors[value] || value).toLowerCase();
+    const hasBackground = this.backgroundColor !== "Inherit";
+    if (hasBackground) {
+      table.style.backgroundColor = resolveColor(this.backgroundColor);
+      table.style.color = getColorBrightness(this.backgroundColor) === "light" ? "black" : "white";
+    }
+    const thickness = TableElement.normalizeLength(this.dividerThickness, 0.2);
+    const padding = TableElement.normalizeLength(this.cellPadding, 0);
+    const paddingVertical = TableElement.normalizeLength(this.cellPaddingVertical, 0);
+    const line = `${thickness}rem solid ${this.dividerColor === "Inherit" ? "currentColor" : resolveColor(this.dividerColor)}`;
+    if (this.border) table.style.border = line;
+
+    const nestedPanelFor = color => panel && panel.sign
+      ? { ...panel, ...(color ? { color } : {}), sign: { ...panel.sign, padding: "0rem 0rem 0rem 0rem" } }
+      : panel;
+    const showDivider = (setting, tableDefault) => setting === "Show" || (setting !== "Hide" && tableDefault);
+
+    this.forEachCell((cell, cellRow, cellCol) => {
+      const cellElmt = document.createElement("div");
+      cellElmt.className = "bE-tableCell";
+      cellElmt.dataset.cellRow = String(cellRow);
+      cellElmt.dataset.cellCol = String(cellCol);
+      const justify = cell.justify === "Inherit" ? this.justifyContent : cell.justify;
+      const vertical = cell.verticalAlign === "Inherit" ? this.verticalAlign : cell.verticalAlign;
+      cellElmt.style.alignItems = { Left: "flex-start", Center: "center", Right: "flex-end" }[justify] || "center";
+      cellElmt.style.justifyContent = { Top: "flex-start", Middle: "center", Bottom: "flex-end" }[vertical] || "center";
+      if (padding || paddingVertical) cellElmt.style.padding = `${paddingVertical}rem ${padding}rem`;
+      // Each cell owns the divider on its right and bottom edges.
+      if (cellCol < columnCount - 1 && showDivider(cell.rightDivider, this.columnDividers)) cellElmt.style.borderRight = line;
+      if (cellRow < rowCount - 1 && showDivider(cell.bottomDivider, this.rowDividers)) cellElmt.style.borderBottom = line;
+      const cellColor = cell.backgroundColor !== "Inherit" ? cell.backgroundColor : "";
+      if (cellColor) {
+        cellElmt.style.backgroundColor = resolveColor(cellColor);
+        cellElmt.style.color = getColorBrightness(cellColor) === "light" ? "black" : "white";
+      }
+      if (!cell.blank) {
+        const content = cell.blockElements.createElement(nestedPanelFor(cellColor || (hasBackground ? this.backgroundColor : "")), subPanel);
+        content.classList.add("bE-tableCellContent");
+        content.dataset.cellRow = String(cellRow);
+        content.dataset.cellCol = String(cellCol);
+        cellElmt.appendChild(content);
+      }
+      table.appendChild(cellElmt);
+    });
+    return table;
+  }
+}
+
+TableElement.defaultLabel = "Table";
+TableElement.justifyOptions = ["Left", "Center", "Right"];
+TableElement.verticalOptions = ["Top", "Middle", "Bottom"];
+TableElement.cellJustifyOptions = ["Inherit", ...TableElement.justifyOptions];
+TableElement.cellVerticalOptions = ["Inherit", ...TableElement.verticalOptions];
+TableElement.dividerOverrideOptions = ["Inherit", "Show", "Hide"];
+TableElement.normalizeLength = (value, fallback = 0) => {
+  const parsed = parseFloat(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+};
+TableElement.createContent = () => new Control({
+  rows: [[new ControlTextElement({ textContent: "Cell" })]],
+  blockProperties: [new Block()],
+});
+TableElement.normalizeCell = (data = {}) => {
+  const pick = (value, options) => options.includes(value) ? value : "Inherit";
+  let blockElements = data.blockElements;
+  if (!(blockElements instanceof Control)) {
+    blockElements = blockElements && Array.isArray(blockElements.rows) && blockElements.rows.length
+      ? Control.fromData(blockElements) : TableElement.createContent();
+  }
+  if (!blockElements.rows.length) blockElements = TableElement.createContent();
+  return {
+    blockElements,
+    justify: pick(data.justify, TableElement.cellJustifyOptions),
+    verticalAlign: pick(data.verticalAlign, TableElement.cellVerticalOptions),
+    rightDivider: pick(data.rightDivider, TableElement.dividerOverrideOptions),
+    bottomDivider: pick(data.bottomDivider, TableElement.dividerOverrideOptions),
+    backgroundColor: TextElement.prototype.backgroundColor.includes(data.backgroundColor) ? data.backgroundColor : "Inherit",
+    blank: data.blank === true,
+  };
+};
+TableElement.createCell = (neighbor) => {
+  const { blockElements, ...settings } = neighbor || {};
+  return TableElement.normalizeCell(settings);
+};
+TableElement.createGrid = (rowCount = 2, columnCount = 2) => {
+  const rows = Math.max(1, Math.min(20, parseInt(rowCount, 10) || 2));
+  const columns = Math.max(1, Math.min(20, parseInt(columnCount, 10) || 2));
+  return Array.from({ length: rows }, () => Array.from({ length: columns }, () => TableElement.createCell()));
+};
+// Keeps the grid rectangular, padding short rows from saved or pasted data.
+TableElement.reviveCells = (cells) => {
+  const rows = cells.filter(Array.isArray).map(row => row.map(cell => TableElement.normalizeCell(cell || {})));
+  if (!rows.length) return TableElement.createGrid();
+  const width = Math.max(1, ...rows.map(row => row.length));
+  for (const row of rows) while (row.length < width) row.push(TableElement.createCell());
+  return rows;
+};
+TableElement.cloneCells = (cells) => (Array.isArray(cells) ? cells : []).map(row => row.map(cell => ({
+  ...cell,
+  blockElements: cell.blockElements && typeof cell.blockElements.clone === "function"
+    ? cell.blockElements.clone() : Control.fromData(cell.blockElements || {}),
+})));
+TableElement.prototype.alignment = TextElement.prototype.alignment;
+TableElement.prototype.backgroundColor = TextElement.prototype.backgroundColor;
+TableElement.prototype.dividerColor = TextElement.prototype.backgroundColor;
+TableElement.prototype.justifyContent = TableElement.justifyOptions;
+TableElement.prototype.verticalAlign = TableElement.verticalOptions;
+
 Control.prototype.cloneBlockProperties = function (properties) {
   const clonedProperties = new Block(properties || {});
   if (properties && typeof properties === "object") {
@@ -7628,6 +7858,10 @@ Control.prototype.cloneElement = function (element) {
         : new Control(element.blockElements || {});
   }
 
+  if (blockElemType === "TableElement") {
+    clonedElement.cells = TableElement.cloneCells(element.cells);
+  }
+
   return clonedElement;
 };
 
@@ -7664,6 +7898,7 @@ Control.prototype.blockToClassElems = {
   ActionMessageElement: ActionMessageElement,
   ElectronicSignElement: ElectronicSignElement,
   GroupedBlockElement: GroupedBlockElement,
+  TableElement: TableElement,
   getElem: (elemObj) => {
     const constructor = elemObj?.constructor;
     if (!constructor || constructor === Object || constructor === Array) {
@@ -7696,6 +7931,7 @@ Control.prototype.blockElements = {
   TollLogoElement: "Toll Logo",
   ElectronicSignElement: "Variable Message",
   GroupedBlockElement: "Grouped Block",
+  TableElement: "Table",
 };
 
 Control.prototype.blockInternalElements = {
@@ -7710,6 +7946,7 @@ Control.prototype.blockInternalElements = {
   ActionMessageElement: "sdActionMessage",
   ElectronicSignElement: "sdElectronicSign",
   GroupedBlockElement: "sdGroupedBlock",
+  TableElement: "sdTable",
 };
 
 // Rebuild nested controls when a group arrives from JSON or the block clipboard.
@@ -7717,18 +7954,20 @@ Control.fromData = function (data = {}) {
   const revive = value => {
     if (!value || typeof value !== "object") return value;
     const type = value._elementType || value.__undoType || Control.prototype.blockToClassElems.getElem(value) ||
-      (value.blockElements ? "GroupedBlockElement" : value.shieldBase !== undefined ? "ShieldElement" :
+      (Array.isArray(value.cells) ? "TableElement" : value.blockElements ? "GroupedBlockElement" : value.shieldBase !== undefined ? "ShieldElement" :
         value.icon !== undefined ? "IconElement" : value.arrow !== undefined ? "ArrowElement" :
         value.logo !== undefined ? "TollLogoElement" : value.dividerWidth !== undefined ? "DividerElement" :
         value.beacon !== undefined ? "BeaconElement" : value.glow !== undefined ? "ElectronicSignElement" :
         value.horizPadding !== undefined ? "AdvisoryMessageElement" : value.spacing !== undefined ? "ControlTextElement" : "ActionMessageElement");
     const Constructor = Control.prototype.blockToClassElems[type];
     if (typeof Constructor !== "function") return value;
-    const options = type === "GroupedBlockElement" ? { ...value, blockElements: new Control() } : value;
+    const options = type === "GroupedBlockElement" ? { ...value, blockElements: new Control() }
+      : type === "TableElement" ? { ...value, cells: undefined } : value;
     const element = Object.assign(new Constructor(options), value);
     if (element instanceof ElectronicSignElement) element.realisticLED = value.realisticLED === true;
     if (typeof element.fontFamily === "string") element.fontFamily = normalizeTextFontFamilyName(element.fontFamily);
     if (type === "GroupedBlockElement") element.blockElements = Control.fromData(value.blockElements);
+    if (type === "TableElement") element.cells = TableElement.reviveCells(Array.isArray(value.cells) ? value.cells : []);
     delete element._elementType; delete element.__undoType;
     return element;
   };

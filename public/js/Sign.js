@@ -185,6 +185,7 @@ class Sign {
     standardArrowFlip = Sign.prototype.guideDefaults?.flip ?? false,
     standardArrowSize = Sign.prototype.guideDefaults?.size ?? 3,
     standardArrowPadding = Sign.prototype.guideDefaults?.padding,
+    standardArrowHorizontalPadding = Sign.prototype.guideDefaults?.horizontalPadding ?? 0.2,
     standardArrowSpacing = Sign.prototype.guideDefaults?.spacing ?? 8.5,
     standardArrowAlignment = Sign.prototype.guideDefaults?.alignment ?? "Center",
     standardArrowPosition = Sign.prototype.guideDefaults?.position ?? "Down",
@@ -215,6 +216,7 @@ class Sign {
     exitTexasBorder = true,
     exitForceSubpanelWidth = false,
     exitSplitPlainArrowPosition = null,
+    exitContentOffset = 0,
     hideExitArrow = false,
 
     // other
@@ -275,6 +277,8 @@ class Sign {
     this.standardArrowFlip = !!standardArrowFlip;
     this.standardArrowSize = standardArrowSize;
     this.standardArrowPadding = standardArrowPadding ?? exitOnlyPadding;
+    // Scales the arrow area's left/right margins; 0.2 is the standard margin (as for Exit Only).
+    this.standardArrowHorizontalPadding = standardArrowHorizontalPadding;
     this.standardArrowSpacing = standardArrowSpacing;
     this.standardArrowAlignment = standardArrowAlignment;
     this.standardArrowPosition = standardArrowPosition;
@@ -315,6 +319,8 @@ class Sign {
     this.exitColorEdges = !!exitColorEdges;
     this.exitTexasBorder = !!exitTexasBorder;
     this.exitForceSubpanelWidth = !!exitForceSubpanelWidth;
+    this.exitContentOffset = Number.isFinite(Number(exitContentOffset))
+      ? Math.max(-30, Math.min(30, Number(exitContentOffset))) : 0;
     this.exitSplitPlainArrowPosition = exitSplitPlainArrowPosition == null ||
       !Number.isFinite(Number(exitSplitPlainArrowPosition)) ? null :
       Math.max(0, Math.min(1, Number(exitSplitPlainArrowPosition)));
